@@ -1,12 +1,12 @@
-package com.carepilot.agent.approval;
+package com.afterdesk.agent.approval;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.aftersale.entity.AfterSaleTicket;
-import com.carepilot.aftersale.service.TicketService;
-import com.carepilot.agent.approval.mapper.ChatApprovalMapper;
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.common.util.Ids;
+import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.agent.approval.mapper.ChatApprovalMapper;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.common.util.Ids;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

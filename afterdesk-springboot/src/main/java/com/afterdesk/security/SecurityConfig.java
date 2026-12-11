@@ -1,8 +1,8 @@
-package com.carepilot.security;
+package com.afterdesk.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.carepilot.common.api.Result;
-import com.carepilot.common.api.ResultCode;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.common.api.ResultCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;

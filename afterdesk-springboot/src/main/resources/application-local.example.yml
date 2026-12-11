@@ -18,7 +18,7 @@ spring:
       # 建议用环境变量注入：export DASHSCOPE_API_KEY=sk-xxxx
       api-key: ${DASHSCOPE_API_KEY:sk-your-dashscope-key}
 
-carepilot:
+afterdesk:
   ai:
     api-key: ${DASHSCOPE_API_KEY:sk-your-dashscope-key}
 

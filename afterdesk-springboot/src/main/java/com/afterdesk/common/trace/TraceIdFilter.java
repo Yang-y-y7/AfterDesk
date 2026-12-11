@@ -1,6 +1,6 @@
-package com.carepilot.common.trace;
+package com.afterdesk.common.trace;
 
-import com.carepilot.common.util.Ids;
+import com.afterdesk.common.util.Ids;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

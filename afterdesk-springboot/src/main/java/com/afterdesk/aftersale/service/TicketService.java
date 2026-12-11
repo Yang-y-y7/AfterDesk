@@ -1,15 +1,15 @@
-package com.carepilot.aftersale.service;
+package com.afterdesk.aftersale.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.aftersale.entity.AfterSaleTicket;
-import com.carepilot.aftersale.entity.AfterSaleTicketLog;
-import com.carepilot.aftersale.mapper.AfterSaleTicketLogMapper;
-import com.carepilot.aftersale.mapper.AfterSaleTicketMapper;
-import com.carepilot.aftersale.TicketStatus;
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.common.util.Ids;
-import com.carepilot.mall.service.RefundService;
+import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
+import com.afterdesk.aftersale.mapper.AfterSaleTicketLogMapper;
+import com.afterdesk.aftersale.mapper.AfterSaleTicketMapper;
+import com.afterdesk.aftersale.TicketStatus;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.common.util.Ids;
+import com.afterdesk.mall.service.RefundService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ public class TicketService {
     private final AfterSaleTicketMapper ticketMapper;
     private final RefundService refundService;
     private final AfterSaleTicketLogMapper logMapper;
-    private final com.carepilot.mall.service.OrderCommandService orderCommandService;
+    private final com.afterdesk.mall.service.OrderCommandService orderCommandService;
 
     /** 我的工单，按创建时间倒序 */
     public List<AfterSaleTicket> listMine(Long userId, int limit) {
@@ -87,16 +87,16 @@ public class TicketService {
     }
 
     /** 工单分页列表，拼上退款单展示退款进度 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<com.carepilot.aftersale.vo.TicketVO> listWithRefund(
+    public com.baomidou.mybatisplus.core.metadata.IPage<com.afterdesk.aftersale.vo.TicketVO> listWithRefund(
             String status, Integer page, Integer size) {
         com.baomidou.mybatisplus.core.metadata.IPage<AfterSaleTicket> p = listByStatus(status, page, size);
         java.util.List<String> nos = p.getRecords().stream().map(AfterSaleTicket::getTicketNo).toList();
-        java.util.Map<String, com.carepilot.mall.entity.RefundRecord> refunds = refundService.byTicketNos(nos);
+        java.util.Map<String, com.afterdesk.mall.entity.RefundRecord> refunds = refundService.byTicketNos(nos);
 
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<com.carepilot.aftersale.vo.TicketVO> out =
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<com.afterdesk.aftersale.vo.TicketVO> out =
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(p.getCurrent(), p.getSize(), p.getTotal());
         out.setRecords(p.getRecords().stream()
-                .map(t -> com.carepilot.aftersale.vo.TicketVO.of(t, refunds.get(t.getTicketNo())))
+                .map(t -> com.afterdesk.aftersale.vo.TicketVO.of(t, refunds.get(t.getTicketNo())))
                 .toList());
         return out;
     }
@@ -104,7 +104,7 @@ public class TicketService {
     /** 按状态分页查询 */
     public com.baomidou.mybatisplus.core.metadata.IPage<AfterSaleTicket> listByStatus(
             String status, Integer page, Integer size) {
-        return ticketMapper.selectPage(com.carepilot.common.api.Pages.of(page, size),
+        return ticketMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
                 Wrappers.<AfterSaleTicket>lambdaQuery()
                         .eq(status != null && !status.isBlank(), AfterSaleTicket::getStatus, status)
                         .orderByDesc(AfterSaleTicket::getId));

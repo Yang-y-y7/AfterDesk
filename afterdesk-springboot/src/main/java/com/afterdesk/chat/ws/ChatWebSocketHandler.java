@@ -1,6 +1,6 @@
-package com.carepilot.chat.ws;
+package com.afterdesk.chat.ws;
 
-import com.carepilot.chat.service.ChatService;
+import com.afterdesk.chat.service.ChatService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,11 +44,11 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
 
         String traceId = "ws-" + session.getId().substring(0, Math.min(8, session.getId().length()));
-        org.slf4j.MDC.put(com.carepilot.common.trace.TraceIdFilter.MDC_KEY, traceId);
+        org.slf4j.MDC.put(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY, traceId);
         try {
             doHandle(session, message);
         } finally {
-            org.slf4j.MDC.remove(com.carepilot.common.trace.TraceIdFilter.MDC_KEY);
+            org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);
         }
     }
 

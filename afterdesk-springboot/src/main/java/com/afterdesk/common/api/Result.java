@@ -1,4 +1,4 @@
-package com.carepilot.common.api;
+package com.afterdesk.common.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;

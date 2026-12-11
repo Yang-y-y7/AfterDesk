@@ -1,21 +1,21 @@
-package com.carepilot.chat.controller;
+package com.afterdesk.chat.controller;
 
-import com.carepilot.aftersale.entity.AfterSaleTicket;
-import com.carepilot.aftersale.entity.AfterSaleTicketLog;
-import com.carepilot.aftersale.mapper.AfterSaleTicketLogMapper;
-import com.carepilot.aftersale.service.TicketService;
-import com.carepilot.chat.entity.ChatMessage;
-import com.carepilot.chat.entity.ChatSession;
-import com.carepilot.chat.service.ChatMessageService;
-import com.carepilot.chat.service.ChatSessionService;
-import com.carepilot.chat.transfer.TransferService;
-import com.carepilot.chat.vo.MessageVO;
-import com.carepilot.chat.vo.SessionVO;
-import com.carepilot.chat.ws.WsFrameType;
-import com.carepilot.chat.ws.WsFrames;
-import com.carepilot.chat.ws.WsSessionRegistry;
-import com.carepilot.common.api.Result;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
+import com.afterdesk.aftersale.mapper.AfterSaleTicketLogMapper;
+import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.chat.entity.ChatSession;
+import com.afterdesk.chat.service.ChatMessageService;
+import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.chat.vo.MessageVO;
+import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.chat.ws.WsFrames;
+import com.afterdesk.chat.ws.WsSessionRegistry;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.security.SecurityUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -96,12 +96,12 @@ public class WorkbenchController {
     @GetMapping("/sessions/{id}/messages")
     public Result<List<MessageVO>> messages(@PathVariable Long id) {
         ChatSession s = sessionService.getById(id);
-        if (s == null) throw com.carepilot.common.exception.BizException.notFound("会话不存在");
-        String role = com.carepilot.security.SecurityUtils.current().getRole();
-        Long me = com.carepilot.security.SecurityUtils.userId();
+        if (s == null) throw com.afterdesk.common.exception.BizException.notFound("会话不存在");
+        String role = com.afterdesk.security.SecurityUtils.current().getRole();
+        Long me = com.afterdesk.security.SecurityUtils.userId();
 
         if (!"ADMIN".equals(role) && s.getAgentId() != null && !s.getAgentId().equals(me)) {
-            throw com.carepilot.common.exception.BizException.conflict("该会话由其他坐席接待");
+            throw com.afterdesk.common.exception.BizException.conflict("该会话由其他坐席接待");
         }
         List<ChatMessage> list = messageService.history(id, 200);
         return Result.ok(list.stream().map(m -> MessageVO.of(m, objectMapper)).toList());
@@ -113,20 +113,20 @@ public class WorkbenchController {
     public Result<MessageVO> reply(@PathVariable Long id, @RequestBody Map<String, String> body) {
         String content = body.get("content");
         if (content == null || content.isBlank()) {
-            throw new com.carepilot.common.exception.BizException(com.carepilot.common.api.ResultCode.BAD_REQUEST, "内容不能为空");
+            throw new com.afterdesk.common.exception.BizException(com.afterdesk.common.api.ResultCode.BAD_REQUEST, "内容不能为空");
         }
         ChatSession s = sessionService.getById(id);
-        if (s == null) throw com.carepilot.common.exception.BizException.notFound("会话不存在");
+        if (s == null) throw com.afterdesk.common.exception.BizException.notFound("会话不存在");
         if ("CLOSED".equals(s.getStatus())) {
-            throw com.carepilot.common.exception.BizException.conflict("会话已结束，不能再回复");
+            throw com.afterdesk.common.exception.BizException.conflict("会话已结束，不能再回复");
         }
         if (!"AGENT".equals(s.getStatus())) {
-            throw com.carepilot.common.exception.BizException.conflict("会话不在人工服务中");
+            throw com.afterdesk.common.exception.BizException.conflict("会话不在人工服务中");
         }
-        Long me = com.carepilot.security.SecurityUtils.userId();
-        String role = com.carepilot.security.SecurityUtils.current().getRole();
+        Long me = com.afterdesk.security.SecurityUtils.userId();
+        String role = com.afterdesk.security.SecurityUtils.current().getRole();
         if (s.getAgentId() != null && !s.getAgentId().equals(me) && !"ADMIN".equals(role)) {
-            throw com.carepilot.common.exception.BizException.conflict("该会话由其他坐席接待");
+            throw com.afterdesk.common.exception.BizException.conflict("该会话由其他坐席接待");
         }
         ChatMessage m = messageService.append(id, "AGENT", content, null, null, null);
         sessionService.touch(id, content);
@@ -137,11 +137,11 @@ public class WorkbenchController {
     /** 工单分页列表，带退款进度 */
     @Operation(summary = "工单列表")
     @GetMapping("/tickets")
-    public Result<com.carepilot.common.api.PageResult<com.carepilot.aftersale.vo.TicketVO>> tickets(
+    public Result<com.afterdesk.common.api.PageResult<com.afterdesk.aftersale.vo.TicketVO>> tickets(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.carepilot.common.api.PageResult.of(ticketService.listWithRefund(status, page, size)));
+        return Result.ok(com.afterdesk.common.api.PageResult.of(ticketService.listWithRefund(status, page, size)));
     }
 
     /** 工单流转：APPROVE / REJECT / REFUND / FINISH / CLOSE */

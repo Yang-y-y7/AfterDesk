@@ -1,10 +1,10 @@
-package com.carepilot.mall.service;
+package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.mall.dto.AddressRequest;
-import com.carepilot.mall.entity.MallAddress;
-import com.carepilot.mall.mapper.MallAddressMapper;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.mall.dto.AddressRequest;
+import com.afterdesk.mall.entity.MallAddress;
+import com.afterdesk.mall.mapper.MallAddressMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

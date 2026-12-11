@@ -1,13 +1,13 @@
-package com.carepilot.user.controller;
+package com.afterdesk.user.controller;
 
-import com.carepilot.common.api.Result;
+import com.afterdesk.common.api.Result;
 
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.security.SecurityUtils;
-import com.carepilot.user.dto.LoginRequest;
-import com.carepilot.user.dto.RegisterRequest;
-import com.carepilot.user.service.AuthService;
-import com.carepilot.user.vo.LoginVO;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.user.dto.LoginRequest;
+import com.afterdesk.user.dto.RegisterRequest;
+import com.afterdesk.user.service.AuthService;
+import com.afterdesk.user.vo.LoginVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

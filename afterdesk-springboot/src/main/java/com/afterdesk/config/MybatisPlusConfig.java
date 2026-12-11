@@ -1,4 +1,4 @@
-package com.carepilot.config;
+package com.afterdesk.config;
 
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;

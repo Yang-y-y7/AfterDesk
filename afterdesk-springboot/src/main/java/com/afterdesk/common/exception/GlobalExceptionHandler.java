@@ -1,7 +1,7 @@
-package com.carepilot.common.exception;
+package com.afterdesk.common.exception;
 
-import com.carepilot.common.api.Result;
-import com.carepilot.common.api.ResultCode;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.common.api.ResultCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;

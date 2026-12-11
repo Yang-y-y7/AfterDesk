@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.vector;
+package com.afterdesk.knowledge.vector;
 
-import com.carepilot.knowledge.RagProperties;
+import com.afterdesk.knowledge.RagProperties;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import io.milvus.v2.client.ConnectConfig;

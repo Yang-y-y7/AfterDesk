@@ -1,8 +1,8 @@
 -- 固定客户端字符集：否则用 mysql CLI 导入时中文会变成乱码（分类名、昵称等种子数据先中招）
 SET NAMES utf8mb4;
 
-CREATE DATABASE IF NOT EXISTS carepilot DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-USE carepilot;
+CREATE DATABASE IF NOT EXISTS afterdesk DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE afterdesk;
 
 DROP TABLE IF EXISTS mall_cart_item;
 DROP TABLE IF EXISTS mall_address;

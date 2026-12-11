@@ -1,4 +1,4 @@
-package com.carepilot.agent;
+package com.afterdesk.agent;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "carepilot.agent")
+@ConfigurationProperties(prefix = "afterdesk.agent")
 public class AgentProperties {
 
     private int maxToolIterations = 6;

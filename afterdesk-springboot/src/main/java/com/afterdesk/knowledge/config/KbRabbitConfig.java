@@ -1,4 +1,4 @@
-package com.carepilot.knowledge.config;
+package com.afterdesk.knowledge.config;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
@@ -28,16 +28,16 @@ public class KbRabbitConfig {
     public static final String DLQ_ROUTING_KEY = "kb.ingest.dead";
     public static final String LISTENER_FACTORY = "kbListenerContainerFactory";
 
-    @Value("${carepilot.rag.mq.exchange:carepilot.kb.exchange}")
+    @Value("${afterdesk.rag.mq.exchange:afterdesk.kb.exchange}")
     private String exchangeName;
 
-    @Value("${carepilot.rag.mq.queue:carepilot.kb.ingest.queue}")
+    @Value("${afterdesk.rag.mq.queue:afterdesk.kb.ingest.queue}")
     private String queueName;
 
-    @Value("${carepilot.rag.mq.dlx:carepilot.kb.ingest.dlx}")
+    @Value("${afterdesk.rag.mq.dlx:afterdesk.kb.ingest.dlx}")
     private String dlxName;
 
-    @Value("${carepilot.rag.mq.dlq:carepilot.kb.ingest.dlq}")
+    @Value("${afterdesk.rag.mq.dlq:afterdesk.kb.ingest.dlq}")
     private String dlqName;
 
     /** 主交换机 */

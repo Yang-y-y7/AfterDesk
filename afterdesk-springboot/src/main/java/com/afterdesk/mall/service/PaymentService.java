@@ -1,14 +1,14 @@
-package com.carepilot.mall.service;
+package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.common.util.Ids;
-import com.carepilot.order.entity.OrderMain;
-import com.carepilot.mall.entity.PayRecord;
-import com.carepilot.mall.entity.RefundRecord;
-import com.carepilot.order.mapper.OrderMainMapper;
-import com.carepilot.mall.mapper.PayRecordMapper;
-import com.carepilot.mall.mapper.RefundRecordMapper;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.common.util.Ids;
+import com.afterdesk.order.entity.OrderMain;
+import com.afterdesk.mall.entity.PayRecord;
+import com.afterdesk.mall.entity.RefundRecord;
+import com.afterdesk.order.mapper.OrderMainMapper;
+import com.afterdesk.mall.mapper.PayRecordMapper;
+import com.afterdesk.mall.mapper.RefundRecordMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -61,7 +61,7 @@ public class PaymentService {
         walletService.refund(userId, payRecord.getAmount(), payRecord.getPayNo(), "取消订单退款 " + orderNo);
 
         RefundRecord refund = new RefundRecord();
-        refund.setRefundNo(com.carepilot.common.util.Ids.refund());
+        refund.setRefundNo(com.afterdesk.common.util.Ids.refund());
         refund.setTicketNo("CANCEL-" + orderNo);
         refund.setOrderNo(orderNo);
         refund.setPayNo(payRecord.getPayNo());

@@ -1,13 +1,13 @@
-package com.carepilot.chat.service;
+package com.afterdesk.chat.service;
 
-import com.carepilot.aftersale.TicketStatus;
-import com.carepilot.aftersale.service.TicketService;
-import com.carepilot.chat.entity.ChatSession;
-import com.carepilot.chat.vo.SessionContextVO;
-import com.carepilot.chat.transfer.TransferService;
-import com.carepilot.chat.vo.SessionVO;
-import com.carepilot.order.entity.OrderItem;
-import com.carepilot.order.service.OrderQueryService;
+import com.afterdesk.aftersale.TicketStatus;
+import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.chat.entity.ChatSession;
+import com.afterdesk.chat.vo.SessionContextVO;
+import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.order.entity.OrderItem;
+import com.afterdesk.order.service.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

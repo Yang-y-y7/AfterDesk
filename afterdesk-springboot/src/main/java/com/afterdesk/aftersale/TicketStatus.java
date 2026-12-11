@@ -1,4 +1,4 @@
-package com.carepilot.aftersale;
+package com.afterdesk.aftersale;
 
 import java.util.List;
 import java.util.Map;

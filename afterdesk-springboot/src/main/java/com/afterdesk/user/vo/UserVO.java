@@ -1,6 +1,6 @@
-package com.carepilot.user.vo;
+package com.afterdesk.user.vo;
 
-import com.carepilot.user.entity.SysUser;
+import com.afterdesk.user.entity.SysUser;
 import lombok.Builder;
 import lombok.Data;
 

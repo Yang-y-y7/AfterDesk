@@ -1,12 +1,12 @@
-package com.carepilot.mall.service;
+package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.aftersale.entity.AfterSaleTicket;
-import com.carepilot.common.util.Ids;
-import com.carepilot.mall.entity.PayRecord;
-import com.carepilot.mall.entity.RefundRecord;
-import com.carepilot.order.mapper.OrderMainMapper;
-import com.carepilot.mall.mapper.RefundRecordMapper;
+import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.common.util.Ids;
+import com.afterdesk.mall.entity.PayRecord;
+import com.afterdesk.mall.entity.RefundRecord;
+import com.afterdesk.order.mapper.OrderMainMapper;
+import com.afterdesk.mall.mapper.RefundRecordMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,7 +27,7 @@ public class RefundService {
     private final RefundRecordMapper refundMapper;
     private final PaymentService paymentService;
     private final WalletService walletService;
-    private final com.carepilot.mall.service.OrderCommandService orderCommandService;
+    private final com.afterdesk.mall.service.OrderCommandService orderCommandService;
     private final OrderMainMapper orderMapper;
 
     /** 按工单号查退款单 */

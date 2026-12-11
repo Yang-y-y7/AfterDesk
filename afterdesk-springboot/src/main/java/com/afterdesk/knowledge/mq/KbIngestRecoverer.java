@@ -1,7 +1,7 @@
-package com.carepilot.knowledge.mq;
+package com.afterdesk.knowledge.mq;
 
-import com.carepilot.knowledge.entity.KbDocument;
-import com.carepilot.knowledge.mapper.KbDocumentMapper;
+import com.afterdesk.knowledge.entity.KbDocument;
+import com.afterdesk.knowledge.mapper.KbDocumentMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;

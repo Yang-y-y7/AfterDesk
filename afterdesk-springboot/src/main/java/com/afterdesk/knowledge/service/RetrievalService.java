@@ -1,15 +1,15 @@
-package com.carepilot.knowledge.service;
+package com.afterdesk.knowledge.service;
 
-import com.carepilot.knowledge.RagProperties;
-import com.carepilot.knowledge.embed.EmbeddingService;
-import com.carepilot.knowledge.entity.KbChunk;
-import com.carepilot.knowledge.entity.KbDocument;
-import com.carepilot.knowledge.keyword.ElasticKeywordIndex;
-import com.carepilot.knowledge.mapper.KbChunkMapper;
-import com.carepilot.knowledge.mapper.KbDocumentMapper;
-import com.carepilot.knowledge.rerank.RerankService;
-import com.carepilot.knowledge.rewrite.QueryRewriter;
-import com.carepilot.knowledge.vector.MilvusVectorStore;
+import com.afterdesk.knowledge.RagProperties;
+import com.afterdesk.knowledge.embed.EmbeddingService;
+import com.afterdesk.knowledge.entity.KbChunk;
+import com.afterdesk.knowledge.entity.KbDocument;
+import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;
+import com.afterdesk.knowledge.mapper.KbChunkMapper;
+import com.afterdesk.knowledge.mapper.KbDocumentMapper;
+import com.afterdesk.knowledge.rerank.RerankService;
+import com.afterdesk.knowledge.rewrite.QueryRewriter;
+import com.afterdesk.knowledge.vector.MilvusVectorStore;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +63,7 @@ public class RetrievalService {
         try {
             return doRetrieve(question, category, start);
         } finally {
-            sample.stop(meterRegistry.timer("carepilot.rag.retrieve"));
+            sample.stop(meterRegistry.timer("afterdesk.rag.retrieve"));
         }
     }
 

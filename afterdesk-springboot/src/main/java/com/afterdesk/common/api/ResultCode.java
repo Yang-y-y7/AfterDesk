@@ -1,4 +1,4 @@
-package com.carepilot.common.api;
+package com.afterdesk.common.api;
 
 /**
  * 响应码常量。前两位表示错误大类（40 参数、41 鉴权、50 服务端），便于前端分类处理。

@@ -1,11 +1,11 @@
-package com.carepilot.mall.controller;
+package com.afterdesk.mall.controller;
 
-import com.carepilot.common.api.PageResult;
-import com.carepilot.common.api.Result;
-import com.carepilot.mall.entity.Wallet;
-import com.carepilot.mall.entity.WalletLedger;
-import com.carepilot.mall.service.WalletService;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.common.api.PageResult;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.mall.entity.Wallet;
+import com.afterdesk.mall.entity.WalletLedger;
+import com.afterdesk.mall.service.WalletService;
+import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

@@ -1,15 +1,15 @@
-package com.carepilot.catalog.service;
+package com.afterdesk.catalog.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.catalog.dto.ProductForm;
-import com.carepilot.catalog.entity.Product;
-import com.carepilot.catalog.mapper.ProductMapper;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.common.storage.OssStorage;
-import com.carepilot.mall.entity.CartItem;
-import com.carepilot.mall.mapper.CartItemMapper;
-import com.carepilot.order.entity.OrderItem;
-import com.carepilot.order.mapper.OrderItemMapper;
+import com.afterdesk.catalog.dto.ProductForm;
+import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.common.storage.OssStorage;
+import com.afterdesk.mall.entity.CartItem;
+import com.afterdesk.mall.mapper.CartItemMapper;
+import com.afterdesk.order.entity.OrderItem;
+import com.afterdesk.order.mapper.OrderItemMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +45,7 @@ public class ProductAdminService {
     /** 分页列表，可按标题搜索和状态过滤 */
     public com.baomidou.mybatisplus.core.metadata.IPage<Product> list(String keyword, Integer page, Integer size) {
         return productMapper.selectPage(
-                com.carepilot.common.api.Pages.of(page, size),
+                com.afterdesk.common.api.Pages.of(page, size),
                 Wrappers.<Product>lambdaQuery()
                         .and(StringUtils.hasText(keyword), w -> w
                                 .like(Product::getName, keyword)

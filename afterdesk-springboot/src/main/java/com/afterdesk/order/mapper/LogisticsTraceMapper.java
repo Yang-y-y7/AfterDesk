@@ -1,7 +1,7 @@
-package com.carepilot.order.mapper;
+package com.afterdesk.order.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.order.entity.LogisticsTrace;
+import com.afterdesk.order.entity.LogisticsTrace;
 
 public interface LogisticsTraceMapper extends BaseMapper<LogisticsTrace> {
 }

@@ -1,7 +1,7 @@
-package com.carepilot.security;
+package com.afterdesk.security;
 
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.common.exception.BizException;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.common.exception.BizException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 

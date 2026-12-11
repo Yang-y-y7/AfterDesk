@@ -1,9 +1,9 @@
-package com.carepilot.knowledge.mq;
+package com.afterdesk.knowledge.mq;
 
-import com.carepilot.knowledge.entity.KbDocument;
-import com.carepilot.knowledge.entity.KbIngestFailure;
-import com.carepilot.knowledge.mapper.KbDocumentMapper;
-import com.carepilot.knowledge.mapper.KbIngestFailureMapper;
+import com.afterdesk.knowledge.entity.KbDocument;
+import com.afterdesk.knowledge.entity.KbIngestFailure;
+import com.afterdesk.knowledge.mapper.KbDocumentMapper;
+import com.afterdesk.knowledge.mapper.KbIngestFailureMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -22,7 +22,7 @@ public class KbDlqConsumer {
     private final KbIngestFailureMapper failureMapper;
     private final KbDocumentMapper documentMapper;
 
-    @RabbitListener(queues = "${carepilot.rag.mq.dlq:carepilot.kb.ingest.dlq}")
+    @RabbitListener(queues = "${afterdesk.rag.mq.dlq:afterdesk.kb.ingest.dlq}")
     public void onDeadLetter(Map<String, Object> payload) {
         Object id = payload == null ? null : payload.get("documentId");
         if (id == null) {

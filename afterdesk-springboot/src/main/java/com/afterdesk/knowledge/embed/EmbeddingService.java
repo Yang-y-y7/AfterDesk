@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.embed;
+package com.afterdesk.knowledge.embed;
 
-import com.carepilot.knowledge.RagProperties;
+import com.afterdesk.knowledge.RagProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.embedding.EmbeddingModel;

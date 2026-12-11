@@ -1,6 +1,6 @@
-package com.carepilot.aftersale.job;
+package com.afterdesk.aftersale.job;
 
-import com.carepilot.aftersale.service.TicketService;
+import com.afterdesk.aftersale.service.TicketService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 定时任务：把超过时限还没人处理的待审工单自动关闭，并还原订单状态。
- * 默认每 5 分钟扫一次，超时时间由 carepilot.aftersale.pending-timeout-minutes 控制。
+ * 默认每 5 分钟扫一次，超时时间由 afterdesk.aftersale.pending-timeout-minutes 控制。
  */
 @Slf4j
 @Component
@@ -18,7 +18,7 @@ public class TicketTimeoutJob {
 
     private final TicketService ticketService;
 
-    @Value("${carepilot.aftersale.pending-timeout-minutes:120}")
+    @Value("${afterdesk.aftersale.pending-timeout-minutes:120}")
     private int timeoutMinutes;
 
     @Scheduled(initialDelay = 60_000, fixedDelay = 300_000)

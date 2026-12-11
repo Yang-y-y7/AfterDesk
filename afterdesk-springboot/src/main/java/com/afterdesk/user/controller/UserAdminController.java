@@ -1,10 +1,10 @@
-package com.carepilot.user.controller;
+package com.afterdesk.user.controller;
 
-import com.carepilot.common.api.Result;
-import com.carepilot.security.SecurityUtils;
-import com.carepilot.user.dto.AdminUserForm;
-import com.carepilot.user.service.UserAdminService;
-import com.carepilot.user.vo.UserVO;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.user.dto.AdminUserForm;
+import com.afterdesk.user.service.UserAdminService;
+import com.afterdesk.user.vo.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,12 +27,12 @@ public class UserAdminController {
     /** 用户分页列表；可选角色过滤 */
     @Operation(summary = "账号列表")
     @GetMapping
-    public Result<com.carepilot.common.api.PageResult<UserVO>> list(
+    public Result<com.afterdesk.common.api.PageResult<UserVO>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String role,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.carepilot.common.api.PageResult.of(
+        return Result.ok(com.afterdesk.common.api.PageResult.of(
                 userAdminService.list(keyword, role, page, size), UserVO::of));
     }
 

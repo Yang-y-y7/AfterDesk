@@ -1,4 +1,4 @@
-package com.carepilot.common.storage;
+package com.afterdesk.common.storage;
 
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
@@ -18,15 +18,15 @@ import java.nio.file.Path;
 @Component
 public class OssStorage {
 
-    @Value("${carepilot.oss.endpoint:}")
+    @Value("${afterdesk.oss.endpoint:}")
     private String endpoint;
-    @Value("${carepilot.oss.bucket:}")
+    @Value("${afterdesk.oss.bucket:}")
     private String bucket;
-    @Value("${carepilot.oss.prefix:carepilot/}")
+    @Value("${afterdesk.oss.prefix:afterdesk/}")
     private String prefix;
-    @Value("${carepilot.oss.access-key-id:}")
+    @Value("${afterdesk.oss.access-key-id:}")
     private String accessKeyId;
-    @Value("${carepilot.oss.access-key-secret:}")
+    @Value("${afterdesk.oss.access-key-secret:}")
     private String accessKeySecret;
 
     public boolean enabled() {

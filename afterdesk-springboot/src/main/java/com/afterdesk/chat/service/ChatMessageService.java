@@ -1,8 +1,8 @@
-package com.carepilot.chat.service;
+package com.afterdesk.chat.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.chat.entity.ChatMessage;
-import com.carepilot.chat.mapper.ChatMessageMapper;
+import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.chat.mapper.ChatMessageMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -18,7 +18,7 @@ import java.util.List;
 public class ChatMessageService {
 
     private final ChatMessageMapper messageMapper;
-    private final com.carepilot.agent.prompt.PromptRegistry promptRegistry;
+    private final com.afterdesk.agent.prompt.PromptRegistry promptRegistry;
 
     /** 追加一条消息，返回落库后的实体 */
     public ChatMessage append(Long sessionId, String role, String content,

@@ -1,7 +1,7 @@
-package com.carepilot.mall.mapper;
+package com.afterdesk.mall.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.mall.entity.RefundRecord;
+import com.afterdesk.mall.entity.RefundRecord;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

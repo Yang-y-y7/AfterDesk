@@ -1,14 +1,14 @@
-package com.carepilot.order.service;
+package com.afterdesk.order.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.catalog.entity.Product;
-import com.carepilot.catalog.mapper.ProductMapper;
-import com.carepilot.order.entity.LogisticsTrace;
-import com.carepilot.order.entity.OrderItem;
-import com.carepilot.order.entity.OrderMain;
-import com.carepilot.order.mapper.LogisticsTraceMapper;
-import com.carepilot.order.mapper.OrderItemMapper;
-import com.carepilot.order.mapper.OrderMainMapper;
+import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.order.entity.LogisticsTrace;
+import com.afterdesk.order.entity.OrderItem;
+import com.afterdesk.order.entity.OrderMain;
+import com.afterdesk.order.mapper.LogisticsTraceMapper;
+import com.afterdesk.order.mapper.OrderItemMapper;
+import com.afterdesk.order.mapper.OrderMainMapper;
 import lombok.Builder;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +52,7 @@ public class OrderQueryService {
 
     /** 我的订单分页 */
     public com.baomidou.mybatisplus.core.metadata.IPage<OrderMain> pageMine(Long userId, Integer page, Integer size) {
-        return orderMapper.selectPage(com.carepilot.common.api.Pages.of(page, size),
+        return orderMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
                 Wrappers.<OrderMain>lambdaQuery()
                         .eq(OrderMain::getUserId, userId)
                         .orderByDesc(OrderMain::getId));

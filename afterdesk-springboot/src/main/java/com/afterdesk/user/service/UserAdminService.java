@@ -1,12 +1,12 @@
-package com.carepilot.user.service;
+package com.afterdesk.user.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.user.dto.AdminUserForm;
-import com.carepilot.user.entity.SysUser;
-import com.carepilot.user.mapper.SysUserMapper;
-import com.carepilot.user.vo.UserVO;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.user.dto.AdminUserForm;
+import com.afterdesk.user.entity.SysUser;
+import com.afterdesk.user.mapper.SysUserMapper;
+import com.afterdesk.user.vo.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,7 +29,7 @@ public class UserAdminService {
 
     /** 分页列表，可按角色过滤 */
     public com.baomidou.mybatisplus.core.metadata.IPage<SysUser> list(String keyword, String role, Integer page, Integer size) {
-        return userMapper.selectPage(com.carepilot.common.api.Pages.of(page, size),
+        return userMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
                 Wrappers.<SysUser>lambdaQuery()
                         .and(StringUtils.hasText(keyword), w -> w
                                 .like(SysUser::getUsername, keyword)

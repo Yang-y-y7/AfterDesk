@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.rerank;
+package com.afterdesk.knowledge.rerank;
 
-import com.carepilot.knowledge.RagProperties;
+import com.afterdesk.knowledge.RagProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +29,7 @@ public class RerankService {
     private final String apiKey;
 
     public RerankService(@Qualifier("kbRestClient") RestClient http, ObjectMapper om, RagProperties props,
-                         @Value("${carepilot.ai.api-key:}") String apiKey) {
+                         @Value("${afterdesk.ai.api-key:}") String apiKey) {
         this.http = http;
         this.om = om;
         this.props = props;
