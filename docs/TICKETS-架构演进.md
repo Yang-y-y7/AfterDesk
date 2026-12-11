@@ -1,0 +1,309 @@
+# TICKETS: AfterDesk 架构演进（17 张 tracer-bullet tickets）
+
+> 来源：`docs/架构演进实施规格.md` v1.8（18 条 user stories）+ `docs/架构演进方案PRD.md` v1.10（D1–D25 / R1–R17 决策记录）拆分而成 ｜
+> 拆分原则：每张票贯穿 domain→application→adapter→手测形成窄而完整的可验证路径，单票体量可放进一个 fresh context window；每票 = 一次独立 commit（可单 commit revert）+ `mvn verify`（含 ArchUnit）+ 对应手测项通过 ｜
+> 状态：**全部 ready-for-agent，未开工**（2026-12-12 定稿；开工前置见票 01/02/03 与 PRD §11 两段式清单）｜ 本地文档，按用户要求不发布 issue tracker ｜
+> 评审历程：方案四轮代码级审查收口；Spec 评审 1 轮全部采纳；**拆分评审 2 轮**：v1.0（4 依赖修正 + 2 拆分 + 4 小修全部采纳，15→17 票）→ v1.1（复核通过 + **R1–R5 全部采纳**：03 验收改行级白名单、13a 依赖重排使 R6 真正提前、13b 拆 shadow 钩子防双次分类、补 .gitignore/package-lock、视图换边表）｜
+> **真相源规则**：逐票 `Blocked by` 是依赖关系的唯一事实源，下方边表仅为可读视图
+
+## 依赖总览（边表，以逐票 Blocked by 为准）
+
+```text
+01 → 02
+01 → 03
+02 → 05          （05 ← {04, 02}）
+03 → 04
+04 → 05, 08, 11a
+05 → 06
+06 → 07, 10
+07 → 12          （07+10 → 12）
+08 → 09
+11a → 11b        （11b ← {11a, 02}）
+12 → 13b         （13b ← {13a, 12}）
+13a → 13b        （13a ← {07}：旁路日志部分；离线评测部分无依赖，04 后任意时点）
+13b → 14
+15：无 blocker（建议 13b 之前完成）
+```
+
+- **frontier**：01、13a（离线评测部分）、15 可立即开始
+- 关键路径：01 → 03 → 04 → (05 → 06 → 07 → 12) ∥ (08 → 09) ∥ (11a → 11b)；12 后 13b（13a 旁路数据已在 07 后开始积累）→ 14
+- **03 是 wide refactor 例外**：146 文件机械改动，按 D11 一次性完成、单 commit 可回滚；内部按 T0.1→T0.4 顺序推进，仍一次提交
+
+**Story → Ticket 映射**（Spec 18 条全覆盖）：
+
+| US | 主题 | 票 |
+|---|---|---|
+| 1–3 | 会话状态机存量行为（幂等关闭 / 排队中关闭 / 已结束转人工） | 05 |
+| 8 | 并发接管单赢家 | 05 |
+| 13 | 状态机纯函数 24 组合可测 | 05 |
+| 15 | conversation→agent 单向依赖 | 06 |
+| 9 | 帧格式不变、前端零改造 | 06 + 13b |
+| 7 | 支付/退款不重复扣加 | 08 + 09 |
+| 6 | 过期审批提示「请重新发起」 | 09 |
+| 11 | 工具调用审计（traceId/messageId） | 10 |
+| 17 | 基名统一（跟踪文件内清零） | 03 |
+| 14 | ArchUnit 卡点真实生效 | 04 |
+| 16 | 每票单 commit 可 revert | 全部（纪律） |
+| 10 | 交接/滚动摘要互不覆盖 | 12 |
+| 4 | 分类器故障逃生阀仍能转人工 | 13b |
+| 5 | 投诉优先级 100 不再静默降级 | 13a + 13b |
+| 12 | 低置信池闭环 | 14 |
+| 18 | Langfuse trace 与成本 | 15 |
+
+---
+
+## 01: JDK 21 构建环境修复
+
+**What to build:** 终端构建恢复可用——当前 JAVA_HOME 指向 JDK 17 而 pom 要求 release 21，`mvn compile` 实测失败于「不支持发行版本 21」。这是后续所有「mvn verify 卡点」的刹车，先让它能踩下去。
+
+**Blocked by:** None（can start immediately）
+
+**Status:** 完成（2026-12-12）——方案为「maven toolchains 锁定」（不用改用户全局 JAVA_HOME）：`.mvn/toolchains.xml` 指向 D:\jdk21 + `.mvn/maven.config` 的 toolchains 选项 + `.mvn/jvm.config` 的 UTF-8（修掉 Windows GBK 平台 forked javac argfile 解码崩溃）；终端 compile 18.8s 全绿
+
+- [x] 终端 `mvn -B -DskipTests compile` 通过（toolchains 锁定 JDK 21，与 JAVA_HOME 解耦）
+- [x] Maven 实际使用的编译 JDK 为 21（`Found matching toolchain: JDK[D:\jdk21]`，forked javac 21）
+- [x] 构建环境要求写入 README（toolchains/jvm.config 机制与换机改法）
+
+## 02: 测试基建（Testcontainers MySQL + RabbitMQ）
+
+**What to build:** 集成用例能跑在容器化测试环境上且绝不触碰开发库。当前无任何测试基建且 surefire 强制的 test profile 不存在——集成用例会回落到本地开发库（数据丢失风险）；直接挂 init.sql 还会因库级语句连错库且不报错。含 RabbitMQ 容器：11b 的 DLQ 用例验证的是 broker 路由行为（重试耗尽 → DLX → DLQ → 消费），mock 无法验证，需要真实 broker。
+
+**Blocked by:** 01（构建可用）
+
+**Status:** ready-for-agent
+
+- [ ] pom 引入 Testcontainers MySQL、RabbitMQ 与 junit-jupiter
+- [ ] 新建 test profile 配置：显式覆盖数据源与 RabbitMQ 连接指向容器，不依赖回落
+- [ ] 派生无库级语句的测试 schema（去掉 CREATE DATABASE / USE），与 init.sql 同步维护的约定成文
+- [ ] 慢用例隔离：无 Docker 机器上 `mvn verify` 给「跳过」而非「失败」
+- [ ] 验收：干净机器 `mvn verify` 一次跑通；跑完后开发库数据行数不变
+
+## 03: 项目更名 T0（wide refactor 单票）
+
+**What to build:** 全仓基名统一为 AfterDesk：此后所有新代码只落 `com.afterdesk`，跟踪文件内基名清零，避免六边形骨架落在新旧混合基名上。机械改动一次性完成、单 commit 可回滚；内部按 T0.1→T0.4 顺序推进，仍一次提交（expand–contract 不适用于单 commit——它只用来描述验收时新旧标识不得同时生效）；完成后启动冒烟（含商品图加载，防白名单误伤演示数据）。
+
+**Blocked by:** 01（verify 需可用）
+
+**Status:** ready-for-agent
+
+- [ ] Java 基名、主类、Maven 坐标、两个子目录（git mv 保历史）、日志 logger 全部更名
+- [ ] 配置与运行时标识更名：应用名 / OTel / 配置前缀 / JWT issuer / 指标名与直方图 key（同一次提交）/ Redis key / RabbitMQ 资源名 / 默认库名 / Milvus collection 与 ES index / prompts 自称 / sql 库名 / example yml / OSS 配置键与 prefix
+- [ ] 旧 git remote 改名 legacy 或删除，只留新远端
+- [ ] 前端包名、品牌文案、页面标题、README 更名；截图目录标注过时；**package-lock.json 的 name 两处**重生成或手工同步；**.gitignore 两条旧目录规则**（指向旧子目录的 application-local 与 data 规则）同步更新或删除——两者均有通用规则兜底，无泄密/数据风险，但影响清零验收（v1.2 / R4）
+- [ ] 验收命令用**行级白名单**（v1.2 / R1，替代 v1.1 的路径排除——路径排除会放过 demo-data 的 `USE carepilot` 与头注释）：
+  ```bash
+  git grep -i carepilot -- . ':!docs' ':!*.png' \
+    | grep -v 'carepilot\.oss-cn-shenzhen\.aliyuncs\.com' | wc -l   # 必须为 0
+  ```
+  OSS 存量 URL（demo-data.sql 10 行，Bucket 实体名不改）由管道放行；`USE carepilot` 与品牌注释**必须改掉**（demo-data.sql 是第二处库级引用，漏改 = R10 只修一半）；`git grep` 对未跟踪的 .workbuddy/ 目录天然免疫
+- [ ] `mvn verify` 绿（口径注：此时 = 编译+打包）；启动冒烟四项通过
+
+## 04: 包骨架 + ArchUnit 架构卡点（T1.1–T1.3）
+
+**What to build:** 六域四层骨架就位、架构卡点真实生效——四条硬规则跑进 `mvn verify`，并用一次故意违规演练证明红灯真实存在（T1 阶段 domain 为空规则恒真，只有演练能证明卡点存在）。ArchUnit 是纯规则检查：不起 Spring 上下文、不连数据库，因此不依赖测试基建票。
+
+**Blocked by:** 03（骨架落新基名；pom 坐标已定，依赖一次加对）
+
+**Status:** ready-for-agent
+
+- [ ] 六域四层骨架 + platform 就位，编译过，旧包暂不动
+- [ ] archunit-junit5 依赖进 pom；四条硬规则：domain 无框架 / api 不依赖 adapter+mapper / slices 模块无环 / platform 不依赖 modules
+- [ ] 负向演练：domain 临时 import Spring → verify 红 → 还原（记录在验收说明）
+- [ ] 规则按包前缀渐进生效（未迁移旧包不拦截）
+- [ ] `mvn verify` 一键执行全部检查；本地验证流程写入 README
+
+## 05: 会话状态机 + 穷举测试 + 并发守卫（T2.1/T2.2）
+
+**What to build:** 会话状态变更全部走枚举转移表：排队中关会话、已结束会话转人工、双击关闭、重复重开这些存量行为按表放行或幂等返回（不再产生 500/409）；并发接管/结束/转人工只剩一个赢家。全项目第一套**业务行为**测试在此诞生（04 已有 ArchUnit 规则用例，02 已有基建样本）。
+
+**Blocked by:** 04（骨架与卡点）、02（并发双接管集成用例需要容器化测试库）
+
+**Status:** ready-for-agent
+
+- [ ] ConversationState / ConversationEvent / ConversationTransition 进 conversation domain；`transition(current, event)` 返回 MOVED/UNCHANGED/REJECTED 三值（仅 REJECTED 抛 domain 异常）
+- [ ] 转移表（decision-rich，四轮审查定版）——事件 6：TRANSFER_REQUESTED / QUEUE_CANCELLED / AGENT_JOINED / USER_ENDED / SESSION_CLOSED(by) / SESSION_REOPENED；合法边 10：AI→WAITING、WAITING→WAITING（自环，重复转人工=重新排队）、WAITING→AI、WAITING→AGENT、AGENT→AI、AI→CLOSED、WAITING→CLOSED、AGENT→CLOSED、CLOSED→WAITING、CLOSED→AI；幂等组 5（UNCHANGED）：CLOSED+SESSION_CLOSED、AGENT+TRANSFER_REQUESTED、AI/WAITING/AGENT+SESSION_REOPENED
+- [ ] 24 组合穷举单测全绿（10 MOVED + 5 UNCHANGED + 9 REJECTED）
+- [ ] 会话状态字面量 29 处分域 grep 清零；消息角色字面量 4 处同批收编；**身份角色 3 处归 identity 迁移批次，不在本票验收**（D21）
+- [ ] 接管 / 用户结束 / 重复转人工改条件更新（以影响行数判定，范式同取消排队）；并发双接管集成用例仅一次成功
+- [ ] 手测：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变
+
+## 06: FrameRouter + FrameSinkPort（T2.3）
+
+**What to build:** 出站帧统一走具名 record 与 port：业务代码不再手拼 Map 帧；agent 域拿到出站能力而 conversation↔agent 保持单向依赖；前端帧行为不变。
+
+**Blocked by:** 05
+
+**Status:** ready-for-agent
+
+- [ ] ChatFrame 具名 record（对照 18 个帧常量）+ FrameRouter（toSession/toUser/broadcast）；会话注册表退为 adapter 实现
+- [ ] FrameSinkPort 定义在 conversation/domain/port（零框架），agent 域仅依赖该 port
+- [ ] 全部帧构造点收编（实测 32 发送点 / 10 文件，含出站接口签名与 WS 入口 lambda）
+- [ ] 验收：业务代码无 Map 帧字面量；slices 无环规则对 conversation/agent 生效
+- [ ] 手测：全部帧类型收发行为不变
+
+## 07: TurnOrchestrator 收口（T2.4/T2.5）
+
+**What to build:** 一轮对话的编排（幂等落库/状态机调用/分流/异常兜底）收进 conversation 的 application 层，旧编排类删除；工作台直连数据访问收回服务层。完成后 conversation 域 api 层不依赖 adapter。
+
+**Blocked by:** 05, 06
+
+**Status:** ready-for-agent
+
+- [ ] 消息处理入口的全部编排迁入 TurnOrchestrator，WS Handler 直接调用，旧编排类删除
+- [ ] **ToolRuntime 的每轮构建随编排一并迁入**（10 先行在旧入口接线时的搬迁工作显式归本票，避免同一处代码改两遍）（v1.1 增补，拆分评审 D3）
+- [ ] 工作台对售后日志表的直连查询移入工单服务（经 domain port）
+- [ ] 手测链路：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变
+- [ ] api 不依赖 adapter 规则对 conversation 域生效
+
+## 08: 交易域 OrderState + 资金 CAS（T3.1–T3.3）
+
+**What to build:** 订单状态语义进 domain（枚举+守卫），交易域状态字面量与魔法数字四类 grep 清零；资金写入点 CAS 化——并发双取消/双支付只剩一次成功，库存与钱包各只变动一次。守卫边界纪律：domain 只判合法性，跨行抢占的条件更新留在 adapter，禁止降级成读后写。
+
+**Blocked by:** 04（可与 05 并行）、02（并发集成用例需要容器化测试库）
+
+**Status:** ready-for-agent
+
+- [ ] OrderState 进 trade domain：枚举 0–6 + label + 守卫（取消/收货/售后/还原目标）
+- [ ] 重复中文状态数组合一（查询侧改调 label，删除发货方法内联数组）；售后还原的时间反推逻辑由守卫表达、SQL 留 adapter
+- [ ] 验收 grep 四类全清零：setStatus(N) / getStatus()==N / eq(getStatus,N) / set(getStatus,N)；物流轨迹状态常量化（否则四类 grep 必红）
+- [ ] 取消订单的既有条件更新（防库存重复回补）保留为 CAS 范式；支付确认订单改条件更新（冲突抛异常回滚扣款；钱包扣款同事务，禁止改 REQUIRES_NEW）
+- [ ] 并发集成用例：双取消仅一次成功且库存只回补一次；双支付仅扣款一次
+- [ ] 后台管理对订单表的直连收回查询服务
+
+## 09: 售后域 + 审批/退款 CAS + 过期提示（T4.1/T4.2）
+
+**What to build:** 工单与审批单状态机进 domain；审批确认与退款改 CAS——并发确认/退款只成功一次；过期审批单落库且用户提示语义正确（「请重新发起」而非「已处理」——修好落库后必须前置过期判断，否则提示退化成无指向的话）。
+
+**Blocked by:** 08（02 经传递满足：三条必红用例为并发集成）
+
+**Status:** ready-for-agent
+
+- [ ] 工单状态机进 domain（现有转移雏形补枚举化）+ 守卫单测；审批单四态进 domain
+- [ ] approve 改 CAS：条件更新以影响行数判定（双击/多端并发只成功一次）
+- [ ] 过期落库独立事务（REQUIRES_NEW）或定时任务扫描——不再随主事务回滚
+- [ ] 过期判断前置/按状态分支提示语：过期后操作提示「已过期，请重新发起」（提示语与状态双断言）
+- [ ] 三条必红用例修复转绿：① 并发 approve 仅一次成功；② 过期后状态=EXPIRED 且提示语正确；③ 双线程并发退款同一工单——退款单 1 条、钱包只加一次
+- [ ] 退款单表补 ticket_no 唯一键（存量环境先查重再 ALTER；取消订单的合成 ticket_no 路径一并回归，受订单 CAS 保护不冲突）
+- [ ] 工单流转改条件更新（内存判断后直接按主键更新的现状移除）
+
+## 10: ToolRuntime + 工具审计（T5.1–T5.3）
+
+**What to build:** 工具上下文显式化：ThreadLocal 删除，工具方法经框架透传拿到本轮 runtime（用户/会话/答复消息/出站 port/引用收集），每次工具调用落审计并与具体答复关联。
+
+**Blocked by:** 06（出站 port 先有归处；可与 07 并行，runtime 构建的搬迁归 07，见 07 验收）
+
+**Status:** ready-for-agent
+
+- [ ] ToolRuntime 进 agent application：userId / sessionId / messageId / FrameSinkPort / citations 收集 / tracer
+- [ ] 通道：每轮构建 RunnableConfig（metadata 携带 runtime），工具方法签名加 ToolContext 参数经框架 helper 读取（透传已字节码验证；只支持 ToolContext 类型参数，不支持纯 Map）
+- [ ] 四个工具类显式注入所需依赖；AgentContext 删除（grep 清零，clear 隐患随之消灭）
+- [ ] 工具审计接线：已有表补 trace_id 列（存量环境 ALTER），Mapper + 统一埋点；message_id 串联工具调用与答复
+- [ ] 验收：每次工具调用有审计记录且 traceId/messageId 非空可查
+
+## 11a: 知识库 DocumentIndex（T6.1）
+
+**What to build:** 三存储（元数据/检索索引/向量）清理逻辑单点化且可补偿——删除中断后重放不残留孤儿。独立于恢复机制收口，可单独 revert。
+
+**Blocked by:** 04
+
+**Status:** ready-for-agent
+
+- [ ] DocumentIndex port（幂等 replace/delete）+ 三存储组合实现；三处清理代码收口为一处
+- [ ] 一致性语义可补偿：删路径先标记不参与检索 → 异步删外部 → 删元数据，失败留孤儿清理任务（复用既有幂等删除能力）；写路径失败留 PENDING 由恢复机制重放
+- [ ] 重入测试（内存 adapter）通过；删除中断重放不残留孤儿
+
+## 11b: 知识库 IngestRecovery（T6.2）
+
+**What to build:** 摄取故障的六类职责归一，故障语义单点；「重试耗尽 → DLQ → 手动重试 → 再失败」可自动化验证（依赖 02 的 RabbitMQ 容器——DLQ 验证的是 broker 路由行为，mock 验不了）。
+
+**Blocked by:** 11a（恢复器调用摄取链路）、02（broker 容器）
+
+**Status:** ready-for-agent
+
+- [ ] IngestRecovery 归一：监听/恢复器/死信/失败表/清扫/定时六类职责一个模块；错误文案两套统一；失败重试编排纳入
+- [ ] 「重试耗尽 → DLQ → 手动重试 → 再失败」测试通过（容器化 broker，断言 DLQ 队列状态）
+- [ ] 无 Docker 环境：该用例按 02 的隔离策略跳过而非失败
+
+## 12: 上下文管线（T7）
+
+**What to build:** 一轮对话的上下文从「裸取消息」升级为摘要 + 滑窗 + 指代消解 + 两路分离：分类/审计看原话，模型看消解后的问题——含「它/这个」的指代能检索到正确订单，审计保留用户原话。
+
+**Blocked by:** 07, 10
+
+**Status:** ready-for-agent
+
+- [ ] 滚动摘要：复用既有会话摘要 JSON 字段（handoff/rolling 双 key），每轮结束异步生成，不新增列
+- [ ] 滑动窗口：替换裸取最近 20 条的策略（对比基线：模型当前实际只见最近 9 条、每条 300 字）
+- [ ] 指代消解：LLM 改写，失败回退原文
+- [ ] 两路分离：分类/审计用原文，模型最后一条 user 消息替换为消解后问题
+- [ ] 验收：含指代的对话正确检索到订单；审计记录保留原话
+
+## 13a: 意图分类（旁路日志 + 离线评测，不接图）
+
+**What to build:** 意图分类器先行落地但**不接路由**：以可开关的 shadow 钩子在现有单 agent 链路里旁路分类打日志（依赖 07 的稳定挂点），外加一批标注样本的离线评测——分类准确率与单次耗时的数据在 07 之后即可开始积累（**R6 风险真正提前兑现**，v1.2 / R2：原依赖 12 会把数据压到一期结束，拆分收益归零），失败不影响线上。与图装配解耦，各自独立 revert。
+
+**Blocked by:** 07（旁路日志挂点；**离线评测部分无依赖**，04 后任意时点可做）；不依赖 12——消解只影响「分类读什么文本」，不影响先跑起来看准确率。诚实折扣：12 之前测的是未消解文本准确率（含指代样本会低估），13b 上线前用 12 之后的数据复测一次，两份一起看。
+
+**Status:** ready-for-agent
+
+- [ ] IntentClassifier：九类 + 置信度 clamp + 失败兜底「其他」；structured output；提示词含边界案例（售后=换货/保修，无维修）
+- [ ] 九类→五档映射表与 escalate 参数落地（分类结果先打日志/审计，不驱动路由）
+- [ ] **shadow 钩子做成可开关配置**（如 `afterdesk.agent.classifier-shadow: true`），默认开启观察（v1.2 / R3）
+- [ ] 离线评测：一批标注样本跑混淆矩阵 + 单次分类耗时记录（R6 数据；无依赖可先行）
+- [ ] 验收：分类失败兜底「其他」且对话不中断；intent/confidence 进日志与审计；shadow 开关生效（关闭后单轮零额外分类调用）
+
+## 13b: 图路由 + 四专家 agent（T8.2–T8.5）
+
+**What to build:** StateGraph 按五档分发：闲聊零模型、投诉进转人工档且优先级最高、逃生阀兜底仍能转人工——四个专家 agent 各自独立 prompt/工具子集/可配模型，前端帧行为不变。只承担装配风险（分类风险已在 13a 兑现）。
+
+**Blocked by:** 13a（分类结果驱动路由）、12（路由读消解后问题）
+
+**Status:** ready-for-agent
+
+- [ ] **关闭并移除 13a 的 shadow 分类钩子**，确认单轮仅一次分类（日志/审计核对）——不拆则每轮两次分类：延迟与 token 成本翻倍，且本票「闲聊零模型」验收会被 shadow 先调一次直接打失败（v1.2 / R3）
+- [ ] StateGraph 装配：ReactAgent 经框架自带适配器挂为子图节点（主要工作量）；启动打印 Mermaid 核对
+- [ ] 四专家 agent：查询/售后/知识/转人工，独立 prompt + 工具子集 + 可独立配模型；转人工工具为 LLM 四档基座工具
+- [ ] 脚本档：闲聊/其他固定话术零模型；关键词规则直调转人工（不经 agent——零模型档无 tool calling，挂工具是空转）
+- [ ] 优先级表换意图枚举（投诉 100/人工 90/售后 50/商品咨询 30/其余 10）；原因分类由 13a 分类结果映射，模型只留 escalate 开关
+- [ ] 验收：闲聊消息零模型调用（看日志与审计）；mock 分类器强制失败仍能转人工；按钮转人工优先级由服务端决定（前端零改动）；18 帧手测勾选表全绿（用户端/坐席端/渲染组件）；13a 消解前后双份评测数据归档对比
+
+## 14: 低置信池闭环（T9）
+
+**What to build:** RAG 弱证据不再「拒答即弃」：落池 → 人工审核 → 生成知识文档 → 走既有摄取管道回写——知识库越用越准的闭环走通。
+
+**Blocked by:** 13b（依赖知识档）
+
+**Status:** ready-for-agent
+
+- [ ] 新表低置信问题池（问题、来源、证据置信度、信号、快照、会话）；弱证据落池
+- [ ] 审核 API + 管理页（复用既有知识库管理风格）
+- [ ] 审核通过 → 生成知识文档 → 走既有摄取管道回写
+- [ ] 验收：一条弱证据问题从落池到回写全链路走通
+
+## 15: 观测 OTel + Langfuse（T10，可插队）
+
+**What to build:** 每轮对话在 Langfuse 可见完整 trace 与成本——建议在图路由（#13b）之前完成，让分类/路由的延迟观测先到位。
+
+**Blocked by:** None（can start immediately，任意时点插队）
+
+**Status:** ready-for-agent
+
+- [ ] micrometer-tracing-bridge-otel + OTLP exporter 接入
+- [ ] Langfuse 对接（自托管 or 云，实施前定）
+- [ ] TraceTagger：意图/置信度写入 span attributes
+- [ ] 验收：Langfuse 可见完整 trace 与成本
+
+---
+
+## 实施注意
+
+1. **01/02/03 是前置三票**：刹车（构建）→ 地基（测试基建）→ 基名（更名）。02 与 03 并行（互不依赖）；04 只依赖 03（ArchUnit 不碰数据库）；05/08 显式依赖 02（并发集成用例）
+2. **05 的转移表是唯一 decision-rich 内联结构**：与 PRD D15/D17/D24 同源，实施以票内表为准；穷举用例必须覆盖 24 组合（10 MOVED + 5 UNCHANGED + 9 REJECTED），不是只测合法边
+3. **CAS 纪律横跨 05/08/09**：domain 判合法、adapter 抢占（条件更新以影响行数判定）；每票的并发用例必须真并发集成（单线程测不出 CAS 退化）——这是 Spec Testing Decisions 的硬要求
+4. **09 的三条用例先写必红再修**：过期落库 bug（写库随事务回滚）会让人误以为"已有守卫"；用例②必须同时断言状态与提示语
+5. **13b 的逃生阀是两种机制**：LLM 档挂转人工工具（tool calling 生效）；脚本档关键词规则直调转人工服务（不经 agent，零模型档挂工具是空转）——不要在零模型档上纠结工具挂载
+6. **13a/13b 分界是两种风险的分界**：13a 承担分类质量风险（R6，离线评测提前兑现且失败不影响线上）；13b 只承担装配风险
+7. **verify 口径分阶段**：03 票时 = 编译+打包；04 起含 ArchUnit；02 起含测试。别把早期绿灯误读为有回归保护
+8. **数字出处纪律**：票面计数（29/4/3、32/10、24=10+5+9）为定稿时点 grep 实测值，实施引用前重跑 grep——代码在动，数字会过期
+9. **03 完成后 IDEA 需失效缓存重启**（包名 + 子目录改名后短暂红色引用属正常）；WorkBuddy 句柄只锁根目录，子目录改名安全
+10. **每票完成标准**：编译过 + 该域测试绿 + `mvn verify`（含当时已生效的全部卡点）+ 票面对应手测项通过——不是"编译通过"
