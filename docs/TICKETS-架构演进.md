@@ -100,13 +100,13 @@
 
 **Blocked by:** 03（骨架落新基名；pom 坐标已定，依赖一次加对）
 
-**Status:** ready-for-agent
+**Status:** 完成（2026-12-12，commit 8ff197b）——五规则全绿（Tests run: 5, Failures: 0）+ 负向演练红过一次（R1 违规 1 次 BUILD FAILURE → 还原绿），卡点真实性已证明
 
-- [ ] 六域四层骨架 + platform 就位，编译过，旧包暂不动
-- [ ] archunit-junit5 依赖进 pom；四条硬规则：domain 无框架 / api 不依赖 adapter+mapper / slices 模块无环 / platform 不依赖 modules
-- [ ] 负向演练：domain 临时 import Spring → verify 红 → 还原（记录在验收说明）
-- [ ] 规则按包前缀渐进生效（未迁移旧包不拦截）
-- [ ] `mvn verify` 一键执行全部检查；本地验证流程写入 README
+- [x] 六域四层骨架 + platform 就位（25 个 package-info 占位），编译过，旧包暂不动
+- [x] archunit-junit5 1.3.0 进 pom；五条规则：R1 domain 无框架 / R2 api 不依赖 adapter+mapper / R0 slices 模块无环（骨架期 allowEmptyShould 渐进绿）/ R4 platform 不依赖 modules / 分层方向（api 唯一入口、domain 只依赖自身、adapter 可被 api/application 装配——修正了「domain 被访问限制」会挡住 adapter 实现 port 的六边形必需方向）
+- [x] 负向演练：domain 临时 import @Service → R1 违规 1 次 BUILD FAILURE → 删除还原绿
+- [x] 规则按包前缀渐进生效（旧平铺包不含 domain/api/modules 前缀，零误伤）
+- [x] `mvn verify` 一键执行（Tests run: 5）；本地验证流程写入 README（含负向演练方法）
 
 ## 05: 会话状态机 + 穷举测试 + 并发守卫（T2.1/T2.2）
 

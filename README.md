@@ -251,6 +251,8 @@ afterdesk/
 
 > **构建用 JDK 的锁定方式（ticket #01）**：Maven 通过项目内 `.mvn/toolchains.xml`（`.mvn/maven.config` 指向它）固定用 JDK 21 编译，**与终端的 `JAVA_HOME` 解耦**——即使 JAVA_HOME 指向 JDK 17，`mvn compile` 也会用 toolchain 声明的 JDK 21 的 javac。当前 toolchains 指向 `D:\jdk21`；换机器或升级 JDK 时改这一个文件即可。`.mvn/jvm.config` 的 `-Dfile.encoding=UTF-8` 让 Maven 进程与 forked javac 的 argfile 编码一致（Windows GBK 平台下不设会出现「读编译参数文件」的解码崩溃）。
 
+> **架构卡点验证流程（ticket #04）**：`mvn verify` 会运行 `ArchitectureTest`（ArchUnit 五条规则：domain 无框架依赖 / api 不依赖 adapter+mapper / modules 六域无环 / platform 不依赖 modules / 分层方向）。规则按包前缀渐进生效——旧平铺包（`com.afterdesk.{chat,agent,mall,...}`）不含 `modules.`/`domain.`/`api.` 前缀不会被误伤；新骨架代码必须落进 `modules/<域>/{api,application,domain,adapter}`。**验证卡点真实性**：在任何 `..domain..` 包临时放一个 import Spring 的类，`mvn verify` 应失败（红线存在证明），删除后恢复绿。
+
 ### 2. 初始化数据库
 
 ```bash
