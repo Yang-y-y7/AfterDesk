@@ -1,11 +1,11 @@
-package com.carepilot.mall.service;
+package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.catalog.entity.Category;
-import com.carepilot.catalog.entity.Product;
-import com.carepilot.catalog.mapper.CategoryMapper;
-import com.carepilot.catalog.mapper.ProductMapper;
-import com.carepilot.common.exception.BizException;
+import com.afterdesk.catalog.entity.Category;
+import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.catalog.mapper.CategoryMapper;
+import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.common.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -20,7 +20,7 @@ import java.util.List;
 public class MallService {
 
     private final ProductMapper productMapper;
-    private final com.carepilot.catalog.service.ProductCache productCache;
+    private final com.afterdesk.catalog.service.ProductCache productCache;
     private final CategoryMapper categoryMapper;
 
     /** 关键词 + 类目搜索，只返回上架商品 */

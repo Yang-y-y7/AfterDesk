@@ -1,7 +1,7 @@
-package com.carepilot.knowledge.mapper;
+package com.afterdesk.knowledge.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.knowledge.entity.KbIngestFailure;
+import com.afterdesk.knowledge.entity.KbIngestFailure;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

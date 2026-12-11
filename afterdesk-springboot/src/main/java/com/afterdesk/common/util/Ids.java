@@ -1,4 +1,4 @@
-package com.carepilot.common.util;
+package com.afterdesk.common.util;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

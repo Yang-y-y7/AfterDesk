@@ -1,11 +1,11 @@
-package com.carepilot.mall.controller;
+package com.afterdesk.mall.controller;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.common.api.Result;
-import com.carepilot.mall.dto.ShipRequest;
-import com.carepilot.mall.service.OrderCommandService;
-import com.carepilot.order.entity.OrderMain;
-import com.carepilot.order.mapper.OrderMainMapper;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.mall.dto.ShipRequest;
+import com.afterdesk.mall.service.OrderCommandService;
+import com.afterdesk.order.entity.OrderMain;
+import com.afterdesk.order.mapper.OrderMainMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -26,12 +26,12 @@ public class AdminOrderController {
     /** 订单分页列表，status 为空表示全部 */
     @Operation(summary = "订单列表")
     @GetMapping
-    public Result<com.carepilot.common.api.PageResult<OrderMain>> list(
+    public Result<com.afterdesk.common.api.PageResult<OrderMain>> list(
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.carepilot.common.api.PageResult.of(orderMapper.selectPage(
-                com.carepilot.common.api.Pages.of(page, size),
+        return Result.ok(com.afterdesk.common.api.PageResult.of(orderMapper.selectPage(
+                com.afterdesk.common.api.Pages.of(page, size),
                 Wrappers.<OrderMain>lambdaQuery()
                         .eq(status != null, OrderMain::getStatus, status)
                         .orderByDesc(OrderMain::getId))));

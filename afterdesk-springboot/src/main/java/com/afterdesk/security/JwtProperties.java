@@ -1,4 +1,4 @@
-package com.carepilot.security;
+package com.afterdesk.security;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -9,13 +9,13 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "carepilot.jwt")
+@ConfigurationProperties(prefix = "afterdesk.jwt")
 public class JwtProperties {
 
-    private String secret = "carepilot-dev-secret-key-change-me-0123456789";
+    private String secret = "afterdesk-dev-secret-key-change-me-0123456789";
 
     private long accessTtl = 7200;
 
     private long refreshTtl = 2592000;
-    private String issuer = "carepilot";
+    private String issuer = "afterdesk";
 }

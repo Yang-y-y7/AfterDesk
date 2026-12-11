@@ -1,12 +1,12 @@
-package com.carepilot.agent.tools;
+package com.afterdesk.agent.tools;
 
-import com.carepilot.agent.AgentContext;
-import com.carepilot.common.exception.BizException;
+import com.afterdesk.agent.AgentContext;
+import com.afterdesk.common.exception.BizException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.carepilot.chat.ws.FrameSink;
-import com.carepilot.chat.ws.WsFrameType;
-import com.carepilot.chat.ws.WsFrames;
+import com.afterdesk.chat.ws.FrameSink;
+import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.chat.ws.WsFrames;
 
 import java.util.Map;
 import java.util.function.Supplier;

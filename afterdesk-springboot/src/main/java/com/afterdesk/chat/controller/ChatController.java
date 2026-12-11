@@ -1,16 +1,16 @@
-package com.carepilot.chat.controller;
+package com.afterdesk.chat.controller;
 
-import com.carepilot.chat.entity.ChatMessage;
-import com.carepilot.chat.entity.ChatSession;
-import com.carepilot.chat.service.ChatMessageService;
-import com.carepilot.chat.service.ChatSessionService;
-import com.carepilot.chat.service.SessionContextService;
-import com.carepilot.chat.vo.SessionContextVO;
-import com.carepilot.chat.transfer.TransferService;
-import com.carepilot.chat.vo.MessageVO;
-import com.carepilot.chat.vo.SessionVO;
-import com.carepilot.common.api.Result;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.chat.entity.ChatSession;
+import com.afterdesk.chat.service.ChatMessageService;
+import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.chat.service.SessionContextService;
+import com.afterdesk.chat.vo.SessionContextVO;
+import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.chat.vo.MessageVO;
+import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.security.SecurityUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,7 +35,7 @@ public class ChatController {
     private final ObjectMapper objectMapper;
     private final TransferService transferService;
     private final SessionContextService sessionContextService;
-    private final com.carepilot.chat.ws.WsSessionRegistry wsSessionRegistry;
+    private final com.afterdesk.chat.ws.WsSessionRegistry wsSessionRegistry;
 
     /** 新建会话，初始状态是 AI 接待 */
     @Operation(summary = "创建会话")
@@ -103,9 +103,9 @@ public class ChatController {
     /** 重新开启已结束的会话：状态回到 AI，历史保留 */
     @Operation(summary = "重新开启已结束的会话")
     @PostMapping("/sessions/{id}/reopen")
-    public Result<com.carepilot.chat.entity.ChatSession> reopen(@PathVariable Long id) {
-        com.carepilot.chat.entity.ChatSession s = sessionService.reopen(SecurityUtils.userId(), id);
-        java.util.Map<String, Object> frame = com.carepilot.chat.ws.WsFrames.of(com.carepilot.chat.ws.WsFrameType.SESSION_REOPENED);
+    public Result<com.afterdesk.chat.entity.ChatSession> reopen(@PathVariable Long id) {
+        com.afterdesk.chat.entity.ChatSession s = sessionService.reopen(SecurityUtils.userId(), id);
+        java.util.Map<String, Object> frame = com.afterdesk.chat.ws.WsFrames.of(com.afterdesk.chat.ws.WsFrameType.SESSION_REOPENED);
         frame.put("sessionId", id);
         wsSessionRegistry.sendToUser(SecurityUtils.userId(), frame);
         return Result.ok(s);

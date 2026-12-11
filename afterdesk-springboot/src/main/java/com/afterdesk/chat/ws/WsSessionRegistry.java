@@ -1,4 +1,4 @@
-package com.carepilot.chat.ws;
+package com.afterdesk.chat.ws;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;

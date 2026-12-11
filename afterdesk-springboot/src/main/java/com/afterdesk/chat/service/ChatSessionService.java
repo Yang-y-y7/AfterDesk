@@ -1,10 +1,10 @@
-package com.carepilot.chat.service;
+package com.afterdesk.chat.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.chat.entity.ChatSession;
-import com.carepilot.chat.mapper.ChatSessionMapper;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.common.util.Ids;
+import com.afterdesk.chat.entity.ChatSession;
+import com.afterdesk.chat.mapper.ChatSessionMapper;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.common.util.Ids;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +21,7 @@ import java.util.List;
 public class ChatSessionService {
 
     private final ChatSessionMapper sessionMapper;
-    private final com.carepilot.chat.ws.WsSessionRegistry wsRegistry;
+    private final com.afterdesk.chat.ws.WsSessionRegistry wsRegistry;
 
     /** 新建会话，初始状态 AI */
     public ChatSession create(Long userId) {
@@ -110,12 +110,12 @@ public class ChatSessionService {
 
         // 用户关闭会话时，正在服务的坐席要立刻收到通知，否则他还在对着空会话打字
         if (s.getAgentId() != null) {
-            java.util.Map<String, Object> f = com.carepilot.chat.ws.WsFrames.of(com.carepilot.chat.ws.WsFrameType.SESSION_CLOSED);
+            java.util.Map<String, Object> f = com.afterdesk.chat.ws.WsFrames.of(com.afterdesk.chat.ws.WsFrameType.SESSION_CLOSED);
             f.put("sessionId", sessionId);
             f.put("by", "user");
             wsRegistry.sendToUser(s.getAgentId(), f);
         }
-        java.util.Map<String, Object> qc = com.carepilot.chat.ws.WsFrames.of(com.carepilot.chat.ws.WsFrameType.QUEUE_CHANGED);
+        java.util.Map<String, Object> qc = com.afterdesk.chat.ws.WsFrames.of(com.afterdesk.chat.ws.WsFrameType.QUEUE_CHANGED);
         qc.put("at", java.time.LocalDateTime.now().toString());
         wsRegistry.broadcast(qc);
     }

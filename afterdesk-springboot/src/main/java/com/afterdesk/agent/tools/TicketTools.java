@@ -1,14 +1,14 @@
-package com.carepilot.agent.tools;
+package com.afterdesk.agent.tools;
 
-import com.carepilot.aftersale.entity.AfterSaleTicket;
-import com.carepilot.aftersale.service.TicketService;
-import com.carepilot.agent.AgentContext;
-import com.carepilot.agent.approval.ApprovalService;
-import com.carepilot.agent.approval.ChatApproval;
-import com.carepilot.chat.ws.FrameSink;
-import com.carepilot.chat.ws.WsFrameType;
-import com.carepilot.chat.ws.WsFrames;
-import com.carepilot.order.service.OrderQueryService;
+import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.agent.AgentContext;
+import com.afterdesk.agent.approval.ApprovalService;
+import com.afterdesk.agent.approval.ChatApproval;
+import com.afterdesk.chat.ws.FrameSink;
+import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.chat.ws.WsFrames;
+import com.afterdesk.order.service.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;

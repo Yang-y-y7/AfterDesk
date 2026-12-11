@@ -1,13 +1,13 @@
-package com.carepilot.knowledge.service;
+package com.afterdesk.knowledge.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.common.api.Pages;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.knowledge.entity.KbDocument;
-import com.carepilot.knowledge.entity.KbIngestFailure;
-import com.carepilot.knowledge.mapper.KbDocumentMapper;
-import com.carepilot.knowledge.mapper.KbIngestFailureMapper;
+import com.afterdesk.common.api.Pages;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.knowledge.entity.KbDocument;
+import com.afterdesk.knowledge.entity.KbIngestFailure;
+import com.afterdesk.knowledge.mapper.KbDocumentMapper;
+import com.afterdesk.knowledge.mapper.KbIngestFailureMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

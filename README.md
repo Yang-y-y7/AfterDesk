@@ -1,6 +1,6 @@
 <div align="center">
 
-# CarePilot · 电商售后 Agent 平台
+# AfterDesk · 电商售后 Agent 平台
 
 **AI 客服 + 人工坐席 + 售后工单 + 商城，一条链路跑通。**
 
@@ -79,7 +79,7 @@
 - 判断完还要建工单、等审核、原路退款；
 - 遇到情绪激动的顾客，还要能及时转人工，并且转过去之后**坐席不用从头读聊天记录**。
 
-CarePilot 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨询，扛不住的带着上下文转人工，人工处理的结果再落成工单和退款流水。**
+AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨询，扛不住的带着上下文转人工，人工处理的结果再落成工单和退款流水。**
 
 而为了让这个闭环真的能跑起来，仓库里同时包含了完整的商城前台（下单/支付/收货）、售后工单后台、知识库管理和可观测性配置。
 
@@ -98,7 +98,7 @@ CarePilot 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | **钱包** | 余额账户 + 只追加的流水账（充值 / 支付 / 退款），余额快照可对账 |
 | **后台管理** | 知识库（上传/预览/重新解析/失败重试/全量重建索引）、商品（含主图与图集上传）、用户（角色、接待上限、重置密码、停用）、工单、订单 |
 | **认证与权限** | JWT 双令牌（access 2h / refresh 30d，过期静默续期），USER / AGENT / ADMIN 三角色路由与接口双重校验 |
-| **可观测性** | 全链路 traceId（HTTP + WS + MQ 都能串起来）、Actuator + Prometheus 指标（`carepilot.ai.reply`、`carepilot.rag.retrieve` 直方图） |
+| **可观测性** | 全链路 traceId（HTTP + WS + MQ 都能串起来）、Actuator + Prometheus 指标（`afterdesk.ai.reply`、`afterdesk.rag.retrieve` 直方图） |
 | **异步与补偿** | 知识库解析走 RabbitMQ，失败重试进死信队列落库，后台可重试；定时任务兜底「卡住」和「超时」的文档/工单 |
 
 代码规模：后端 **146 个 Java 文件 / 约 7.4k 行**（12 个 Controller），前端 **16 个 Vue 文件 / 约 2.4k 行**，数据库 **21 张表**。
@@ -192,9 +192,9 @@ flowchart TB
 ## 目录结构
 
 ```text
-carepilot/
-├── carepilot-springboot/                 # 后端（Spring Boot）
-│   ├── src/main/java/com/carepilot/
+afterdesk/
+├── afterdesk-springboot/                 # 后端（Spring Boot）
+│   ├── src/main/java/com/afterdesk/
 │   │   ├── agent/                        # Agent 引擎、提示词、7 个工具、审批
 │   │   ├── aftersale/                    # 售后工单：状态机、服务、超时任务
 │   │   ├── catalog/                      # 商品与类目（含缓存）
@@ -212,7 +212,7 @@ carepilot/
 │       ├── prompts/aftersale-agent.st    # 客服系统提示词（带版本号）
 │       ├── policies/                     # 演示用售后政策文档（txt/pdf/doc）
 │       └── picture/                      # 演示商品图
-├── carepilot-vue/                        # 前端（Vue 3 + Vite）
+├── afterdesk-vue/                        # 前端（Vue 3 + Vite）
 │   └── src/
 │       ├── api/                          # axios 封装 + 全部接口
 │       ├── components/ChatStream.vue     # 对话流：气泡 / 工具调用 / 审批卡 / 引用
@@ -267,7 +267,7 @@ mysql -h127.0.0.1 -uroot -proot --default-character-set=utf8mb4 < sql/demo-data.
 ### 3. 配置密钥
 
 ```bash
-cd carepilot-springboot/src/main/resources
+cd afterdesk-springboot/src/main/resources
 cp application-local.example.yml application-local.yml
 # 编辑 application-local.yml，填入 DashScope API Key（OSS 可留空）
 ```
@@ -282,10 +282,10 @@ export AI_CHAT_MODEL=qwen3.8-flash     # 可选，默认 qwen3.8-max
 ### 4. 启动后端
 
 ```bash
-cd carepilot-springboot
+cd afterdesk-springboot
 mvn spring-boot:run
 # 或者打包后运行
-mvn -DskipTests package && java -jar target/carepilot-1.0.0.jar
+mvn -DskipTests package && java -jar target/afterdesk-1.0.0.jar
 ```
 
 启动后：
@@ -298,7 +298,7 @@ mvn -DskipTests package && java -jar target/carepilot-1.0.0.jar
 ### 5. 启动前端
 
 ```bash
-cd carepilot-vue
+cd afterdesk-vue
 npm install
 npm run dev        # http://localhost:5175
 ```
@@ -317,7 +317,7 @@ npm run dev        # http://localhost:5175
 
 ### 7. 让 AI 有知识
 
-后台「管理 → 知识库 → 上传文档」，把 `carepilot-springboot/src/main/resources/policies/` 里的
+后台「管理 → 知识库 → 上传文档」，把 `afterdesk-springboot/src/main/resources/policies/` 里的
 `常见问题.txt`、`退款时效.txt`、`换货与保修.pdf`、`运费规则.doc` 传上去。
 上传后经 RabbitMQ 异步解析，状态变成「已就绪」即可被 Agent 检索到。
 
@@ -329,7 +329,7 @@ npm run dev        # http://localhost:5175
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_DB` | `localhost` / `3306` / `carepilot` | 数据库 |
+| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_DB` | `localhost` / `3306` / `afterdesk` | 数据库 |
 | `MYSQL_USERNAME` / `MYSQL_PASSWORD` | `root` / `root` | 数据库账号 |
 | `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | 缓存、幂等键、坐席在线状态 |
 | `RABBITMQ_HOST` / `RABBITMQ_PORT` | `localhost` / `5672` | 消息队列 |
@@ -342,22 +342,22 @@ npm run dev        # http://localhost:5175
 | `AI_EMBEDDING_MODEL` | `qwen3.7-text-embedding-flash` | 向量模型 |
 | `JWT_SECRET` | 内置开发密钥 | 生产必须换 |
 
-### 业务参数（`application.yml` 的 `carepilot.*`）
+### 业务参数（`application.yml` 的 `afterdesk.*`）
 
 | 配置 | 默认 | 含义 |
 | --- | --- | --- |
-| `carepilot.reply.engine` | `agent` | `agent`=大模型 Agent；`echo`=回声引擎（没有 API Key 时用来跑通链路） |
-| `carepilot.jwt.access-ttl` | `7200` | 访问令牌 2 小时 |
-| `carepilot.jwt.refresh-ttl` | `2592000` | 刷新令牌 30 天 |
-| `carepilot.rag.recall-top-k` | `12` | 每路召回的候选数 |
-| `carepilot.rag.final-top-k` | `8` | 精排后给模型的最大条数 |
-| `carepilot.rag.rrf-k` | `60` | RRF 融合参数 |
-| `carepilot.rag.score-threshold` | `0.75` | 精排分数低于它就**拒答**，宁可说「查不到」也不编 |
-| `carepilot.rag.chunk-size` / `chunk-overlap` | `450` / `60` | 分块与重叠 |
-| `carepilot.rag.query-rewrite` | `false` | 查询改写，默认关（实测 Hit@3 没提升但延迟涨了 10 倍） |
-| `carepilot.rag.rerank.enabled` | `true` | 是否走精排模型 |
-| `carepilot.aftersale.pending-timeout-minutes` | `120` | 待审工单超时自动关闭 |
-| `carepilot.kb.stuck-timeout-minutes` | `10` | 文档卡住多久后重新投递 |
+| `afterdesk.reply.engine` | `agent` | `agent`=大模型 Agent；`echo`=回声引擎（没有 API Key 时用来跑通链路） |
+| `afterdesk.jwt.access-ttl` | `7200` | 访问令牌 2 小时 |
+| `afterdesk.jwt.refresh-ttl` | `2592000` | 刷新令牌 30 天 |
+| `afterdesk.rag.recall-top-k` | `12` | 每路召回的候选数 |
+| `afterdesk.rag.final-top-k` | `8` | 精排后给模型的最大条数 |
+| `afterdesk.rag.rrf-k` | `60` | RRF 融合参数 |
+| `afterdesk.rag.score-threshold` | `0.75` | 精排分数低于它就**拒答**，宁可说「查不到」也不编 |
+| `afterdesk.rag.chunk-size` / `chunk-overlap` | `450` / `60` | 分块与重叠 |
+| `afterdesk.rag.query-rewrite` | `false` | 查询改写，默认关（实测 Hit@3 没提升但延迟涨了 10 倍） |
+| `afterdesk.rag.rerank.enabled` | `true` | 是否走精排模型 |
+| `afterdesk.aftersale.pending-timeout-minutes` | `120` | 待审工单超时自动关闭 |
+| `afterdesk.kb.stuck-timeout-minutes` | `10` | 文档卡住多久后重新投递 |
 
 ---
 
@@ -513,7 +513,7 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 两个都没起来则 `queryAfterSalePolicy` 会返回「知识库中没有检索到可靠条款」，AI 会如实拒答而不是瞎编。
 
 **Q：没有 DashScope Key 能跑吗？**
-能启动，但对话不可用。可以用 `carepilot.reply.engine=echo` 把回声引擎打开，跑通除大模型以外的前后端链路。
+能启动，但对话不可用。可以用 `afterdesk.reply.engine=echo` 把回声引擎打开，跑通除大模型以外的前后端链路。
 
 **Q：免费额度用完了怎么办？**
 换一个有额度/已付费的模型：`AI_CHAT_MODEL=qwen3.8-flash`（实测有免费额度且支持 function calling）。

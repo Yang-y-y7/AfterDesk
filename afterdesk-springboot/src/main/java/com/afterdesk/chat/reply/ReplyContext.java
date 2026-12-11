@@ -1,7 +1,7 @@
-package com.carepilot.chat.reply;
+package com.afterdesk.chat.reply;
 
-import com.carepilot.chat.entity.ChatMessage;
-import com.carepilot.chat.ws.FrameSink;
+import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.chat.ws.FrameSink;
 import lombok.Builder;
 import lombok.Data;
 

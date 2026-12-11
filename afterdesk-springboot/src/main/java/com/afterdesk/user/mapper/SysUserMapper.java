@@ -1,7 +1,7 @@
-package com.carepilot.user.mapper;
+package com.afterdesk.user.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.user.entity.SysUser;
+import com.afterdesk.user.entity.SysUser;
 
 public interface SysUserMapper extends BaseMapper<SysUser> {
 }

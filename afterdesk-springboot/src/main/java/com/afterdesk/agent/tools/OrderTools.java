@@ -1,10 +1,10 @@
-package com.carepilot.agent.tools;
+package com.afterdesk.agent.tools;
 
-import com.carepilot.agent.AgentContext;
-import com.carepilot.order.entity.LogisticsTrace;
-import com.carepilot.order.entity.OrderItem;
-import com.carepilot.order.entity.OrderMain;
-import com.carepilot.order.service.OrderQueryService;
+import com.afterdesk.agent.AgentContext;
+import com.afterdesk.order.entity.LogisticsTrace;
+import com.afterdesk.order.entity.OrderItem;
+import com.afterdesk.order.entity.OrderMain;
+import com.afterdesk.order.service.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;

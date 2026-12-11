@@ -1,7 +1,7 @@
-package com.carepilot.aftersale.vo;
+package com.afterdesk.aftersale.vo;
 
-import com.carepilot.aftersale.entity.AfterSaleTicket;
-import com.carepilot.mall.entity.RefundRecord;
+import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.mall.entity.RefundRecord;
 import lombok.Builder;
 import lombok.Data;
 

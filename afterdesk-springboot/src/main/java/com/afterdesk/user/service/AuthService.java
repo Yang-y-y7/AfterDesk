@@ -1,15 +1,15 @@
-package com.carepilot.user.service;
+package com.afterdesk.user.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.security.JwtService;
-import com.carepilot.security.LoginUser;
-import com.carepilot.user.dto.LoginRequest;
-import com.carepilot.user.dto.RegisterRequest;
-import com.carepilot.user.entity.SysUser;
-import com.carepilot.user.mapper.SysUserMapper;
-import com.carepilot.user.vo.LoginVO;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.security.JwtService;
+import com.afterdesk.security.LoginUser;
+import com.afterdesk.user.dto.LoginRequest;
+import com.afterdesk.user.dto.RegisterRequest;
+import com.afterdesk.user.entity.SysUser;
+import com.afterdesk.user.mapper.SysUserMapper;
+import com.afterdesk.user.vo.LoginVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

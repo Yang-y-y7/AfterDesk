@@ -1,11 +1,11 @@
-package com.carepilot.knowledge.controller;
+package com.afterdesk.knowledge.controller;
 
-import com.carepilot.common.api.Result;
-import com.carepilot.knowledge.entity.KbDocument;
-import com.carepilot.knowledge.service.KbService;
-import com.carepilot.knowledge.service.KbFailureService;
-import com.carepilot.knowledge.entity.KbIngestFailure;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.knowledge.entity.KbDocument;
+import com.afterdesk.knowledge.service.KbService;
+import com.afterdesk.knowledge.service.KbFailureService;
+import com.afterdesk.knowledge.entity.KbIngestFailure;
+import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -37,10 +37,10 @@ public class KbAdminController {
 
     @Operation(summary = "文档列表")
     @GetMapping("/documents")
-    public Result<com.carepilot.common.api.PageResult<KbDocument>> list(
+    public Result<com.afterdesk.common.api.PageResult<KbDocument>> list(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.carepilot.common.api.PageResult.of(kbService.list(page, size)));
+        return Result.ok(com.afterdesk.common.api.PageResult.of(kbService.list(page, size)));
     }
 
     @Operation(summary = "上传文档（异步解析）")
@@ -101,11 +101,11 @@ public class KbAdminController {
 
     @Operation(summary = "解析失败列表（死信补偿）")
     @GetMapping("/failures")
-    public Result<com.carepilot.common.api.PageResult<KbIngestFailure>> failures(
+    public Result<com.afterdesk.common.api.PageResult<KbIngestFailure>> failures(
             @RequestParam(required = false) Integer resolved,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.carepilot.common.api.PageResult.of(failureService.list(resolved, page, size)));
+        return Result.ok(com.afterdesk.common.api.PageResult.of(failureService.list(resolved, page, size)));
     }
 
     @Operation(summary = "重试某条失败记录")

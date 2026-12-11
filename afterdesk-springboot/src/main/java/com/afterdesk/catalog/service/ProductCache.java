@@ -1,7 +1,7 @@
-package com.carepilot.catalog.service;
+package com.afterdesk.catalog.service;
 
-import com.carepilot.catalog.entity.Product;
-import com.carepilot.catalog.mapper.ProductMapper;
+import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.catalog.mapper.ProductMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class ProductCache {
 
-    private static final String KEY = "carepilot:product:";
+    private static final String KEY = "afterdesk:product:";
     private static final String NULL_VALUE = "__NULL__";
     private static final Duration NULL_TTL = Duration.ofSeconds(60);
     private static final int BASE_TTL = 300;

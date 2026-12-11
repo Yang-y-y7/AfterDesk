@@ -1,17 +1,17 @@
-package com.carepilot.agent;
+package com.afterdesk.agent;
 
 import com.alibaba.cloud.ai.graph.RunnableConfig;
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
-import com.carepilot.agent.tools.OrderTools;
-import com.carepilot.agent.tools.PolicyTools;
-import com.carepilot.agent.tools.TicketTools;
-import com.carepilot.agent.tools.TransferTools;
-import com.carepilot.chat.entity.ChatMessage;
-import com.carepilot.chat.reply.ReplyContext;
-import com.carepilot.chat.reply.ReplyEngine;
-import com.carepilot.chat.reply.ReplyResult;
-import com.carepilot.chat.ws.FrameSink;
-import com.carepilot.chat.ws.WsFrameType;
+import com.afterdesk.agent.tools.OrderTools;
+import com.afterdesk.agent.tools.PolicyTools;
+import com.afterdesk.agent.tools.TicketTools;
+import com.afterdesk.agent.tools.TransferTools;
+import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.chat.reply.ReplyContext;
+import com.afterdesk.chat.reply.ReplyEngine;
+import com.afterdesk.chat.reply.ReplyResult;
+import com.afterdesk.chat.ws.FrameSink;
+import com.afterdesk.chat.ws.WsFrameType;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "carepilot.reply.engine", havingValue = "agent", matchIfMissing = true)
+@ConditionalOnProperty(name = "afterdesk.reply.engine", havingValue = "agent", matchIfMissing = true)
 public class AgentReplyEngine implements ReplyEngine {
 
     private final ChatModel chatModel;
@@ -36,7 +36,7 @@ public class AgentReplyEngine implements ReplyEngine {
     private final PolicyTools policyTools;
     private final TransferTools transferTools;
     private final AgentProperties properties;
-    private final com.carepilot.agent.prompt.PromptRegistry promptRegistry;
+    private final com.afterdesk.agent.prompt.PromptRegistry promptRegistry;
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
 
     private String instruction;
@@ -53,7 +53,7 @@ public class AgentReplyEngine implements ReplyEngine {
         AgentContext.set(new AgentContext.Ctx(ctx.getUserId(), ctx.getSessionId(), ctx.getSink()));
 
         ReactAgent agent = ReactAgent.builder()
-                .name("carepilot_aftersale")
+                .name("afterdesk_aftersale")
                 .model(chatModel)
                 .instruction(instruction)
                 .methodTools(orderTools, ticketTools, policyTools, transferTools)
@@ -70,12 +70,12 @@ public class AgentReplyEngine implements ReplyEngine {
                 .build());
 
         String text = answer == null || answer.getText() == null ? "" : answer.getText();
-        sample.stop(meterRegistry.timer("carepilot.ai.reply", "engine", "agent"));
+        sample.stop(meterRegistry.timer("afterdesk.ai.reply", "engine", "agent"));
 
-        if (com.carepilot.chat.reply.LlmErrors.looksLikeError(text)) {
+        if (com.afterdesk.chat.reply.LlmErrors.looksLikeError(text)) {
             log.warn("agent returned error text (session={}): {}", ctx.getSessionId(),
-                    com.carepilot.chat.reply.LlmErrors.abbreviate(text));
-            text = com.carepilot.chat.reply.LlmErrors.friendly(text);
+                    com.afterdesk.chat.reply.LlmErrors.abbreviate(text));
+            text = com.afterdesk.chat.reply.LlmErrors.friendly(text);
             emitChunks(ctx.getSink(), text);
             return new ReplyResult(text, java.util.List.of());
         }

@@ -1,4 +1,4 @@
-package com.carepilot.security;
+package com.afterdesk.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

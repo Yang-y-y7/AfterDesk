@@ -1,7 +1,7 @@
-package com.carepilot.agent.tools;
+package com.afterdesk.agent.tools;
 
-import com.carepilot.agent.AgentContext;
-import com.carepilot.chat.transfer.TransferService;
+import com.afterdesk.agent.AgentContext;
+import com.afterdesk.chat.transfer.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;

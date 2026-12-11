@@ -1,4 +1,4 @@
-package com.carepilot.user.vo;
+package com.afterdesk.user.vo;
 
 import lombok.Builder;
 import lombok.Data;

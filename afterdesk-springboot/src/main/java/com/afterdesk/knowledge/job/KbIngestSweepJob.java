@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.job;
+package com.afterdesk.knowledge.job;
 
-import com.carepilot.knowledge.service.KbService;
+import com.afterdesk.knowledge.service.KbService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,7 +18,7 @@ public class KbIngestSweepJob {
 
     private final KbService kbService;
 
-    @Value("${carepilot.kb.stuck-timeout-minutes:10}")
+    @Value("${afterdesk.kb.stuck-timeout-minutes:10}")
     private int timeoutMinutes;
 
     @Scheduled(initialDelay = 120_000, fixedDelay = 300_000)

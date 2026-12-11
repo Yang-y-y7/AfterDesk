@@ -1,6 +1,6 @@
-package com.carepilot.agent;
+package com.afterdesk.agent;
 
-import com.carepilot.chat.ws.FrameSink;
+import com.afterdesk.chat.ws.FrameSink;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

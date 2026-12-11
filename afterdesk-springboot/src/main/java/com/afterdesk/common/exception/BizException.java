@@ -1,6 +1,6 @@
-package com.carepilot.common.exception;
+package com.afterdesk.common.exception;
 
-import com.carepilot.common.api.ResultCode;
+import com.afterdesk.common.api.ResultCode;
 import lombok.Getter;
 
 /**

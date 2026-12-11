@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.service;
+package com.afterdesk.knowledge.service;
 
-import com.carepilot.knowledge.config.KbRabbitConfig;
+import com.afterdesk.knowledge.config.KbRabbitConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -21,19 +21,19 @@ public class KbIngestConsumer {
     /**
      * 收到消息就解析；异常抛出交给重试/死信机制，由补偿任务记录失败原因。
      */
-    @RabbitListener(queues = "${carepilot.rag.mq.queue:carepilot.kb.ingest.queue}",
-            containerFactory = com.carepilot.knowledge.config.KbRabbitConfig.LISTENER_FACTORY)
+    @RabbitListener(queues = "${afterdesk.rag.mq.queue:afterdesk.kb.ingest.queue}",
+            containerFactory = com.afterdesk.knowledge.config.KbRabbitConfig.LISTENER_FACTORY)
     public void onMessage(Map<String, Object> payload) {
         Object id = payload == null ? null : payload.get("documentId");
         if (id == null) return;
         long documentId = Long.parseLong(String.valueOf(id));
         String traceId = "mq-" + documentId;
-        org.slf4j.MDC.put(com.carepilot.common.trace.TraceIdFilter.MDC_KEY, traceId);
+        org.slf4j.MDC.put(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY, traceId);
         try {
             log.info("mq received ingest task doc={}", documentId);
             ingestService.ingest(documentId);
         } finally {
-            org.slf4j.MDC.remove(com.carepilot.common.trace.TraceIdFilter.MDC_KEY);
+            org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);
         }
     }
 }

@@ -1,7 +1,7 @@
-package com.carepilot.chat.mapper;
+package com.afterdesk.chat.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.chat.entity.ChatMessage;
+import com.afterdesk.chat.entity.ChatMessage;
 
 public interface ChatMessageMapper extends BaseMapper<ChatMessage> {
 }

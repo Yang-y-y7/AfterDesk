@@ -1,4 +1,4 @@
-package com.carepilot.chat.reply;
+package com.afterdesk.chat.reply;
 
 import java.util.List;
 import java.util.Map;

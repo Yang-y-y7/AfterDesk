@@ -1,12 +1,12 @@
-package com.carepilot.agent.approval;
+package com.afterdesk.agent.approval;
 
-import com.carepilot.chat.service.ChatMessageService;
-import com.carepilot.chat.service.ChatSessionService;
-import com.carepilot.chat.ws.WsFrameType;
-import com.carepilot.chat.ws.WsFrames;
-import com.carepilot.chat.ws.WsSessionRegistry;
-import com.carepilot.common.api.Result;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.chat.service.ChatMessageService;
+import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.chat.ws.WsFrames;
+import com.afterdesk.chat.ws.WsSessionRegistry;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +36,7 @@ public class ApprovalController {
         Long userId = SecurityUtils.userId();
         ChatApproval pending = approvalService.findPending(userId, approvalNo);
         if (pending == null) {
-            return Result.fail(com.carepilot.common.api.ResultCode.NOT_FOUND, "审批单不存在");
+            return Result.fail(com.afterdesk.common.api.ResultCode.NOT_FOUND, "审批单不存在");
         }
         Map<String, Object> result = approvalService.approve(userId, approvalNo);
 
@@ -81,7 +81,7 @@ public class ApprovalController {
     @GetMapping("/{approvalNo}")
     public Result<Map<String, Object>> get(@PathVariable String approvalNo) {
         ChatApproval a = approvalService.findPending(SecurityUtils.userId(), approvalNo);
-        if (a == null) return Result.fail(com.carepilot.common.api.ResultCode.NOT_FOUND, "审批单不存在");
+        if (a == null) return Result.fail(com.afterdesk.common.api.ResultCode.NOT_FOUND, "审批单不存在");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("approvalNo", a.getApprovalNo());
         m.put("status", a.getStatus());

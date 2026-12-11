@@ -1,12 +1,12 @@
-package com.carepilot.mall.controller;
+package com.afterdesk.mall.controller;
 
-import com.carepilot.catalog.entity.Category;
-import com.carepilot.catalog.entity.Product;
-import com.carepilot.mall.dto.CartAddRequest;
-import com.carepilot.mall.service.CartService;
-import com.carepilot.mall.service.MallService;
-import com.carepilot.common.api.Result;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.catalog.entity.Category;
+import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.mall.dto.CartAddRequest;
+import com.afterdesk.mall.service.CartService;
+import com.afterdesk.mall.service.MallService;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

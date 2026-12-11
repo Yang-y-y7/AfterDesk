@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.chunk;
+package com.afterdesk.knowledge.chunk;
 
-import com.carepilot.knowledge.RagProperties;
+import com.afterdesk.knowledge.RagProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

@@ -1,16 +1,16 @@
-package com.carepilot.chat.service;
+package com.afterdesk.chat.service;
 
-import com.carepilot.chat.entity.ChatMessage;
-import com.carepilot.chat.entity.ChatSession;
-import com.carepilot.chat.reply.ReplyContext;
-import com.carepilot.chat.reply.ReplyEngine;
-import com.carepilot.chat.reply.ReplyResult;
+import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.chat.entity.ChatSession;
+import com.afterdesk.chat.reply.ReplyContext;
+import com.afterdesk.chat.reply.ReplyEngine;
+import com.afterdesk.chat.reply.ReplyResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.carepilot.chat.transfer.TransferService;
-import com.carepilot.chat.ws.FrameSink;
-import com.carepilot.chat.ws.WsSessionRegistry;
-import com.carepilot.chat.ws.WsFrameType;
-import com.carepilot.chat.ws.WsFrames;
+import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.chat.ws.FrameSink;
+import com.afterdesk.chat.ws.WsSessionRegistry;
+import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.chat.ws.WsFrames;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,7 +38,7 @@ public class ChatService {
     /** 处理一条用户消息：幂等去重、分流（AI / 排队 / 人工）、异常兜底 */
     public void handleSend(Long userId, Long sessionId, String clientMsgId, String content, FrameSink sink) {
 
-        org.slf4j.MDC.put(com.carepilot.common.trace.TraceIdFilter.MDC_KEY, "ws-" + sessionId);
+        org.slf4j.MDC.put(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY, "ws-" + sessionId);
         long start = System.currentTimeMillis();
         try {
             ChatSession session = sessionService.getOwned(userId, sessionId);
@@ -115,7 +115,7 @@ public class ChatService {
             log.error("handleSend failed session={}", sessionId, e);
 
             // 模型调用失败不要把原始异常抛给用户：翻成中文提示，并作为一条 AI 消息落库
-            String friendly = com.carepilot.chat.reply.LlmErrors.friendly(e);
+            String friendly = com.afterdesk.chat.reply.LlmErrors.friendly(e);
             try {
                 ChatMessage ai = messageService.append(sessionId, "AI", friendly, null, null, null);
                 Map<String, Object> done = WsFrames.of(WsFrameType.AI_DONE);
@@ -130,7 +130,7 @@ public class ChatService {
                 sink.send(WsFrames.error(50000, "AI 服务暂时不可用，请稍后重试或转人工"));
             }
         } finally {
-            org.slf4j.MDC.remove(com.carepilot.common.trace.TraceIdFilter.MDC_KEY);
+            org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);
         }
     }
 }

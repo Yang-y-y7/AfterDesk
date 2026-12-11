@@ -1,4 +1,4 @@
-package com.carepilot;
+package com.afterdesk;
 
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
@@ -8,10 +8,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableAsync
 @EnableScheduling
-@MapperScan("com.carepilot.**.mapper")
+@MapperScan("com.afterdesk.**.mapper")
 @SpringBootApplication
-public class CarePilotApplication {
+public class AfterDeskApplication {
     public static void main(String[] args) {
-        SpringApplication.run(CarePilotApplication.class, args);
+        SpringApplication.run(AfterDeskApplication.class, args);
     }
 }

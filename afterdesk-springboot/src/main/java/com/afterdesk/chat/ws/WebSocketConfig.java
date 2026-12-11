@@ -1,4 +1,4 @@
-package com.carepilot.chat.ws;
+package com.afterdesk.chat.ws;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;

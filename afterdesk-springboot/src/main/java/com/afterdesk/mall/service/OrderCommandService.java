@@ -1,21 +1,21 @@
-package com.carepilot.mall.service;
+package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.catalog.entity.Product;
-import com.carepilot.catalog.mapper.ProductMapper;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.common.util.Ids;
-import com.carepilot.mall.dto.OrderCreateRequest;
-import com.carepilot.mall.dto.ShipRequest;
-import com.carepilot.mall.entity.CartItem;
-import com.carepilot.mall.entity.MallAddress;
-import com.carepilot.order.entity.LogisticsTrace;
-import com.carepilot.order.entity.OrderItem;
-import com.carepilot.order.entity.OrderMain;
-import com.carepilot.order.mapper.LogisticsTraceMapper;
-import com.carepilot.order.mapper.OrderItemMapper;
-import com.carepilot.order.mapper.OrderMainMapper;
-import com.carepilot.order.service.OrderQueryService;
+import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.common.util.Ids;
+import com.afterdesk.mall.dto.OrderCreateRequest;
+import com.afterdesk.mall.dto.ShipRequest;
+import com.afterdesk.mall.entity.CartItem;
+import com.afterdesk.mall.entity.MallAddress;
+import com.afterdesk.order.entity.LogisticsTrace;
+import com.afterdesk.order.entity.OrderItem;
+import com.afterdesk.order.entity.OrderMain;
+import com.afterdesk.order.mapper.LogisticsTraceMapper;
+import com.afterdesk.order.mapper.OrderItemMapper;
+import com.afterdesk.order.mapper.OrderMainMapper;
+import com.afterdesk.order.service.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,7 +43,7 @@ public class OrderCommandService {
     private final CartService cartService;
     private final AddressService addressService;
     private final OrderQueryService orderQueryService;
-    private final com.carepilot.catalog.service.ProductCache productCache;
+    private final com.afterdesk.catalog.service.ProductCache productCache;
 
     public record OrderDetail(OrderMain order, List<OrderItem> items, LogisticsTrace logistics, String statusName) {}
 

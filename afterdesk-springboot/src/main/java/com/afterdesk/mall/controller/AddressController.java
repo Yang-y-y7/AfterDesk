@@ -1,10 +1,10 @@
-package com.carepilot.mall.controller;
+package com.afterdesk.mall.controller;
 
-import com.carepilot.common.api.Result;
-import com.carepilot.mall.dto.AddressRequest;
-import com.carepilot.mall.entity.MallAddress;
-import com.carepilot.mall.service.AddressService;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.mall.dto.AddressRequest;
+import com.afterdesk.mall.entity.MallAddress;
+import com.afterdesk.mall.service.AddressService;
+import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

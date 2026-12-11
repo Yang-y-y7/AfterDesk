@@ -1,4 +1,4 @@
-package com.carepilot.aftersale.entity;
+package com.afterdesk.aftersale.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;

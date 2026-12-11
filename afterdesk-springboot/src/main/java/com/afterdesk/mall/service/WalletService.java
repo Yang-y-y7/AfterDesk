@@ -1,13 +1,13 @@
-package com.carepilot.mall.service;
+package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.common.api.Pages;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.mall.entity.Wallet;
-import com.carepilot.mall.entity.WalletLedger;
-import com.carepilot.mall.mapper.WalletLedgerMapper;
-import com.carepilot.mall.mapper.WalletMapper;
+import com.afterdesk.common.api.Pages;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.mall.entity.Wallet;
+import com.afterdesk.mall.entity.WalletLedger;
+import com.afterdesk.mall.mapper.WalletLedgerMapper;
+import com.afterdesk.mall.mapper.WalletMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

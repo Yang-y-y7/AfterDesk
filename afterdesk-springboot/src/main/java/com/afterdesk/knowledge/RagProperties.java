@@ -1,4 +1,4 @@
-package com.carepilot.knowledge;
+package com.afterdesk.knowledge;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -6,11 +6,11 @@ import org.springframework.stereotype.Component;
 
 /**
  * RAG 配置：召回数量、融合参数、阈值、切块大小、Milvus / ES / 精排地址。
- * 对应 application.yml 里的 carepilot.rag.*。
+ * 对应 application.yml 里的 afterdesk.rag.*。
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "carepilot.rag")
+@ConfigurationProperties(prefix = "afterdesk.rag")
 public class RagProperties {
     private int recallTopK = 8;
     private int finalTopK = 5;
@@ -29,13 +29,13 @@ public class RagProperties {
     public static class Milvus {
         private String host = "localhost";
         private int port = 19530;
-        private String collection = "carepilot_kb_chunk";
+        private String collection = "afterdesk_kb_chunk";
     }
 
     @Data
     public static class Es {
         private String url = "http://localhost:9200";
-        private String index = "carepilot_kb_chunk";
+        private String index = "afterdesk_kb_chunk";
     }
 
     @Data

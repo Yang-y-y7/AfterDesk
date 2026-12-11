@@ -17,23 +17,23 @@ management:
       show-details: always
   metrics:
     tags:
-      application: carepilot
+      application: afterdesk
     distribution:
       # 打开直方图，Grafana 才能算 p95（否则只有 count/sum/max）
       percentiles-histogram:
-        carepilot.ai.reply: true
-        carepilot.rag.retrieve: true
+        afterdesk.ai.reply: true
+        afterdesk.rag.retrieve: true
         http.server.requests: true
 
 spring:
   application:
-    name: carepilot
+    name: afterdesk
   config:
     import: optional:classpath:application-local.yml
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:carepilot}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:afterdesk}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_PASSWORD:root}
     hikari:
@@ -86,7 +86,7 @@ spring:
         options:
           model: ${AI_EMBEDDING_MODEL:qwen3.7-text-embedding-flash}
 
-carepilot:
+afterdesk:
   aftersale:
     # 待审工单超过这个分钟数没处理就自动关闭，并把订单还原（见 TicketTimeoutJob）
     pending-timeout-minutes: 120
@@ -96,12 +96,12 @@ carepilot:
   ai:
     api-key: ${DASHSCOPE_API_KEY:}
   jwt:
-    secret: ${JWT_SECRET:carepilot-dev-secret-key-change-me-0123456789}
+    secret: ${JWT_SECRET:afterdesk-dev-secret-key-change-me-0123456789}
     # 访问令牌 2 小时；过期后前端用刷新令牌静默续期，用户无感
     access-ttl: 7200
     # 刷新令牌 30 天；不能用来访问业务接口，只能换新令牌
     refresh-ttl: 2592000
-    issuer: carepilot
+    issuer: afterdesk
   rag:
     embedding-batch: 10
     # 实测：开启改写没有提升 Hit@3(100%)，却让单次检索从 0.4s 涨到 4.4s，默认关闭
@@ -117,10 +117,10 @@ carepilot:
     milvus:
       host: ${MILVUS_HOST:localhost}
       port: ${MILVUS_PORT:19530}
-      collection: carepilot_kb_chunk
+      collection: afterdesk_kb_chunk
     es:
       url: ${ES_URL:http://localhost:9200}
-      index: carepilot_kb_chunk
+      index: afterdesk_kb_chunk
     rerank:
       # qwen3.7-text-rerank 额度用尽（403 AllocationQuota.FreeTierOnly），
       # 换到有额度的 qwen3-vl-rerank（接口同样是 text-rerank，返回结构一致）
@@ -149,7 +149,7 @@ springdoc:
 logging:
   level:
     root: info
-    com.carepilot: debug
+    com.afterdesk: debug
   # 日志格式带 traceId：一条请求穿过 Controller/Service/RAG/MQ 时能串起来。
   # 用纯文本（不要 %clr），彩色转换器只在 logback 默认配置里注册过。
   pattern:

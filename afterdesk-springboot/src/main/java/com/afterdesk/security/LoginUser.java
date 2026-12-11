@@ -1,4 +1,4 @@
-package com.carepilot.security;
+package com.afterdesk.security;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

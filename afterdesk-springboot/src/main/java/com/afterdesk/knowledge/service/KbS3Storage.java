@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.service;
+package com.afterdesk.knowledge.service;
 
-import com.carepilot.common.storage.OssStorage;
+import com.afterdesk.common.storage.OssStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

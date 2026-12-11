@@ -1,15 +1,15 @@
-package com.carepilot.knowledge.service;
+package com.afterdesk.knowledge.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.knowledge.entity.KbChunk;
-import com.carepilot.knowledge.entity.KbDocument;
-import com.carepilot.knowledge.entity.KbIngestFailure;
-import com.carepilot.knowledge.mapper.KbChunkMapper;
-import com.carepilot.knowledge.mapper.KbDocumentMapper;
-import com.carepilot.knowledge.config.KbRabbitConfig;
-import com.carepilot.knowledge.keyword.ElasticKeywordIndex;
-import com.carepilot.knowledge.vector.MilvusVectorStore;
-import com.carepilot.common.exception.BizException;
+import com.afterdesk.knowledge.entity.KbChunk;
+import com.afterdesk.knowledge.entity.KbDocument;
+import com.afterdesk.knowledge.entity.KbIngestFailure;
+import com.afterdesk.knowledge.mapper.KbChunkMapper;
+import com.afterdesk.knowledge.mapper.KbDocumentMapper;
+import com.afterdesk.knowledge.config.KbRabbitConfig;
+import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;
+import com.afterdesk.knowledge.vector.MilvusVectorStore;
+import com.afterdesk.common.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -41,13 +41,13 @@ public class KbService {
     private final ElasticKeywordIndex keywordIndex;
     private final RabbitTemplate rabbitTemplate;
 
-    @org.springframework.beans.factory.annotation.Value("${carepilot.rag.mq.exchange:carepilot.kb.exchange}")
+    @org.springframework.beans.factory.annotation.Value("${afterdesk.rag.mq.exchange:afterdesk.kb.exchange}")
     private String kbExchange;
 
-    @org.springframework.beans.factory.annotation.Value("${carepilot.rag.mq.enabled:true}")
+    @org.springframework.beans.factory.annotation.Value("${afterdesk.rag.mq.enabled:true}")
     private boolean mqEnabled;
 
-    @Value("${carepilot.upload-dir:data/uploads}")
+    @Value("${afterdesk.upload-dir:data/uploads}")
     private String uploadDir;
 
     /** 按 id 取文档 */
@@ -72,13 +72,13 @@ public class KbService {
         try {
             return ingestService.extractText(doc);
         } catch (Exception e) {
-            throw new BizException(com.carepilot.common.api.ResultCode.INTERNAL_ERROR, "文档内容读取失败：" + e.getMessage());
+            throw new BizException(com.afterdesk.common.api.ResultCode.INTERNAL_ERROR, "文档内容读取失败：" + e.getMessage());
         }
     }
 
     /** 文档分页列表 */
     public com.baomidou.mybatisplus.core.metadata.IPage<KbDocument> list(Integer page, Integer size) {
-        return documentMapper.selectPage(com.carepilot.common.api.Pages.of(page, size),
+        return documentMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
                 Wrappers.<KbDocument>lambdaQuery().orderByDesc(KbDocument::getId));
     }
 
@@ -275,15 +275,15 @@ public class KbService {
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.carepilot.knowledge.mapper.KbIngestFailureMapper failureMapper;
+    private com.afterdesk.knowledge.mapper.KbIngestFailureMapper failureMapper;
 
     /** 文档数、块数、未处理失败数 */
     public Map<String, Object> stats() {
         long docs = documentMapper.selectCount(Wrappers.<KbDocument>lambdaQuery());
         long chunks = chunkMapper.selectCount(Wrappers.<KbChunk>lambdaQuery());
         long failed = failureMapper == null ? 0
-                : failureMapper.selectCount(Wrappers.<com.carepilot.knowledge.entity.KbIngestFailure>lambdaQuery()
-                        .eq(com.carepilot.knowledge.entity.KbIngestFailure::getResolved, 0));
+                : failureMapper.selectCount(Wrappers.<com.afterdesk.knowledge.entity.KbIngestFailure>lambdaQuery()
+                        .eq(com.afterdesk.knowledge.entity.KbIngestFailure::getResolved, 0));
         return Map.of("documents", docs, "chunks", chunks, "failures", failed);
     }
 }

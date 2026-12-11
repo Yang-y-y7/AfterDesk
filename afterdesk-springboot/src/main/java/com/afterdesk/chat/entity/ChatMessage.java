@@ -1,4 +1,4 @@
-package com.carepilot.chat.entity;
+package com.afterdesk.chat.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;

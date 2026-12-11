@@ -1,14 +1,14 @@
-package com.carepilot.mall.controller;
+package com.afterdesk.mall.controller;
 
-import com.carepilot.common.api.Result;
-import com.carepilot.common.idempotency.IdempotencyService;
-import com.carepilot.mall.entity.PayRecord;
-import com.carepilot.mall.service.PaymentService;
-import com.carepilot.mall.dto.OrderCreateRequest;
-import com.carepilot.mall.service.OrderCommandService;
-import com.carepilot.order.entity.OrderMain;
-import com.carepilot.order.service.OrderQueryService;
-import com.carepilot.security.SecurityUtils;
+import com.afterdesk.common.api.Result;
+import com.afterdesk.common.idempotency.IdempotencyService;
+import com.afterdesk.mall.entity.PayRecord;
+import com.afterdesk.mall.service.PaymentService;
+import com.afterdesk.mall.dto.OrderCreateRequest;
+import com.afterdesk.mall.service.OrderCommandService;
+import com.afterdesk.order.entity.OrderMain;
+import com.afterdesk.order.service.OrderQueryService;
+import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -56,10 +56,10 @@ public class OrderController {
     /** 我的订单分页列表 */
     @Operation(summary = "我的订单")
     @GetMapping
-    public Result<com.carepilot.common.api.PageResult<OrderMain>> list(
+    public Result<com.afterdesk.common.api.PageResult<OrderMain>> list(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.carepilot.common.api.PageResult.of(
+        return Result.ok(com.afterdesk.common.api.PageResult.of(
                 orderQueryService.pageMine(SecurityUtils.userId(), page, size)));
     }
 

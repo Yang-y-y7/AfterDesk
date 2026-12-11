@@ -1,4 +1,4 @@
-package com.carepilot.chat.ws;
+package com.afterdesk.chat.ws;
 
 import java.util.Map;
 

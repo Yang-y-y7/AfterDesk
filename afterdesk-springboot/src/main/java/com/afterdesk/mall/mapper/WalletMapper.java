@@ -1,7 +1,7 @@
-package com.carepilot.mall.mapper;
+package com.afterdesk.mall.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.mall.entity.Wallet;
+import com.afterdesk.mall.entity.Wallet;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

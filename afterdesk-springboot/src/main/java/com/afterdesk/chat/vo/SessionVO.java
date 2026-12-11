@@ -1,6 +1,6 @@
-package com.carepilot.chat.vo;
+package com.afterdesk.chat.vo;
 
-import com.carepilot.chat.entity.ChatSession;
+import com.afterdesk.chat.entity.ChatSession;
 import lombok.Builder;
 import lombok.Data;
 

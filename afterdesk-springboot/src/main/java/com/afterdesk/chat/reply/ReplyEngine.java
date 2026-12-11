@@ -1,4 +1,4 @@
-package com.carepilot.chat.reply;
+package com.afterdesk.chat.reply;
 
 /**
  * 回复引擎接口。实现可以是大模型，也可以是回声（测试用），ChatService 只依赖这个接口。

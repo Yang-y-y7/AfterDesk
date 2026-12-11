@@ -1,7 +1,7 @@
-package com.carepilot.agent.tools;
+package com.afterdesk.agent.tools;
 
-import com.carepilot.agent.AgentContext;
-import com.carepilot.knowledge.service.RetrievalService;
+import com.afterdesk.agent.AgentContext;
+import com.afterdesk.knowledge.service.RetrievalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;

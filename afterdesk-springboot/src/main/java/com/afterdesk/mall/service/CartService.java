@@ -1,11 +1,11 @@
-package com.carepilot.mall.service;
+package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.catalog.entity.Product;
-import com.carepilot.catalog.mapper.ProductMapper;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.mall.entity.CartItem;
-import com.carepilot.mall.mapper.CartItemMapper;
+import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.mall.entity.CartItem;
+import com.afterdesk.mall.mapper.CartItemMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

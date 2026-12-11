@@ -1,7 +1,7 @@
-package com.carepilot.catalog.mapper;
+package com.afterdesk.catalog.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.catalog.entity.Category;
+import com.afterdesk.catalog.entity.Category;
 
 public interface CategoryMapper extends BaseMapper<Category> {
 }

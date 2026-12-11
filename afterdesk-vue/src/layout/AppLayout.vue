@@ -3,7 +3,7 @@
     <header class="topbar">
       <div class="brand">
         <div class="dot" />
-        <span class="name">CarePilot</span>
+        <span class="name">AfterDesk</span>
         <span class="tag">售后 Agent</span>
       </div>
       <nav class="nav">

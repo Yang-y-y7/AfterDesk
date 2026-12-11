@@ -1,4 +1,4 @@
-package com.carepilot.mall.dto;
+package com.afterdesk.mall.dto;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

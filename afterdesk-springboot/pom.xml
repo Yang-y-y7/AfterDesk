@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.carepilot</groupId>
-    <artifactId>carepilot</artifactId>
+    <groupId>com.afterdesk</groupId>
+    <artifactId>afterdesk</artifactId>
     <version>1.0.0</version>
-    <name>carepilot-springboot</name>
-    <description>CarePilot - 电商售后 Agent 平台</description>
+    <name>afterdesk-springboot</name>
+    <description>AfterDesk - 电商售后 Agent 平台</description>
 
     <properties>
         <java.version>21</java.version>

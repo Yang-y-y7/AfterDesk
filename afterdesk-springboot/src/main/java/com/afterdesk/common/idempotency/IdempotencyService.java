@@ -1,7 +1,7 @@
-package com.carepilot.common.idempotency;
+package com.afterdesk.common.idempotency;
 
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.common.exception.BizException;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.common.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ public class IdempotencyService {
     private final StringRedisTemplate redis;
 
     private String key(String scope, String idempotencyKey) {
-        return "carepilot:idem:" + scope + ":" + idempotencyKey;
+        return "afterdesk:idem:" + scope + ":" + idempotencyKey;
     }
 
     public Optional<String> tryAcquire(String scope, String idempotencyKey) {

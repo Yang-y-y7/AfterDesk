@@ -1,4 +1,4 @@
-package com.carepilot.chat.vo;
+package com.afterdesk.chat.vo;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

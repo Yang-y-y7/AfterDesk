@@ -1,7 +1,7 @@
-package com.carepilot.order.mapper;
+package com.afterdesk.order.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.carepilot.order.entity.OrderItem;
+import com.afterdesk.order.entity.OrderItem;
 
 public interface OrderItemMapper extends BaseMapper<OrderItem> {
 }

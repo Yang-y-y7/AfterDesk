@@ -1,17 +1,17 @@
-package com.carepilot.chat.transfer;
+package com.afterdesk.chat.transfer;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.carepilot.chat.entity.ChatMessage;
-import com.carepilot.chat.entity.ChatSession;
-import com.carepilot.chat.mapper.ChatSessionMapper;
-import com.carepilot.chat.service.ChatMessageService;
-import com.carepilot.chat.ws.WsFrameType;
-import com.carepilot.chat.ws.WsFrames;
-import com.carepilot.chat.ws.WsSessionRegistry;
-import com.carepilot.common.api.ResultCode;
-import com.carepilot.common.exception.BizException;
-import com.carepilot.user.entity.SysUser;
-import com.carepilot.user.mapper.SysUserMapper;
+import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.chat.entity.ChatSession;
+import com.afterdesk.chat.mapper.ChatSessionMapper;
+import com.afterdesk.chat.service.ChatMessageService;
+import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.chat.ws.WsFrames;
+import com.afterdesk.chat.ws.WsSessionRegistry;
+import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.common.exception.BizException;
+import com.afterdesk.user.entity.SysUser;
+import com.afterdesk.user.mapper.SysUserMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +34,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TransferService {
 
-    private static final String ONLINE_KEY = "carepilot:agent:online:";
+    private static final String ONLINE_KEY = "afterdesk:agent:online:";
     private static final Duration HEARTBEAT_TTL = Duration.ofSeconds(90);
 
     private final ChatSessionMapper sessionMapper;

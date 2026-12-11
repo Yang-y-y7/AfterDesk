@@ -1,7 +1,7 @@
-package com.carepilot.knowledge.keyword;
+package com.afterdesk.knowledge.keyword;
 
-import com.carepilot.knowledge.RagProperties;
-import com.carepilot.knowledge.entity.KbChunk;
+import com.afterdesk.knowledge.RagProperties;
+import com.afterdesk.knowledge.entity.KbChunk;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;

@@ -1,4 +1,4 @@
-package com.carepilot.chat.ws;
+package com.afterdesk.chat.ws;
 
 /**
  * WS 帧类型常量。前后端协议，改名会同时影响前端解析。

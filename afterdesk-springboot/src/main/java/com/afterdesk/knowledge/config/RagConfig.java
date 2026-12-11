@@ -1,6 +1,6 @@
-package com.carepilot.knowledge.config;
+package com.afterdesk.knowledge.config;
 
-import com.carepilot.knowledge.RagProperties;
+import com.afterdesk.knowledge.RagProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;

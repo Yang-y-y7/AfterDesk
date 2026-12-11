@@ -1,15 +1,15 @@
-package com.carepilot.chat.reply;
+package com.afterdesk.chat.reply;
 
-import com.carepilot.chat.ws.WsFrameType;
+import com.afterdesk.chat.ws.WsFrameType;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
  * 回声引擎：不调大模型，只把用户的话原样流式打回去。
- * 用于没有 API Key 或只想测 WS 帧协议的场景（carepilot.reply.engine=echo）。
+ * 用于没有 API Key 或只想测 WS 帧协议的场景（afterdesk.reply.engine=echo）。
  */
 @Component
-@ConditionalOnProperty(name = "carepilot.reply.engine", havingValue = "echo")
+@ConditionalOnProperty(name = "afterdesk.reply.engine", havingValue = "echo")
 public class EchoReplyEngine implements ReplyEngine {
 
     @Override
