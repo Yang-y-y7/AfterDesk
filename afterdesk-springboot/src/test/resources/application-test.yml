@@ -1,0 +1,29 @@
+# ticket #02：集成测试专用配置（profile=test）。
+# 数据源与 RabbitMQ 连接由 AbstractIntegrationTest 的容器动态覆盖（@DynamicPropertySource），
+# 这里显式给出占位值——目的是「不依赖回落到 application.yml 的本地开发库」（开发库保护）。
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/afterdesk_test
+    username: test
+    password: test
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+  sql:
+    init:
+      # 每次上下文启动重建 schema（幂等：DROP TABLE IF EXISTS 前置）
+      mode: always
+      schema-locations: classpath:sql/test-schema.sql
+  ai:
+    openai:
+      # 上下文构造需要非空 key；冒烟不真调模型
+      api-key: test-dummy-key
+
+afterdesk:
+  oss:
+    # 显式禁 OSS（冒烟环境不上传）
+    endpoint: ""
+    access-key-id: ""
