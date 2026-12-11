@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AfterDesk 项目级 JDK 锁定（ticket #01）：Maven 通过此文件选择编译用 JDK，
+     不依赖 JAVA_HOME。换机器或升级 JDK 时只需修改下方 jdkHome 路径。 -->
+<toolchains>
+  <toolchain>
+    <type>jdk</type>
+    <provides>
+      <version>21</version>
+    </provides>
+    <configuration>
+      <jdkHome>D:\jdk21</jdkHome>
+    </configuration>
+  </toolchain>
+</toolchains>
