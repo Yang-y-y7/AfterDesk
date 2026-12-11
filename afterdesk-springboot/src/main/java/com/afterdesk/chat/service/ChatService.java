@@ -1,6 +1,8 @@
 package com.afterdesk.chat.service;
 
 import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.domain.ConversationState;
+import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.reply.ReplyContext;
 import com.afterdesk.chat.reply.ReplyEngine;
@@ -43,7 +45,7 @@ public class ChatService {
         try {
             ChatSession session = sessionService.getOwned(userId, sessionId);
             // 已结束的会话再发消息：自动重开，历史不变，相当于「继续上次的对话」
-            if ("CLOSED".equals(session.getStatus())) {
+            if (ConversationState.CLOSED.name().equals(session.getStatus())) {
                 session = sessionService.reopen(userId, sessionId);
                 sink.send(WsFrames.of(WsFrameType.SESSION_REOPENED));
             }
@@ -51,12 +53,12 @@ public class ChatService {
             // 幂等：前端重发同一条消息（clientMsgId 相同）时只落库一次
             ChatMessage existing = messageService.findUserMessage(sessionId, clientMsgId);
             if (existing == null) {
-                messageService.append(sessionId, "USER", content, clientMsgId, null, null);
+                messageService.append(sessionId, MessageRole.USER.name(), content, clientMsgId, null, null);
             }
             sessionService.touch(sessionId, content);
 
             // 人工服务中 AI 闭嘴：只把消息转发给坐席，不走大模型
-            if ("AGENT".equals(session.getStatus())) {
+            if (ConversationState.AGENT.name().equals(session.getStatus())) {
                 Map<String, Object> ackFrame = WsFrames.of(WsFrameType.ACK, "clientMsgId", clientMsgId);
                 ackFrame.put("sessionId", sessionId);
                 sink.send(ackFrame);
@@ -72,7 +74,7 @@ public class ChatService {
             }
 
             // 排队中也不让 AI 接话，只回一个排队位置，避免用户以为已经在和机器人聊
-            if ("WAITING".equals(session.getStatus())) {
+            if (ConversationState.WAITING.name().equals(session.getStatus())) {
                 Map<String, Object> ackFrame = WsFrames.of(WsFrameType.ACK, "clientMsgId", clientMsgId);
                 ackFrame.put("sessionId", sessionId);
                 sink.send(ackFrame);
@@ -100,7 +102,7 @@ public class ChatService {
             String answer = result.text();
             String citationsJson = result.citations().isEmpty()
                     ? null : objectMapper.writeValueAsString(result.citations());
-            ChatMessage ai = messageService.append(sessionId, "AI", answer, null, null, citationsJson);
+            ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), answer, null, null, citationsJson);
             ai.setLatencyMs((int) (System.currentTimeMillis() - start));
 
             Map<String, Object> done = WsFrames.of(WsFrameType.AI_DONE);
@@ -117,7 +119,7 @@ public class ChatService {
             // 模型调用失败不要把原始异常抛给用户：翻成中文提示，并作为一条 AI 消息落库
             String friendly = com.afterdesk.chat.reply.LlmErrors.friendly(e);
             try {
-                ChatMessage ai = messageService.append(sessionId, "AI", friendly, null, null, null);
+                ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null);
                 Map<String, Object> done = WsFrames.of(WsFrameType.AI_DONE);
                 done.put("messageId", ai.getId());
                 done.put("sessionId", sessionId);

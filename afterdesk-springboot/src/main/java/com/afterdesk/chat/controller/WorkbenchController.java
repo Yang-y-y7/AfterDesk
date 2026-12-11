@@ -8,6 +8,8 @@ import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.service.ChatMessageService;
 import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.modules.conversation.domain.ConversationState;
+import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.chat.transfer.TransferService;
 import com.afterdesk.chat.vo.MessageVO;
 import com.afterdesk.chat.vo.SessionVO;
@@ -117,10 +119,10 @@ public class WorkbenchController {
         }
         ChatSession s = sessionService.getById(id);
         if (s == null) throw com.afterdesk.common.exception.BizException.notFound("会话不存在");
-        if ("CLOSED".equals(s.getStatus())) {
+        if (ConversationState.CLOSED.name().equals(s.getStatus())) {
             throw com.afterdesk.common.exception.BizException.conflict("会话已结束，不能再回复");
         }
-        if (!"AGENT".equals(s.getStatus())) {
+        if (!ConversationState.AGENT.name().equals(s.getStatus())) {
             throw com.afterdesk.common.exception.BizException.conflict("会话不在人工服务中");
         }
         Long me = com.afterdesk.security.SecurityUtils.userId();
@@ -128,7 +130,7 @@ public class WorkbenchController {
         if (s.getAgentId() != null && !s.getAgentId().equals(me) && !"ADMIN".equals(role)) {
             throw com.afterdesk.common.exception.BizException.conflict("该会话由其他坐席接待");
         }
-        ChatMessage m = messageService.append(id, "AGENT", content, null, null, null);
+        ChatMessage m = messageService.append(id, MessageRole.AGENT.name(), content, null, null, null);
         sessionService.touch(id, content);
         wsRegistry.sendToUser(s.getUserId(), WsFrames.of(WsFrameType.AGENT_MESSAGE, "content", content));
         return Result.ok(MessageVO.of(m, objectMapper));

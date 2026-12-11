@@ -115,14 +115,14 @@
 
 **Blocked by:** 04（骨架与卡点）、02（并发双接管集成用例需要容器化测试库）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-12）——穷举测试绿（24 组合对账 10+5+9）+ chat 域状态/角色字面量收编清零 + 三处条件更新守卫；**并发集成用例就绪但 skipped**（Docker 未运行，待环境真跑）；**手测挂起**（同 03，待中间件）
 
-- [ ] ConversationState / ConversationEvent / ConversationTransition 进 conversation domain；`transition(current, event)` 返回 MOVED/UNCHANGED/REJECTED 三值（仅 REJECTED 抛 domain 异常）
-- [ ] 转移表（decision-rich，四轮审查定版）——事件 6：TRANSFER_REQUESTED / QUEUE_CANCELLED / AGENT_JOINED / USER_ENDED / SESSION_CLOSED(by) / SESSION_REOPENED；合法边 10：AI→WAITING、WAITING→WAITING（自环，重复转人工=重新排队）、WAITING→AI、WAITING→AGENT、AGENT→AI、AI→CLOSED、WAITING→CLOSED、AGENT→CLOSED、CLOSED→WAITING、CLOSED→AI；幂等组 5（UNCHANGED）：CLOSED+SESSION_CLOSED、AGENT+TRANSFER_REQUESTED、AI/WAITING/AGENT+SESSION_REOPENED
-- [ ] 24 组合穷举单测全绿（10 MOVED + 5 UNCHANGED + 9 REJECTED）
-- [ ] 会话状态字面量 29 处分域 grep 清零；消息角色字面量 4 处同批收编；**身份角色 3 处归 identity 迁移批次，不在本票验收**（D21）
-- [ ] 接管 / 用户结束 / 重复转人工改条件更新（以影响行数判定，范式同取消排队）；并发双接管集成用例仅一次成功
-- [ ] 手测：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变
+- [x] ConversationState / ConversationEvent / ConversationTransition 进 conversation domain；`transition(current, event)` 三值语义（MOVED/UNCHANGED 返回，非法组合抛 IllegalConversationTransitionException）
+- [x] 转移表落地（decision-rich，四轮审查定版）：事件 6 / 合法边 10（含 WAITING→WAITING 自环）/ 幂等组 5 / 真非法 9——与 PRD D15/D17/D24 同源
+- [x] 24 组合穷举单测全绿（10 MOVED + 5 UNCHANGED + 9 REJECTED；期望表为测试内独立事实源，与实现解耦防同义反复）
+- [x] 会话状态字面量 chat 域 grep = 0（29 处收编：ChatService 3 / TransferService 17 / ChatSessionService 6 / WorkbenchController 2 / SessionContextService 1）；消息角色字面量同批收编（新增 **MessageRole** 枚举 USER/AI/AGENT/SYSTEM，含 ChatService 的 USER）；**身份角色 3 处归 identity 迁移批次，不在本票验收**（D21，实测残留 1+1+1）
+- [x] 接管 / 用户结束 / 重复转人工改条件更新（以影响行数判定，范式同取消排队）；requestHuman 按三态 in（AI/WAITING/CLOSED = D17 边）+ AGENT 幂等返回 0；并发双接管集成用例（ConversationStateGuardIT：双坐席 CAS 单赢家 + 终态归胜者 + 接待计数=1）**就绪但 skipped 待 Docker**
+- [ ] 手测：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变（**挂起待中间件**）
 
 ## 06: FrameRouter + FrameSinkPort（T2.3）
 

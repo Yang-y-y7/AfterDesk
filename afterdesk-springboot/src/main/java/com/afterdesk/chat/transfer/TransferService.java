@@ -2,6 +2,8 @@ package com.afterdesk.chat.transfer;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.domain.ConversationState;
+import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.mapper.ChatSessionMapper;
 import com.afterdesk.chat.service.ChatMessageService;
@@ -61,19 +63,25 @@ public class TransferService {
     public int requestHuman(Long userId, Long sessionId, String reason, String reasonCode) {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null || !s.getUserId().equals(userId)) throw BizException.notFound("会话不存在");
-        if ("AGENT".equals(s.getStatus())) return 0;
+        if (ConversationState.AGENT.name().equals(s.getStatus())) return 0;
 
         // 转人工优先级由原因决定（投诉 > 退款 > 其它），排队时按优先级 + 时间排序
         String code = reasonCode == null ? "OTHER" : reasonCode.trim().toUpperCase();
         int priority = PRIORITY.getOrDefault(code, 10);
         // 原因是大模型写的一整句话，可能很长，库里字段放不下会直接报 SQL 错
         String safeReason = truncate(reason, 200);
-        ChatSession patch = new ChatSession();
-        patch.setId(sessionId);
-        patch.setStatus("WAITING");
-        patch.setTransferReason(safeReason);
-        patch.setPriority(priority);
-        sessionMapper.updateById(patch);
+        // 并发守卫（PRD T2.1）：AI/WAITING/CLOSED 三态合法（CLOSED→WAITING 是 D17 补边）；
+        // AGENT 已在上方幂等返回 0。条件更新抢不到 = 状态刚被接管/关闭，明确冲突而非静默覆盖
+        int queued = sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
+                .set(ChatSession::getStatus, ConversationState.WAITING.name())
+                .set(ChatSession::getTransferReason, safeReason)
+                .set(ChatSession::getPriority, priority)
+                .eq(ChatSession::getId, sessionId)
+                .in(ChatSession::getStatus, ConversationState.AI.name(),
+                        ConversationState.WAITING.name(), ConversationState.CLOSED.name()));
+        if (queued == 0) {
+            throw BizException.conflict("会话状态刚发生变化，请刷新后重试");
+        }
 
         int position = queuePosition(priority, sessionId);
         Map<String, Object> frame = WsFrames.of(WsFrameType.QUEUE_STATUS);
@@ -91,15 +99,15 @@ public class TransferService {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null || !s.getUserId().equals(userId)) throw BizException.notFound("会话不存在");
         // 已结束的会话不能再取消排队，给出明确提示而不是「当前不在排队中」
-        if ("CLOSED".equals(s.getStatus())) throw BizException.conflict("会话已结束，无法取消排队");
-        if (!"WAITING".equals(s.getStatus())) throw BizException.conflict("当前不在排队中");
+        if (ConversationState.CLOSED.name().equals(s.getStatus())) throw BizException.conflict("会话已结束，无法取消排队");
+        if (!ConversationState.WAITING.name().equals(s.getStatus())) throw BizException.conflict("当前不在排队中");
 
         sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
-                .set(ChatSession::getStatus, "AI")
+                .set(ChatSession::getStatus, ConversationState.AI.name())
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
                 .eq(ChatSession::getId, sessionId)
-                .eq(ChatSession::getStatus, "WAITING"));
+                .eq(ChatSession::getStatus, ConversationState.WAITING.name()));
 
         wsRegistry.sendToUser(userId, WsFrames.of(WsFrameType.QUEUE_CANCELED));
         notifyQueueChanged();
@@ -108,7 +116,7 @@ public class TransferService {
 
     public int queuePosition(int priority, Long sessionId) {
         Long ahead = sessionMapper.selectCount(Wrappers.<ChatSession>lambdaQuery()
-                .eq(ChatSession::getStatus, "WAITING")
+                .eq(ChatSession::getStatus, ConversationState.WAITING.name())
                 .and(w -> w.gt(ChatSession::getPriority, priority)
                         .or(x -> x.eq(ChatSession::getPriority, priority)
                                 .lt(ChatSession::getId, sessionId))));
@@ -117,7 +125,7 @@ public class TransferService {
 
     public List<ChatSession> waiting() {
         return sessionMapper.selectList(Wrappers.<ChatSession>lambdaQuery()
-                .eq(ChatSession::getStatus, "WAITING")
+                .eq(ChatSession::getStatus, ConversationState.WAITING.name())
                 .orderByDesc(ChatSession::getPriority)
                 .orderByAsc(ChatSession::getId)
                 .last("limit 50"));
@@ -126,7 +134,7 @@ public class TransferService {
     public List<ChatSession> mySessions(Long agentId) {
         return sessionMapper.selectList(Wrappers.<ChatSession>lambdaQuery()
                 .eq(ChatSession::getAgentId, agentId)
-                .eq(ChatSession::getStatus, "AGENT")
+                .eq(ChatSession::getStatus, ConversationState.AGENT.name())
                 .orderByDesc(ChatSession::getUpdatedAt)
                 .last("limit 20"));
     }
@@ -138,24 +146,28 @@ public class TransferService {
 
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null) throw BizException.notFound("会话不存在");
-        if ("AGENT".equals(s.getStatus())) throw BizException.conflict("会话已被其他坐席接管");
-        if (!"WAITING".equals(s.getStatus())) throw BizException.conflict("会话不在排队中");
+        if (ConversationState.AGENT.name().equals(s.getStatus())) throw BizException.conflict("会话已被其他坐席接管");
+        if (!ConversationState.WAITING.name().equals(s.getStatus())) throw BizException.conflict("会话不在排队中");
 
         // 坐席有最大并发接待数，超了不允许再接管
         Long serving = sessionMapper.selectCount(Wrappers.<ChatSession>lambdaQuery()
                 .eq(ChatSession::getAgentId, agentId)
-                .eq(ChatSession::getStatus, "AGENT"));
+                .eq(ChatSession::getStatus, ConversationState.AGENT.name()));
         int max = agent.getMaxConcurrent() == null ? 5 : agent.getMaxConcurrent();
         if (serving != null && serving >= max) {
             throw new BizException(ResultCode.CONFLICT, "已达到最大接待数 " + max);
         }
 
-        ChatSession patch = new ChatSession();
-        patch.setId(sessionId);
-        patch.setStatus("AGENT");
-        patch.setAgentId(agentId);
-        patch.setUnreadForAgent(0);
-        sessionMapper.updateById(patch);
+        // 并发守卫（PRD T2.1/R15）：条件更新抢占——两坐席同时接管只有 CAS 命中的那个成功
+        int claimed = sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
+                .set(ChatSession::getStatus, ConversationState.AGENT.name())
+                .set(ChatSession::getAgentId, agentId)
+                .set(ChatSession::getUnreadForAgent, 0)
+                .eq(ChatSession::getId, sessionId)
+                .eq(ChatSession::getStatus, ConversationState.WAITING.name()));
+        if (claimed == 0) {
+            throw BizException.conflict("会话刚被其他坐席接管，请刷新工作台");
+        }
 
         Map<String, Object> frame = WsFrames.of(WsFrameType.AGENT_JOINED);
         frame.put("agentId", agentId);
@@ -238,18 +250,23 @@ public class TransferService {
     public void endByUser(Long userId, Long sessionId) {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null || !s.getUserId().equals(userId)) throw BizException.notFound("会话不存在");
-        if (!"AGENT".equals(s.getStatus())) throw BizException.conflict("当前不在人工服务中");
+        if (!ConversationState.AGENT.name().equals(s.getStatus())) throw BizException.conflict("当前不在人工服务中");
 
         Long agentId = s.getAgentId();
-        sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
-                .set(ChatSession::getStatus, "AI")
+        // 并发守卫：状态可能刚被坐席关闭——条件更新以 AGENT 为前提，抢不到即冲突
+        int changed = sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
+                .set(ChatSession::getStatus, ConversationState.AI.name())
                 .set(ChatSession::getAgentId, null)
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
                 .set(ChatSession::getUnreadForAgent, 0)
-                .eq(ChatSession::getId, sessionId));
+                .eq(ChatSession::getId, sessionId)
+                .eq(ChatSession::getStatus, ConversationState.AGENT.name()));
+        if (changed == 0) {
+            throw BizException.conflict("人工服务已结束，请刷新会话状态");
+        }
 
-        messageService.append(sessionId, "SYSTEM", "用户已结束人工服务，继续由 AI 接待", null, null, null);
+        messageService.append(sessionId, MessageRole.SYSTEM.name(), "用户已结束人工服务，继续由 AI 接待", null, null, null);
 
         Map<String, Object> toUser = WsFrames.of(WsFrameType.AGENT_LEFT);
         toUser.put("sessionId", sessionId);
@@ -269,12 +286,12 @@ public class TransferService {
     public void close(Long agentId, Long sessionId) {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null) throw BizException.notFound("会话不存在");
-        if ("CLOSED".equals(s.getStatus())) {
+        if (ConversationState.CLOSED.name().equals(s.getStatus())) {
             return;
         }
 
         sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
-                .set(ChatSession::getStatus, "CLOSED")
+                .set(ChatSession::getStatus, ConversationState.CLOSED.name())
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
                 .eq(ChatSession::getId, sessionId));

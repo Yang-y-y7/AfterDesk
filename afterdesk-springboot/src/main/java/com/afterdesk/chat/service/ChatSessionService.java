@@ -1,4 +1,5 @@
 package com.afterdesk.chat.service;
+import com.afterdesk.modules.conversation.domain.ConversationState;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatSession;
@@ -28,7 +29,7 @@ public class ChatSessionService {
         ChatSession s = new ChatSession();
         s.setSessionNo(Ids.session());
         s.setUserId(userId);
-        s.setStatus("AI");
+        s.setStatus(ConversationState.AI.name());
         s.setPriority(0);
         s.setUnreadForAgent(0);
         s.setVersion(0);
@@ -76,7 +77,7 @@ public class ChatSessionService {
     /** 删除会话；人工服务中不允许删 */
     public void delete(Long userId, Long sessionId) {
         ChatSession s = getOwned(userId, sessionId);
-        if ("AGENT".equals(s.getStatus())) {
+        if (ConversationState.AGENT.name().equals(s.getStatus())) {
             throw BizException.conflict("会话正在人工服务中，暂不能删除");
         }
         sessionMapper.deleteById(s.getId());
@@ -86,11 +87,11 @@ public class ChatSessionService {
     @Transactional
     public ChatSession reopen(Long userId, Long sessionId) {
         ChatSession s = getOwned(userId, sessionId);
-        if (!"CLOSED".equals(s.getStatus())) {
+        if (!ConversationState.CLOSED.name().equals(s.getStatus())) {
             return s;
         }
         sessionMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<ChatSession>lambdaUpdate()
-                .set(ChatSession::getStatus, "AI")
+                .set(ChatSession::getStatus, ConversationState.AI.name())
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
                 .eq(ChatSession::getId, sessionId));
@@ -100,10 +101,10 @@ public class ChatSessionService {
     /** 关闭会话：置为已结束并通知正在服务的坐席 */
     public void close(Long userId, Long sessionId) {
         ChatSession s = getOwned(userId, sessionId);
-        if ("CLOSED".equals(s.getStatus())) return;
+        if (ConversationState.CLOSED.name().equals(s.getStatus())) return;
         ChatSession patch = new ChatSession();
         patch.setId(s.getId());
-        patch.setStatus("CLOSED");
+        patch.setStatus(ConversationState.CLOSED.name());
         patch.setTransferReason(null);
         patch.setPriority(0);
         sessionMapper.updateById(patch);
