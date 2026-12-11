@@ -17,14 +17,14 @@ pnpm-debug.log*
 
 # ---------- 本地配置（含密钥，禁止提交）----------
 # 复制 application-local.example.yml 为 application-local.yml 再填自己的凭据
-carepilot-springboot/src/main/resources/application-local.yml
+afterdesk-springboot/src/main/resources/application-local.yml
 application-local.yml
 .env
 .env.local
 .env.*.local
 
 # ---------- 运行时数据 ----------
-carepilot-springboot/data/
+afterdesk-springboot/data/
 uploads/
 logs/
 *.log
@@ -35,6 +35,7 @@ logs/
 *.ipr
 *.iws
 .vscode/
+.workbuddy/
 !.vscode/extensions.json
 
 # ---------- 操作系统 ----------
