@@ -1,4 +1,5 @@
 package com.afterdesk.chat.service;
+import com.afterdesk.modules.conversation.domain.MessageRole;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatMessage;
@@ -30,7 +31,7 @@ public class ChatMessageService {
         m.setClientMsgId(clientMsgId);
         m.setToolCalls(toolCalls);
         m.setCitations(citations);
-        if ("AI".equals(role)) {
+        if (MessageRole.AI.name().equals(role)) {
 
             m.setPromptVersion(promptRegistry.version("aftersale-agent"));
         }

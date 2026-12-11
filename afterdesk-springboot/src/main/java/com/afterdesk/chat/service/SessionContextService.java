@@ -1,4 +1,5 @@
 package com.afterdesk.chat.service;
+import com.afterdesk.modules.conversation.domain.ConversationState;
 
 import com.afterdesk.aftersale.TicketStatus;
 import com.afterdesk.aftersale.service.TicketService;
@@ -48,7 +49,7 @@ public class SessionContextService {
                         TicketStatus.label(t.getStatus()), t.getCreatedAt()))
                 .toList();
 
-        Integer queuePosition = "WAITING".equals(session.getStatus())
+        Integer queuePosition = ConversationState.WAITING.name().equals(session.getStatus())
                 ? transferService.queuePosition(session.getPriority(), session.getId())
                 : null;
 
