@@ -84,19 +84,15 @@
 
 **Blocked by:** 01（verify 需可用）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-12，commit 207239f + 765ed5c）——基名清零 + verify 绿；**启动冒烟挂起**（MySQL/Redis/RabbitMQ/ES/Milvus 当前未运行，待中间件环境后补：登录 / 聊天 / 知识库检索 / 商品图加载四项）
 
-- [ ] Java 基名、主类、Maven 坐标、两个子目录（git mv 保历史）、日志 logger 全部更名
-- [ ] 配置与运行时标识更名：应用名 / OTel / 配置前缀 / JWT issuer / 指标名与直方图 key（同一次提交）/ Redis key / RabbitMQ 资源名 / 默认库名 / Milvus collection 与 ES index / prompts 自称 / sql 库名 / example yml / OSS 配置键与 prefix
-- [ ] 旧 git remote 改名 legacy 或删除，只留新远端
-- [ ] 前端包名、品牌文案、页面标题、README 更名；截图目录标注过时；**package-lock.json 的 name 两处**重生成或手工同步；**.gitignore 两条旧目录规则**（指向旧子目录的 application-local 与 data 规则）同步更新或删除——两者均有通用规则兜底，无泄密/数据风险，但影响清零验收（v1.2 / R4）
-- [ ] 验收命令用**行级白名单**（v1.2 / R1，替代 v1.1 的路径排除——路径排除会放过 demo-data 的 `USE carepilot` 与头注释）：
-  ```bash
-  git grep -i carepilot -- . ':!docs' ':!*.png' \
-    | grep -v 'carepilot\.oss-cn-shenzhen\.aliyuncs\.com' | wc -l   # 必须为 0
-  ```
-  OSS 存量 URL（demo-data.sql 10 行，Bucket 实体名不改）由管道放行；`USE carepilot` 与品牌注释**必须改掉**（demo-data.sql 是第二处库级引用，漏改 = R10 只修一半）；`git grep` 对未跟踪的 .workbuddy/ 目录天然免疫
-- [ ] `mvn verify` 绿（口径注：此时 = 编译+打包）；启动冒烟四项通过
+- [x] Java 基名、主类、Maven 坐标、两个子目录（git mv 保历史）、日志 logger 全部更名
+- [x] 配置与运行时标识更名：应用名 / OTel / 配置前缀 / JWT issuer / 指标名与直方图 key（同一次提交）/ Redis key / RabbitMQ 资源名 / 默认库名 / Milvus collection 与 ES index / prompts 自称 / sql 库名（init.sql + demo-data.sql 的 USE 与头注释）/ example yml / OSS 配置键与 prefix
+- [x] 旧 git remote 改名 legacy，只留 afterdesk 远端
+- [x] 前端包名、品牌文案、页面标题、README 更名；截图目录标注过时；**package-lock.json 的 name 两处**手工同步；**.gitignore 两条旧目录规则**同步更新；.gitignore 补排除 .workbuddy/（无泄密/数据风险，兜底规则在，但影响清零验收）（v1.2 / R4）
+- [x] 验收命令用**行级白名单**（v1.2 / R1）：`git grep -i carepilot -- . ':!docs' ':!*.png'` 滤 OSS 域名后 = **0**；OSS 存量 URL 10 行（demo-data.sql，Bucket 实体名不改）由管道放行；`USE carepilot` 与品牌注释已改掉（demo-data.sql 是第二处库级引用）；`git grep` 对未跟踪的 .workbuddy/ 目录天然免疫
+- [x] `mvn verify` 绿（14.5s，口径注：此时 = 编译+打包）
+- [ ] 启动冒烟四项（**挂起待中间件**：登录 / 聊天 / 知识库检索 / 商品图加载）
 
 ## 04: 包骨架 + ArchUnit 架构卡点（T1.1–T1.3）
 
