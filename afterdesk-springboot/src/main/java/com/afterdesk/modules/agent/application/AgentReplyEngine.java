@@ -1,17 +1,17 @@
-package com.afterdesk.agent;
+package com.afterdesk.modules.agent.application;
 
 import com.alibaba.cloud.ai.graph.RunnableConfig;
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
-import com.afterdesk.agent.tools.OrderTools;
-import com.afterdesk.agent.tools.PolicyTools;
-import com.afterdesk.agent.tools.TicketTools;
-import com.afterdesk.agent.tools.TransferTools;
+import com.afterdesk.modules.agent.application.tools.OrderTools;
+import com.afterdesk.modules.agent.application.tools.PolicyTools;
+import com.afterdesk.modules.agent.application.tools.TicketTools;
+import com.afterdesk.modules.agent.application.tools.TransferTools;
 import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.reply.ReplyContext;
 import com.afterdesk.chat.reply.ReplyEngine;
 import com.afterdesk.chat.reply.ReplyResult;
-import com.afterdesk.chat.ws.FrameSink;
-import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +36,7 @@ public class AgentReplyEngine implements ReplyEngine {
     private final PolicyTools policyTools;
     private final TransferTools transferTools;
     private final AgentProperties properties;
-    private final com.afterdesk.agent.prompt.PromptRegistry promptRegistry;
+    private final com.afterdesk.modules.agent.application.prompt.PromptRegistry promptRegistry;
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
 
     private String instruction;
@@ -85,11 +85,11 @@ public class AgentReplyEngine implements ReplyEngine {
         return new ReplyResult(text, AgentContext.citations());
     }
 
-    private void emitChunks(FrameSink sink, String text) {
+    private void emitChunks(FrameSinkPort sink, String text) {
         if (text == null || text.isEmpty()) return;
         int size = Math.max(4, properties.getChunkSize());
         for (int i = 0; i < text.length(); i += size) {
-            sink.send(WsFrameType.AI_DELTA, "delta", text.substring(i, Math.min(text.length(), i + size)));
+            sink.toSession(ChatFrame.aiDelta(text.substring(i, Math.min(text.length(), i + size))));
             try {
                 Thread.sleep(25);
             } catch (InterruptedException e) {

@@ -1,5 +1,7 @@
 package com.afterdesk.chat.service;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatSession;
@@ -22,7 +24,7 @@ import java.util.List;
 public class ChatSessionService {
 
     private final ChatSessionMapper sessionMapper;
-    private final com.afterdesk.chat.ws.WsSessionRegistry wsRegistry;
+    private final FrameSinkPort frames;
 
     /** 新建会话，初始状态 AI */
     public ChatSession create(Long userId) {
@@ -111,14 +113,9 @@ public class ChatSessionService {
 
         // 用户关闭会话时，正在服务的坐席要立刻收到通知，否则他还在对着空会话打字
         if (s.getAgentId() != null) {
-            java.util.Map<String, Object> f = com.afterdesk.chat.ws.WsFrames.of(com.afterdesk.chat.ws.WsFrameType.SESSION_CLOSED);
-            f.put("sessionId", sessionId);
-            f.put("by", "user");
-            wsRegistry.sendToUser(s.getAgentId(), f);
+            frames.toUser(s.getAgentId(), ChatFrame.sessionClosed(sessionId, "user"));
         }
-        java.util.Map<String, Object> qc = com.afterdesk.chat.ws.WsFrames.of(com.afterdesk.chat.ws.WsFrameType.QUEUE_CHANGED);
-        qc.put("at", java.time.LocalDateTime.now().toString());
-        wsRegistry.broadcast(qc);
+        frames.broadcast(ChatFrame.queueChanged(java.time.LocalDateTime.now().toString()));
     }
 
     private String truncate(String s, int max) {

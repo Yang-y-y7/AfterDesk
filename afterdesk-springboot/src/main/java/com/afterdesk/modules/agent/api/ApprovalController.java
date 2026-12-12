@@ -1,10 +1,11 @@
-package com.afterdesk.agent.approval;
+package com.afterdesk.modules.agent.api;
 
 import com.afterdesk.chat.service.ChatMessageService;
 import com.afterdesk.chat.service.ChatSessionService;
-import com.afterdesk.chat.ws.WsFrameType;
-import com.afterdesk.chat.ws.WsFrames;
-import com.afterdesk.chat.ws.WsSessionRegistry;
+import com.afterdesk.modules.agent.application.approval.ApprovalService;
+import com.afterdesk.modules.agent.application.approval.ChatApproval;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.common.api.Result;
 import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,7 +29,7 @@ public class ApprovalController {
     private final ApprovalService approvalService;
     private final ChatMessageService messageService;
     private final ChatSessionService sessionService;
-    private final WsSessionRegistry wsRegistry;
+    private final FrameSinkPort frames;
 
     @Operation(summary = "确认执行（Human-in-the-loop）")
     @PostMapping("/{approvalNo}/approve")
@@ -44,12 +45,7 @@ public class ApprovalController {
         messageService.append(pending.getSessionId(), "SYSTEM", notice, null, null, null);
         sessionService.touch(pending.getSessionId(), notice);
 
-        Map<String, Object> frame = WsFrames.of(WsFrameType.APPROVAL_RESULT);
-        frame.put("approvalNo", approvalNo);
-        frame.put("status", "APPROVED");
-        frame.put("notice", notice);
-        frame.put("result", result);
-        wsRegistry.sendToUser(userId, frame);
+        frames.toUser(userId, ChatFrame.approvalResult(approvalNo, "APPROVED", notice, result));
         return Result.ok(result);
     }
 
@@ -60,11 +56,7 @@ public class ApprovalController {
         ChatApproval pending = approvalService.findPending(userId, approvalNo);
         approvalService.reject(userId, approvalNo);
 
-        Map<String, Object> frame = WsFrames.of(WsFrameType.APPROVAL_RESULT);
-        frame.put("approvalNo", approvalNo);
-        frame.put("status", "REJECTED");
-        frame.put("notice", "已取消本次售后申请");
-        wsRegistry.sendToUser(userId, frame);
+        frames.toUser(userId, ChatFrame.approvalResult(approvalNo, "REJECTED", "已取消本次售后申请", null));
         if (pending != null) {
             messageService.append(pending.getSessionId(), "SYSTEM", "用户取消了本次售后申请", null, null, null);
         }

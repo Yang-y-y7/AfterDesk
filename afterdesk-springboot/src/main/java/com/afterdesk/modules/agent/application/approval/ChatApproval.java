@@ -1,4 +1,4 @@
-package com.afterdesk.agent.approval;
+package com.afterdesk.modules.agent.application.approval;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;

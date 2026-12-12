@@ -9,6 +9,8 @@ import com.afterdesk.chat.vo.SessionContextVO;
 import com.afterdesk.chat.transfer.TransferService;
 import com.afterdesk.chat.vo.MessageVO;
 import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.common.api.Result;
 import com.afterdesk.security.SecurityUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,7 +37,7 @@ public class ChatController {
     private final ObjectMapper objectMapper;
     private final TransferService transferService;
     private final SessionContextService sessionContextService;
-    private final com.afterdesk.chat.ws.WsSessionRegistry wsSessionRegistry;
+    private final FrameSinkPort frames;
 
     /** 新建会话，初始状态是 AI 接待 */
     @Operation(summary = "创建会话")
@@ -105,9 +107,7 @@ public class ChatController {
     @PostMapping("/sessions/{id}/reopen")
     public Result<com.afterdesk.chat.entity.ChatSession> reopen(@PathVariable Long id) {
         com.afterdesk.chat.entity.ChatSession s = sessionService.reopen(SecurityUtils.userId(), id);
-        java.util.Map<String, Object> frame = com.afterdesk.chat.ws.WsFrames.of(com.afterdesk.chat.ws.WsFrameType.SESSION_REOPENED);
-        frame.put("sessionId", id);
-        wsSessionRegistry.sendToUser(SecurityUtils.userId(), frame);
+        frames.toUser(SecurityUtils.userId(), ChatFrame.sessionReopened(id));
         return Result.ok(s);
     }
 

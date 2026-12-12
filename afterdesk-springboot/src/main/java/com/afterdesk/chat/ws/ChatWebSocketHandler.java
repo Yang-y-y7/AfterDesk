@@ -1,6 +1,10 @@
 package com.afterdesk.chat.ws;
 
 import com.afterdesk.chat.service.ChatService;
+import com.afterdesk.modules.conversation.adapter.ws.WsSessionRegistry;
+import com.afterdesk.modules.conversation.adapter.ws.WsTurnSink;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +21,7 @@ import java.util.concurrent.Executor;
 /**
  * WebSocket 主处理器：握手后按帧类型分发（SEND / APPROVAL / PING），
  * 发送与接收都在这里和 ChatService、审批服务对接。
+ * 出站帧统一走具名 record（ChatFrame）+ 轮次 sink（WsTurnSink，ticket #06 / T2.3）。
  */
 @Slf4j
 @Component
@@ -33,11 +38,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionEstablished(WebSocketSession session) {
         Long userId = userId(session);
         registry.register(userId, session);
-        FrameSink sink = sink(session);
-        Map<String, Object> ready = WsFrames.of(WsFrameType.READY);
-        ready.put("userId", userId);
-        ready.put("role", session.getAttributes().get("role"));
-        sink.send(ready);
+        FrameSinkPort sink = sink(session);
+        sink.toSession(ChatFrame.ready(userId, (String) session.getAttributes().get("role")));
     }
 
     @Override
@@ -54,30 +56,30 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
     private void doHandle(WebSocketSession session, TextMessage message) throws Exception {
         Long userId = userId(session);
-        FrameSink sink = sink(session);
+        FrameSinkPort sink = sink(session);
 
         Map<String, Object> frame;
         try {
             frame = objectMapper.readValue(message.getPayload(), Map.class);
         } catch (Exception e) {
-            sink.send(WsFrames.error(40000, "帧格式错误"));
+            sink.toSession(ChatFrame.error(40000, "帧格式错误"));
             return;
         }
         String type = String.valueOf(frame.get("type"));
 
         if ("PING".equalsIgnoreCase(type)) {
-            sink.send(WsFrames.of(WsFrameType.PONG));
+            sink.toSession(ChatFrame.pong());
             return;
         }
         if (!"SEND".equalsIgnoreCase(type)) {
-            sink.send(WsFrames.error(40000, "未知帧类型：" + type));
+            sink.toSession(ChatFrame.error(40000, "未知帧类型：" + type));
             return;
         }
 
         Object sid = frame.get("sessionId");
         String content = (String) frame.get("content");
         if (sid == null || content == null || content.isBlank()) {
-            sink.send(WsFrames.error(40000, "sessionId 与 content 不能为空"));
+            sink.toSession(ChatFrame.error(40000, "sessionId 与 content 不能为空"));
             return;
         }
         Long sessionId = Long.valueOf(String.valueOf(sid));
@@ -95,18 +97,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         return (Long) session.getAttributes().get("userId");
     }
 
-    private FrameSink sink(WebSocketSession session) {
-        return frame -> {
-            try {
-                String json = objectMapper.writeValueAsString(frame);
-                synchronized (session) {
-                    if (session.isOpen()) {
-                        session.sendMessage(new TextMessage(json));
-                    }
-                }
-            } catch (Exception e) {
-                log.warn("ws send failed sid={}: {}", session.getId(), e.getMessage());
-            }
-        };
+    private FrameSinkPort sink(WebSocketSession session) {
+        return new WsTurnSink(session, objectMapper, registry);
     }
 }

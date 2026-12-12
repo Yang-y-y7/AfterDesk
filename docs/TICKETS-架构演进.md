@@ -130,13 +130,13 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-12）——序列化线格式回归网 24 用例绿（期望表为测试内独立事实源 = 旧手拼 Map 结构）+ 32 发送点全部收编 + agent 域只依赖 port；**手测挂起**（同 03/05，待中间件，可用 echo 引擎过 18 帧勾选表）
 
-- [ ] ChatFrame 具名 record（对照 18 个帧常量）+ FrameRouter（toSession/toUser/broadcast）；会话注册表退为 adapter 实现
-- [ ] FrameSinkPort 定义在 conversation/domain/port（零框架），agent 域仅依赖该 port
-- [ ] 全部帧构造点收编（实测 32 发送点 / 10 文件，含出站接口签名与 WS 入口 lambda）
-- [ ] 验收：业务代码无 Map 帧字面量；slices 无环规则对 conversation/agent 生效
-- [ ] 手测：全部帧类型收发行为不变
+- [x] ChatFrame 具名 record（对照 18 个帧常量，sealed 接口 + 每帧一 record + 工厂方法钉死 type 串；`@JsonInclude(NON_NULL)` 保持旧 Map「null 键缺省」的线格式）+ FrameRouter（toSession/toUser/broadcast——单例 toSession 无「当前连接」概念，快速失败防误用）；`WsSessionRegistry` git mv 退为 adapter/ws 传输实现；每连接轮次视图 **WsTurnSink** 替代旧 sink lambda
+- [x] FrameSinkPort 定义在 conversation/domain/port（零框架），agent 域仅依赖该 port（5 文件：AgentContext / AgentReplyEngine / ToolTracer / TicketTools / ApprovalController）；**com.afterdesk.agent 全量迁入 modules.agent.{api,application}**（13 文件，R0 slices 自本票起有真实切片与真实边 agent→conversation，单向验证：conversation 域 grep agent = 0）
+- [x] 全部帧构造点收编（实测 32 发送点 / 10 文件与票面一致，含出站接口签名 FrameSink→FrameSinkPort 与 WS 入口 lambda）；FrameSink / WsFrames / WsFrameType 删除（ChatFrame javadoc 保留 18 帧对照表）；验收 grep：`WsFrames.` = 0、`frame.put(` = 0、旧包残留 = 0
+- [x] 验收：业务代码无 Map 帧字面量；slices 无环规则对 conversation/agent 生效（ArchUnit 5 规则绿；**分层规则自本票起有真类可查，当场逮住 2 处真实违规并修复**：① adapter→application——ChatApprovalMapper 泛型参数引用 application 实体，mapper 与实体同层停放 application/approval/mapper（mapper 下沉 adapter 归 09 审批域票据处置）；② application→api——ApprovalService 直引 ResultCode（common.api 被 ..api.. 匹配），改 BizException 单参构造（默认仍 BAD_REQUEST，行为不变））
+- [ ] 手测：全部帧类型收发行为不变（**挂起待中间件**）
 
 ## 07: TurnOrchestrator 收口（T2.4/T2.5）
 

@@ -19,7 +19,7 @@ import java.util.List;
 public class ChatMessageService {
 
     private final ChatMessageMapper messageMapper;
-    private final com.afterdesk.agent.prompt.PromptRegistry promptRegistry;
+    private final com.afterdesk.modules.agent.application.prompt.PromptRegistry promptRegistry;
 
     /** 追加一条消息，返回落库后的实体 */
     public ChatMessage append(Long sessionId, String role, String content,

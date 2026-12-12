@@ -1,4 +1,4 @@
-package com.afterdesk.agent.prompt;
+package com.afterdesk.modules.agent.application.prompt;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;

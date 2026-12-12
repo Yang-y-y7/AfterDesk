@@ -1,12 +1,11 @@
-package com.afterdesk.agent.tools;
+package com.afterdesk.modules.agent.application.tools;
 
-import com.afterdesk.agent.AgentContext;
+import com.afterdesk.modules.agent.application.AgentContext;
 import com.afterdesk.common.exception.BizException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.afterdesk.chat.ws.FrameSink;
-import com.afterdesk.chat.ws.WsFrameType;
-import com.afterdesk.chat.ws.WsFrames;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -22,14 +21,10 @@ public final class ToolTracer {
     private ToolTracer() {}
 
     public static String trace(String tool, Map<String, Object> args, Supplier<String> body) {
-        FrameSink sink = AgentContext.sink();
+        FrameSinkPort sink = AgentContext.sink();
         long start = System.currentTimeMillis();
         if (sink != null) {
-            Map<String, Object> frame = WsFrames.of(WsFrameType.TOOL_CALL);
-            frame.put("tool", tool);
-            frame.put("status", "running");
-            frame.put("args", args);
-            sink.send(frame);
+            sink.toSession(ChatFrame.toolCallRunning(tool, args));
         }
         String result;
         try {
@@ -44,12 +39,8 @@ public final class ToolTracer {
             }
         }
         if (sink != null) {
-            Map<String, Object> frame = WsFrames.of(WsFrameType.TOOL_CALL);
-            frame.put("tool", tool);
-            frame.put("status", "done");
-            frame.put("costMs", System.currentTimeMillis() - start);
-            frame.put("result", result.length() > 300 ? result.substring(0, 300) + "…" : result);
-            sink.send(frame);
+            String brief = result.length() > 300 ? result.substring(0, 300) + "…" : result;
+            sink.toSession(ChatFrame.toolCallDone(tool, System.currentTimeMillis() - start, brief));
         }
         return result;
     }

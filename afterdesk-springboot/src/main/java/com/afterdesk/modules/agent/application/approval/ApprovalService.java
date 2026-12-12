@@ -1,10 +1,9 @@
-package com.afterdesk.agent.approval;
+package com.afterdesk.modules.agent.application.approval;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.aftersale.service.TicketService;
-import com.afterdesk.agent.approval.mapper.ChatApprovalMapper;
-import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.modules.agent.application.approval.mapper.ChatApprovalMapper;
 import com.afterdesk.common.exception.BizException;
 import com.afterdesk.common.util.Ids;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -72,7 +71,7 @@ public class ApprovalService {
             result.put("ticketId", t.getId());
             result.put("status", t.getStatus());
         } else {
-            throw new BizException(ResultCode.BAD_REQUEST, "未知的审批动作：" + a.getToolName());
+            throw new BizException("未知的审批动作：" + a.getToolName());
         }
 
         approveRow(a, "APPROVED", result);

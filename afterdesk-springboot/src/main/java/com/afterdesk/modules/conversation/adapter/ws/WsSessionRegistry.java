@@ -1,5 +1,6 @@
-package com.afterdesk.chat.ws;
+package com.afterdesk.modules.conversation.adapter.ws;
 
+import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,9 @@ import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * 在线连接表：用户/坐席 id → WebSocket 会话。用于把消息推给指定的人（比如转人工通知坐席）。
+ *
+ * <p>ticket #06（T2.3）起退为 {@link FrameRouter} 的传输 adapter：只负责「连接表 + 序列化 +
+ * 逐连接发送」，路由语义由 FrameSinkPort 定义；业务代码不直接注入本类。
  */
 @Slf4j
 @Component
@@ -48,7 +52,7 @@ public class WsSessionRegistry {
         return count(userId) > 0;
     }
 
-    public void broadcast(Map<String, Object> frame) {
+    public void broadcast(ChatFrame frame) {
         try {
             String json = objectMapper.writeValueAsString(frame);
             for (Map.Entry<Long, Set<WebSocketSession>> e : byUser.entrySet()) {
@@ -67,7 +71,7 @@ public class WsSessionRegistry {
         }
     }
 
-    public void sendToUser(Long userId, Map<String, Object> frame) {
+    public void sendToUser(Long userId, ChatFrame frame) {
         Set<WebSocketSession> sessions = byUser.get(userId);
         if (sessions == null || sessions.isEmpty()) return;
         try {
