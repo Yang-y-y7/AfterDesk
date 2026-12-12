@@ -1,43 +1,351 @@
+/* Cobalt 全局基础层：纸张、墨色、发丝线、键帽与 Element Plus 覆写。
+ * 页面只引用这里的变量和工具类，不再写死颜色与字体。 */
 * { box-sizing: border-box; }
-html, body, #app { height: 100%; margin: 0; }
-body {
-  font-family: var(--font);
-  color: var(--text);
-  background: var(--bg);
-  font-size: 14px;
-  -webkit-font-smoothing: antialiased;
-}
-button { font-family: inherit; }
 
-.el-card, .el-dialog, .el-message-box {
-  border: none !important;
-  box-shadow: var(--shadow) !important;
-  border-radius: var(--radius) !important;
+html, body, #app { height: 100%; margin: 0; }
+
+/* 任何宽度下都不让页面出现横向滚动 */
+html, body { overflow-x: clip; }
+
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-ink);
+  background: var(--color-paper-2);
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--color-accent);
 }
-.el-button { border-radius: 10px; font-weight: 500; }
-.el-button--primary {
-  --el-button-bg-color: var(--accent);
-  --el-button-border-color: var(--accent);
-  --el-button-hover-bg-color: var(--accent-deep);
-  --el-button-hover-border-color: var(--accent-deep);
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  color: var(--color-ink);
 }
-.el-input__wrapper, .el-textarea__inner {
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--line-strong) inset !important;
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
-.el-input__wrapper.is-focus, .el-textarea__inner:focus {
-  box-shadow: 0 0 0 1px var(--accent) inset !important;
+
+h4, h5, h6 {
+  font-family: var(--font-body);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  margin: 0;
 }
+
+p { margin: 0; text-wrap: pretty; }
+
+a {
+  color: var(--color-accent-deep);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover { color: var(--color-accent); }
+
+button, input, select, textarea { font: inherit; }
+
+button { cursor: pointer; }
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* 键帽、切角面板、机器值：跨页面复用的三个工具类 */
+.key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow-key);
+  transition: transform 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.key:hover { transform: translateY(-1px); }
+.key:active { transform: translateY(2px); box-shadow: var(--shadow-key-press); }
+.key:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+.key--primary {
+  border-color: var(--color-accent-edge);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: var(--shadow-key-accent);
+}
+
+.cut-panel {
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+@supports (corner-shape: bevel) {
+  .cut-panel {
+    border-radius: var(--cut-l) var(--radius-input);
+    corner-shape: bevel round;
+  }
+}
+
+.machine { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-outlier); }
+.muted { color: var(--color-muted); }
+.sub { color: var(--color-ink-2); }
+
+/* 细滚动条，避免默认灰条把纸面切出一道重色 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--color-rule-2); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Element Plus：按钮 ---------- */
+.el-button {
+  border-radius: var(--radius-input);
+  font-weight: 500;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), color 120ms;
+}
+
+.el-button:not(.is-link):not(.is-text) {
+  border-color: var(--color-rule-2);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-key);
+}
+
+.el-button:not(.is-link):not(.is-text):hover {
+  transform: translateY(-1px);
+  border-color: var(--color-rule-2);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.el-button:not(.is-link):not(.is-text):active {
+  transform: translateY(2px);
+  box-shadow: var(--shadow-key-press);
+}
+
+.el-button--primary:not(.is-link):not(.is-text) {
+  border-color: var(--color-accent-edge);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: var(--shadow-key-accent);
+}
+
+.el-button--primary:not(.is-link):not(.is-text):hover {
+  border-color: var(--color-accent-edge);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.el-button--danger:not(.is-link):not(.is-text) {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-accent-ink);
+}
+
+.el-button.is-link,
+.el-button.is-text {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-accent-deep);
+}
+
+.el-button.is-link:hover,
+.el-button.is-text:hover {
+  color: var(--color-accent);
+  background: none;
+}
+
+.el-button.is-link.el-button--danger { color: var(--color-error); }
+.el-button.is-disabled,
+.el-button.is-disabled:hover {
+  opacity: 0.55;
+  transform: none;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ---------- Element Plus：输入 ---------- */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-muted) inset;
+  outline: 2px solid transparent;
+  outline-offset: -3px;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--color-rule-2) inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--color-focus) inset;
+  outline-color: var(--color-focus);
+}
+
+.el-input__inner,
+.el-textarea__inner {
+  color: var(--color-ink);
+}
+
+.el-input__inner::placeholder,
+.el-textarea__inner::placeholder {
+  color: var(--color-muted);
+}
+
+.el-form-item__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+
+/* ---------- Element Plus：表格与标签 ---------- */
 .el-table {
-  --el-table-border-color: var(--line);
-  --el-table-header-bg-color: var(--surface-2);
-  --el-table-header-text-color: var(--text-2);
+  --el-table-border-color: var(--color-rule);
+  --el-table-header-bg-color: var(--color-paper-2);
+  --el-table-header-text-color: var(--color-muted);
+  --el-table-text-color: var(--color-ink-2);
+  --el-table-row-hover-bg-color: var(--color-paper-2);
+  --el-table-tr-bg-color: transparent;
   font-size: 13px;
 }
-.el-tag { border-radius: 6px; border: none; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: #d9dde5; border-radius: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-.mono { font-family: var(--mono); }
-.muted { color: var(--text-3); }
-.sub { color: var(--text-2); }
+
+.el-table th.el-table__cell {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.el-table td.el-table__cell,
+.el-table th.el-table__cell.is-leaf {
+  border-bottom-color: var(--color-rule);
+}
+
+.el-table::before { display: none; }
+
+.el-tag {
+  --el-tag-bg-color: transparent;
+  --el-tag-border-color: transparent;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+
+.el-tag--success { color: var(--color-success); }
+.el-tag--danger { color: var(--color-error); }
+.el-tag--warning { color: var(--color-accent-deep); }
+.el-tag--info { color: var(--color-muted); }
+.el-tag--primary { color: var(--color-accent-deep); }
+
+/* ---------- Element Plus：浮层与反馈 ---------- */
+.el-card,
+.el-dialog,
+.el-message-box,
+.el-drawer {
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  box-shadow: var(--shadow);
+}
+
+@supports (corner-shape: bevel) {
+  .el-dialog,
+  .el-message-box {
+    border-radius: var(--cut-l) var(--radius-input);
+    corner-shape: bevel round;
+  }
+}
+
+.el-dialog__header,
+.el-drawer__header {
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.el-dialog__title,
+.el-drawer__title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.el-dialog__body { padding: 20px; }
+.el-dialog__footer { padding: 0 20px 20px; }
+
+.el-message {
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  box-shadow: var(--shadow);
+}
+
+.el-overlay {
+  background-color: color-mix(in oklab, var(--color-ink) 45%, transparent);
+}
+
+.el-popper.is-light {
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  box-shadow: var(--shadow);
+}
+
+.el-divider { border-color: var(--color-rule); }
+
+.el-pagination {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-text-color: var(--color-ink-2);
+  --el-pagination-button-color: var(--color-ink-2);
+  --el-pagination-hover-color: var(--color-accent);
+  font-size: 13px;
+}
+
+.el-pager li.is-active {
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-radius: var(--radius-input);
+}
+
+.el-empty { --el-empty-description-color: var(--color-muted); }
+
+.el-loading-mask {
+  background-color: color-mix(in oklab, var(--color-paper) 78%, transparent);
+}
+
+.el-skeleton__item { background: var(--color-paper-3); }
+
+.el-radio,
+.el-checkbox { --el-color-primary: var(--color-accent); }
+
+.el-timeline-item__node--primary { background: var(--color-accent); }

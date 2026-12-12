@@ -1,33 +1,143 @@
+/* Cobalt 设计 token：冷纸、墨色、单一钴蓝信号。
+ * 旧的 v1 变量名保留为别名，页面可以逐页迁移，不必一次性全改。 */
 :root {
-  --accent: #2f6df6;
-  --accent-soft: #eaf1ff;
-  --accent-deep: #1f4fc4;
+  color-scheme: light;
 
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #fbfcfd;
-  --line: #eceef2;
-  --line-strong: #dfe3ea;
+  /* 纸面与墨色 */
+  --color-paper: oklch(98.6% 0.005 250);
+  --color-paper-2: oklch(96.2% 0.008 252);
+  --color-paper-3: oklch(93% 0.011 252);
+  --color-ink: oklch(21% 0.028 262);
+  --color-ink-2: oklch(36% 0.022 260);
+  --color-muted: oklch(50% 0.018 258);
+  --color-rule: oklch(90% 0.009 252);
+  --color-rule-2: oklch(83% 0.012 252);
 
-  --text: #14171f;
-  --text-2: #5b6273;
-  --text-3: #8b91a1;
+  /* 唯一深色材料：机器记录与代码 */
+  --color-graphite: oklch(21% 0.024 262);
+  --color-graphite-2: oklch(26.5% 0.026 262);
+  --color-graphite-ink: oklch(93% 0.010 250);
+  --color-graphite-muted: oklch(69% 0.022 256);
 
-  --ok: #16a34a;
-  --ok-soft: #e9f8ef;
-  --warn: #d97706;
-  --warn-soft: #fef5e7;
-  --danger: #dc2626;
-  --danger-soft: #fdeeee;
+  /* 信号色 */
+  --color-accent: oklch(52% 0.19 258);
+  --color-accent-2: oklch(76% 0.13 254);
+  --color-accent-wash: oklch(95% 0.028 256);
+  --color-accent-ink: oklch(98.6% 0.005 250);
+  --color-accent-deep: oklch(43% 0.2 262);
+  --color-accent-edge: oklch(39% 0.16 260);
+  --color-focus: oklch(52% 0.19 258);
 
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
+  /* 语义色只用于状态 */
+  --color-success: oklch(50% 0.12 150);
+  --color-error: oklch(52% 0.19 27);
 
-  --shadow-sm: 0 1px 2px rgba(20, 23, 31, 0.04);
-  --shadow: 0 6px 24px rgba(20, 23, 31, 0.06);
-  --shadow-lg: 0 16px 48px rgba(20, 23, 31, 0.12);
+  /* 商品封面占位：全部取冷色纸面，不再使用 v1 的彩色 pastel */
+  --color-cover-1: oklch(94% 0.02 250);
+  --color-cover-2: oklch(92% 0.03 255);
+  --color-cover-3: oklch(90% 0.04 260);
+  --color-cover-4: oklch(94% 0.015 265);
+  --color-cover-5: oklch(91% 0.025 245);
+  --color-cover-6: oklch(89% 0.035 252);
 
-  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  /* 字体：标题、正文、机器值 */
+  --font-display: "Familjen Grotesk", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* 间距与字号 */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 28px;
+
+  /* 圆角：票据 8，输入 6，切角 16/6 */
+  --radius-card: 8px;
+  --radius-input: 6px;
+  --radius-pill: 999px;
+  --cut-l: 16px;
+  --cut: 8px;
+
+  /* 深度：页面只用发丝线和纸面台阶，键帽才有下沿 */
+  --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(21% 0.028 262 / 0.06);
+  --shadow-key: 0 3px 0 0 oklch(80% 0.016 254), 0 6px 8px -4px oklch(21% 0.028 262 / 0.28), inset 0 1px 0 oklch(100% 0 0 / 0.9);
+  --shadow-key-accent: 0 3px 0 0 var(--color-accent-edge), 0 6px 8px -4px oklch(30% 0.12 260 / 0.45), inset 0 1px 0 oklch(100% 0 0 / 0.22);
+  --shadow-key-press: inset 0 1px 2px oklch(21% 0.028 262 / 0.14);
+
+  /* v1 兼容别名：页面迁移期间继续可用 */
+  --accent: var(--color-accent);
+  --accent-soft: var(--color-accent-wash);
+  --accent-deep: var(--color-accent-deep);
+  --bg: var(--color-paper-2);
+  --surface: var(--color-paper);
+  --surface-2: var(--color-paper-2);
+  --line: var(--color-rule);
+  --line-strong: var(--color-rule-2);
+  --text: var(--color-ink);
+  --text-1: var(--color-ink);
+  --text-2: var(--color-ink-2);
+  --text-3: var(--color-muted);
+  --ok: var(--color-success);
+  --ok-soft: color-mix(in oklab, var(--color-success) 12%, var(--color-paper));
+  --warn: var(--color-accent-deep);
+  --warn-soft: var(--color-accent-wash);
+  --danger: var(--color-error);
+  --danger-soft: color-mix(in oklab, var(--color-error) 10%, var(--color-paper));
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 8px;
+  --shadow-sm: none;
+  --shadow: 0 12px 32px oklch(21% 0.028 262 / 0.12);
+  --shadow-lg: 0 18px 48px oklch(21% 0.028 262 / 0.14);
+  --font: var(--font-body);
+  --mono: var(--font-outlier);
+
+  /* Element Plus 变量：先在这里统一，具体组件覆写在 base.css */
+  --el-color-primary: var(--color-accent);
+  --el-color-primary-light-3: var(--color-accent-2);
+  --el-color-primary-light-5: var(--color-accent-2);
+  --el-color-primary-light-7: var(--color-accent-wash);
+  --el-color-primary-light-8: var(--color-accent-wash);
+  --el-color-primary-light-9: var(--color-accent-wash);
+  --el-color-primary-dark-2: var(--color-accent-deep);
+  --el-color-success: var(--color-success);
+  --el-color-success-light-9: var(--ok-soft);
+  --el-color-danger: var(--color-error);
+  --el-color-danger-light-9: var(--danger-soft);
+  --el-color-warning: var(--color-accent-deep);
+  --el-color-warning-light-9: var(--color-accent-wash);
+  --el-color-info: var(--color-muted);
+  --el-color-info-light-9: var(--color-paper-2);
+  --el-text-color-primary: var(--color-ink);
+  --el-text-color-regular: var(--color-ink-2);
+  --el-text-color-secondary: var(--color-muted);
+  --el-text-color-placeholder: var(--color-muted);
+  --el-border-color: var(--color-rule);
+  --el-border-color-light: var(--color-rule);
+  --el-border-color-lighter: var(--color-rule);
+  --el-border-color-extra-light: var(--color-rule);
+  --el-fill-color: var(--color-paper-2);
+  --el-fill-color-light: var(--color-paper-2);
+  --el-fill-color-lighter: var(--color-paper-2);
+  --el-fill-color-blank: var(--color-paper);
+  --el-bg-color: var(--color-paper);
+  --el-bg-color-page: var(--color-paper-2);
+  --el-bg-color-overlay: var(--color-paper);
+  --el-border-radius-base: 6px;
+  --el-border-radius-small: 6px;
+  --el-font-size-base: 14px;
 }

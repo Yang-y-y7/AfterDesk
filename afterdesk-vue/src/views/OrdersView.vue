@@ -60,7 +60,7 @@
           <span>{{ i.productName }} × {{ i.quantity }}</span>
           <span class="price">¥{{ i.amount }}</span>
         </div>
-        <div v-if="detail.logistics" class="d-row"><span class="k">物流</span><span>{{ detail.logistics.carrier }} {{ detail.logistics.trackingNo }} · {{ detail.logistics.currentInfo }}</span></div>
+        <div v-if="detail.logistics" class="d-row"><span class="k">物流</span><span>{{ detail.logistics.carrier }} {{ detail.logistics.trackingNo }}，{{ detail.logistics.currentInfo }}</span></div>
       </div>
     </el-dialog>
   </div>
@@ -165,26 +165,26 @@ onMounted(load)
 </script>
 
 <style scoped>
-.orders { padding: 20px 28px; height: 100%; overflow-y: auto; }
+.orders { padding: 20px 28px; height: 100%; overflow-y: auto; background: var(--color-paper-2); }
 .pay-box { display: flex; flex-direction: column; gap: 10px; }
 .pay-amount { font-size: 15px; }
-.pay-channel { display: flex; align-items: baseline; gap: 10px; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
-.pay-channel-name { font-weight: 600; color: var(--accent); }
-.warn { color: var(--warn); }
+.pay-channel { display: flex; align-items: baseline; gap: 10px; border: 1px solid var(--color-accent); background: var(--color-accent-wash); border-radius: var(--radius-input); padding: 10px 12px; }
+.pay-channel-name { font-weight: 600; color: var(--color-accent-deep); }
+.warn { color: var(--color-accent-deep); }
 .pay-channels :deep(.el-radio) { margin-right: 0; }
-.funds { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.funds { margin-top: 14px; border-top: 1px solid var(--color-rule); padding-top: 10px; }
 .funds-title { font-size: 13px; font-weight: 600; margin: 8px 0 6px; }
 .funds-row { display: grid; grid-template-columns: 1fr 90px 80px 70px; align-items: center; gap: 8px; font-size: 12px; padding: 4px 0; }
 .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.title { font-size: 18px; font-weight: 700; }
-.order { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm); margin-bottom: 12px; padding: 14px 16px; }
+.title { font-size: 22px; font-weight: 600; }
+.order { background: transparent; border: 0; border-bottom: 1px solid var(--color-rule); border-radius: 0; box-shadow: none; margin-bottom: 0; padding: 14px 0; }
 .o-head { display: flex; align-items: center; gap: 10px; }
-.no { font-size: 12px; color: var(--text-2); }
-.time { margin-left: auto; font-size: 12px; }
+.no { font-size: 12px; color: var(--color-muted); }
+.time { margin-left: auto; font-size: 12px; color: var(--color-muted); }
 .o-body { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
-.price { color: var(--danger); }
+.price { color: var(--color-ink); font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ops { display: flex; gap: 8px; }
 .d-row { display: flex; gap: 12px; font-size: 13px; margin-bottom: 8px; }
-.d-row .k { color: var(--text-3); width: 60px; flex: 0 0 60px; }
+.d-row .k { color: var(--color-muted); width: 60px; flex: 0 0 60px; }
 .item { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
 </style>

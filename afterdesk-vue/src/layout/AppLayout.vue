@@ -2,7 +2,6 @@
   <div class="shell">
     <header class="topbar">
       <div class="brand">
-        <div class="dot" />
         <span class="name">AfterDesk</span>
         <span class="tag">售后 Agent</span>
       </div>
@@ -41,20 +40,42 @@ function logout() {
 <style scoped>
 .shell { display: flex; flex-direction: column; height: 100%; }
 .topbar {
-  height: 56px; flex: 0 0 56px; display: flex; align-items: center; gap: 28px;
-  padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line);
+  height: 64px; flex: 0 0 64px; display: flex; align-items: center; gap: 28px;
+  padding: 0 24px; background: var(--color-paper); border-bottom: 1px solid var(--color-rule);
 }
-.brand { display: flex; align-items: center; gap: 8px; }
-.dot { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
-.name { font-weight: 700; letter-spacing: -0.2px; font-size: 15px; }
-.tag { font-size: 11px; color: var(--text-3); background: var(--surface-2); padding: 2px 8px; border-radius: 20px; }
-.nav { display: flex; gap: 4px; flex: 1; }
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.name { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; font-size: 17px; }
+.tag {
+  padding-left: 10px; border-left: 1px solid var(--color-rule-2);
+  font-size: 12px; color: var(--color-muted);
+}
+.nav { display: flex; gap: 2px; flex: 1; }
 .nav-item {
-  padding: 6px 12px; border-radius: 8px; color: var(--text-2); text-decoration: none; font-size: 13px;
+  padding: 6px 10px; border-radius: 6px; color: var(--color-ink-2);
+  text-decoration: none; font-size: 13px;
 }
-.nav-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-item:hover { color: var(--color-ink); background: var(--color-paper-2); }
+.nav-item.on { background: var(--color-accent-wash); color: var(--color-accent-deep); font-weight: 600; }
 .me { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.who { font-weight: 600; }
-.role { color: var(--text-3); font-size: 12px; }
+.who { font-weight: 500; }
+.role { color: var(--color-muted); font-size: 12px; }
 .main { flex: 1; min-height: 0; }
+
+@media (max-width: 960px) {
+  .topbar {
+    height: auto;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 8px 16px;
+  }
+  .brand { flex: 1 1 auto; }
+  .nav {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .me { flex: 0 0 auto; }
+}
 </style>

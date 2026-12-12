@@ -1,51 +1,122 @@
-/* 管理后台各面板共用样式（原来都挤在 AdminView 的 scoped style 里） */
+/* 管理后台各面板共用样式：只使用发丝线、纸面台阶和键帽，不再用软阴影卡片。 */
 .panel-body { padding: 20px 24px; height: 100%; overflow: auto; }
-.stats { display: flex; gap: 12px; margin-bottom: 16px; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+
 .stat {
-  flex: 1; background: var(--surface); border-radius: var(--radius);
-  padding: 14px 16px; box-shadow: var(--shadow-sm);
-  display: flex; flex-direction: column; gap: 6px;
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
 }
-.stat .k { font-size: 12px; color: var(--text-3); }
-.stat .v { font-size: 22px; font-weight: 700; }
-.stat .v.small { font-size: 13px; font-weight: 500; color: var(--text-2); }
-.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+
+.stat .k { font-size: 12px; color: var(--color-muted); }
+
+.stat .v {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .v.small { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-ink-2); }
+
+.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .tool-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.table { background: var(--surface); border-radius: var(--radius); overflow: hidden; }
 .small { font-size: 12px; }
 .pager { margin-top: 12px; justify-content: flex-end; }
 
-.thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; }
-.thumb.placeholder { display: grid; place-items: center; background: var(--surface-2); color: var(--text-3); font-size: 11px; }
+/* 表格容器只做一圈发丝边，不叠加阴影，避免和表格横线打架 */
+.table {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  overflow: hidden;
+}
+
+.thumb {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-input);
+  object-fit: cover;
+}
+
+.thumb.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--color-paper-2);
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
 .p-name { font-size: 13px; }
 .form-row { display: flex; gap: 12px; }
 .form-row .el-form-item { flex: 1; }
 
 .cover-upload { display: flex; flex-direction: column; gap: 8px; }
+
 .cover-box {
-  width: 120px; height: 120px; border-radius: 12px; overflow: hidden;
-  display: grid; place-items: center; position: relative;
-  background: var(--surface-2); border: 1px dashed var(--line-strong);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border: 1px dashed var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
+  overflow: hidden;
 }
+
 .cover-box.has-img { border-style: solid; }
 .cover-box img { width: 100%; height: 100%; object-fit: cover; }
-.cover-box.empty { cursor: pointer; color: var(--text-3); }
+
+.cover-box.empty { cursor: pointer; color: var(--color-muted); }
 .cover-box .plus { font-size: 22px; }
+
 .cover-mask {
-  position: absolute; inset: 0; background: rgba(20, 23, 31, 0.55);
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  opacity: 0; transition: opacity 0.2s;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: color-mix(in oklab, var(--color-ink) 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
 }
+
 .cover-box:hover .cover-mask { opacity: 1; }
 
 .preview-body { max-height: 66vh; overflow: auto; }
-.pdf-frame { width: 100%; height: 66vh; border: none; border-radius: 8px; background: var(--surface-2); }
-.text-preview pre {
-  white-space: pre-wrap; word-break: break-word; font-family: var(--font);
-  font-size: 13px; line-height: 1.8; background: var(--surface-2);
-  padding: 16px; border-radius: 10px; margin: 0;
+
+.pdf-frame {
+  width: 100%;
+  height: 66vh;
+  border: none;
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
 }
+
+.text-preview pre {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .md-preview { font-size: 14px; line-height: 1.8; }
-.md-preview h1 { font-size: 20px; margin: 16px 0 8px; }
-.md-preview h2 { font-size: 16px; margin: 14px 0 6px; }
+.md-preview h1 { margin: 16px 0 8px; font-size: 20px; }
+.md-preview h2 { margin: 14px 0 6px; font-size: 16px; }
 .md-preview ul { padding-left: 20px; }

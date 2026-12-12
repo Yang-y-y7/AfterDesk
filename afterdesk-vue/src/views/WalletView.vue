@@ -97,17 +97,17 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.wallet { padding: 20px 28px; height: 100%; overflow-y: auto; }
+.wallet { padding: 20px 28px; height: 100%; overflow-y: auto; background: var(--color-paper-2); }
 .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.title { font-size: 18px; font-weight: 700; }
-.cards { display: grid; grid-template-columns: 320px; gap: 16px; margin-bottom: 22px; }
-.card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px 20px; }
-.balance { font-size: 34px; font-weight: 700; margin: 6px 0 14px; }
+.title { font-size: 22px; font-weight: 600; }
+.cards { display: grid; grid-template-columns: 340px; gap: 16px; margin-bottom: 22px; }
+.card { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: 18px 20px; }
+.balance { font-family: var(--font-display); font-size: 34px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 6px 0 14px; }
 .cny { font-size: 18px; margin-right: 2px; }
 .ops { display: flex; gap: 8px; flex-wrap: wrap; }
-.section-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
-.table { background: var(--surface); border-radius: var(--radius); }
-.in { color: #16a34a; font-weight: 600; }
-.out { color: var(--text-1); }
+.section-title { font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+.table { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
+.in { color: var(--color-success); font-weight: 600; }
+.out { color: var(--color-ink); }
 .pager { margin-top: 12px; justify-content: flex-end; }
 </style>
