@@ -28,6 +28,7 @@
 - [界面预览](#界面预览)
 - [这个项目解决什么问题](#这个项目解决什么问题)
 - [功能特性](#功能特性)
+- [架构演进进度](#架构演进进度)
 - [技术栈](#技术栈)
 - [系统架构](#系统架构)
 - [目录结构](#目录结构)
@@ -101,7 +102,22 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | **可观测性** | 全链路 traceId（HTTP + WS + MQ 都能串起来）、Actuator + Prometheus 指标（`afterdesk.ai.reply`、`afterdesk.rag.retrieve` 直方图） |
 | **异步与补偿** | 知识库解析走 RabbitMQ，失败重试进死信队列落库，后台可重试；定时任务兜底「卡住」和「超时」的文档/工单 |
 
-代码规模：后端 **146 个 Java 文件 / 约 7.4k 行**（12 个 Controller），前端 **16 个 Vue 文件 / 约 2.4k 行**，数据库 **21 张表**。
+代码规模（按当前已跟踪文件统计）：后端 **182 个 Java 文件 / 约 9.4k 行**（12 个 Controller），测试 **10 个 Java 文件 / 约 0.9k 行**，前端 **27 个源文件 / 约 3.2k 行**，数据库 **21 张表**。
+
+---
+
+## 架构演进进度
+
+仓库正在按 `docs/TICKETS-架构演进.md` 的 17 张票做六域四层改造。**当前代码层完成 9 张：01 / 02 / 03 / 04 / 05 / 06 / 07 / 10 / 12**；剩余 **08 / 09 / 11a / 11b / 13a / 13b / 14 / 15**。
+
+| 状态 | 票号 | 已落地内容 |
+| --- | --- | --- |
+| 完成（代码 + 当前卡点绿） | 01 / 03 / 04 | JDK 21 toolchain 锁定、基名统一 AfterDesk、六域四层骨架 + ArchUnit 五规则 |
+| 完成（代码 + 当前卡点绿） | 02 / 05 / 06 / 07 | Testcontainers 测试基建、会话三值状态机、ChatFrame + FrameSinkPort、TurnOrchestrator 编排收口 |
+| 完成（代码 + 当前卡点绿） | 10 / 12 | ToolRuntime 显式上下文 + 工具审计、上下文管线（摘要 + 滑窗 + 指代消解 + 两路分离） |
+| 待办 | 08 / 09 / 11a / 11b / 13a / 13b / 14 / 15 | 交易/售后 CAS、知识库索引与恢复、意图分类与图路由、低置信池、OTel/Langfuse |
+
+> 「完成」指代码与当前 `mvn verify` 卡点已绿；**真容器集成与真中间件手测仍有挂起项**（MySQL / Redis / RabbitMQ / Milvus / ES 就绪后补验），不应把代码完成等同于整票验收闭环。最新提交 `90522c3` 对应票 #12。
 
 ---
 
@@ -133,8 +149,14 @@ flowchart TB
     direction TB
     SEC["Spring Security<br/>JWT 过滤器"]
     API["REST 接口<br/>12 个 Controller"]
-    WS["WebSocket /ws/chat<br/>流式帧"]
-    AGENT["AgentReplyEngine<br/>ReactAgent + 7 个工具"]
+    WS["WebSocket /ws/chat<br/>ChatWebSocketHandler"]
+    ORCH["TurnOrchestrator<br/>幂等 / 分流 / 兜底"]
+    STATE["ConversationTransition<br/>三值状态转移表"]
+    CTX["上下文管线<br/>摘要 + 滑窗 + 指代消解"]
+    AGENT["AgentReplyEngine<br/>ReactAgent + 7 工具"]
+    RUNTIME["ToolRuntime<br/>显式上下文 + 审计缓冲"]
+    FRAME["ChatFrame + FrameSinkPort<br/>18 帧具名 record / 单向 seam"]
+    AUDIT["AgentToolLog<br/>message_id 落库后回填"]
     RAG["RetrievalService<br/>双路召回 → RRF → 精排 → 阈值"]
     TRANS["TransferService<br/>优先级排队 / 坐席接管"]
     TICKET["TicketService<br/>状态机 + 退款"]
@@ -155,8 +177,16 @@ flowchart TB
   C1 --> SEC --> API
   C2 --> API
   C3 --> API
-  C1 <--> WS --> AGENT
-  API --> AGENT
+  C1 <--> WS --> ORCH
+  ORCH --> STATE
+  ORCH --> CTX
+  ORCH --> AGENT
+  CTX --> AGENT
+  AGENT --> RUNTIME
+  RUNTIME --> FRAME
+  FRAME --> WS
+  RUNTIME --> AUDIT
+  AUDIT --> MYSQL
   AGENT --> RAG
   RAG --> MILVUS
   RAG --> ES
@@ -178,11 +208,15 @@ flowchart TB
 
 ```text
 浏览器 WebSocket (/ws/chat)
-  → ChatService.handleSend：会话归属校验 → 幂等落库 → 回 ACK
-  → AgentReplyEngine：ReactAgent(系统提示词 v1.6 + 7 个工具)
+  → ChatWebSocketHandler：连接注册 / token 校验 / 轮次 sink（WsTurnSink）
+  → TurnOrchestrator：会话归属校验 → 幂等落库 → ConversationTransition 三态流转 → 分流 → 异常兜底
+  → 上下文管线：SessionSummaryCodec 读交接/滚动摘要 + history(20) 滑窗
+                → ConversationReferenceResolver 指代消解（失败回退原文，落库/审计仍保留原话）
+  → AgentReplyEngine：每轮构建 ToolRuntime，ReactAgent(系统提示词 v1.6 + 7 个工具)
       ├─ queryOrder           查当前用户订单（越权按不存在处理）
       ├─ queryAfterSalePolicy 走 RAG：Milvus + ES 召回 → RRF → 精排 → 阈值
       └─ submitAfterSaleRequest  只生成审批单，不建单
+  → ToolRuntime.trace：TOOL_CALL 帧实时可见 + 审计行进缓冲；答复落库后回填 message_id
   → 文本按 12 字切片推 AI_DELTA，前端边收边渲染
   → AI_DONE：带 messageId、引用列表、耗时；消息与引用一起落库
 ```
@@ -193,37 +227,38 @@ flowchart TB
 
 ```text
 afterdesk/
-├── afterdesk-springboot/                 # 后端（Spring Boot）
+├── afterdesk-springboot/
 │   ├── src/main/java/com/afterdesk/
-│   │   ├── agent/                        # Agent 引擎、提示词、7 个工具、审批
-│   │   ├── aftersale/                    # 售后工单：状态机、服务、超时任务
-│   │   ├── catalog/                      # 商品与类目（含缓存）
-│   │   ├── chat/                         # 会话、消息、WebSocket、转人工、回复引擎
-│   │   ├── common/                       # 统一响应、异常、幂等、存储、traceId、ID 生成
-│   │   ├── config/                       # MyBatis-Plus、异步线程池、CORS
-│   │   ├── knowledge/                    # 知识库：解析、分块、向量、关键词、精排、MQ、任务
-│   │   ├── mall/                         # 购物车、地址、下单、支付、退款、余额
-│   │   ├── order/                        # 订单查询、物流
-│   │   ├── security/                     # JWT、过滤器、权限、登录态
-│   │   └── user/                         # 认证、用户管理
+│   │   ├── modules/                          # 新架构落点：六域四层 + platform
+│   │   │   ├── conversation/                 # 会话：api / application / domain / adapter
+│   │   │   │   ├── api/                      # ChatController / ChatWebSocketHandler / WorkbenchController
+│   │   │   │   ├── application/              # TurnOrchestrator / SessionSummaryCodec / RollingSummaryService / ReferenceResolver / WsConnectionGate
+│   │   │   │   ├── domain/                   # ConversationState/Event/Transition / MessageRole / ChatFrame / port:FrameSinkPort
+│   │   │   │   └── adapter/ws/               # WsSessionRegistry / WsTurnSink
+│   │   │   ├── agent/                        # AgentReplyEngine / ToolRuntime / tools / approval / mapper
+│   │   │   ├── aftersale/                    # 售后域骨架（工单逻辑仍在存量包）
+│   │   │   ├── trade/                        # 交易域骨架
+│   │   │   ├── knowledge/                    # 知识域骨架
+│   │   │   ├── identity/                     # 身份域骨架
+│   │   │   └── platform/                     # 架构占位（不依赖 modules）
+│   │   ├── chat/                             # 存量：消息实体、回复引擎接口、WS 鉴权
+│   │   ├── common/ / config/ / security/ ... # 尚未迁移的存量平铺包
+│   │   └── AfterDeskApplication.java
+│   ├── src/test/java/com/afterdesk/
+│   │   ├── architecture/                     # ArchUnit 五规则
+│   │   ├── integration/                      # Testcontainers（无 Docker 自动跳过）
+│   │   └── modules/                          # 序列化 / 状态机 / Codec / Resolver / ToolContext 用例
 │   └── src/main/resources/
-│       ├── application.yml               # 主配置（中间件地址默认走 localhost）
-│       ├── application-local.example.yml # 私有配置模板（OSS / API Key）
-│       ├── prompts/aftersale-agent.st    # 客服系统提示词（带版本号）
-│       ├── policies/                     # 演示用售后政策文档（txt/pdf/doc）
-│       └── picture/                      # 演示商品图
-├── afterdesk-vue/                        # 前端（Vue 3 + Vite）
-│   └── src/
-│       ├── api/                          # axios 封装 + 全部接口
-│       ├── components/ChatStream.vue     # 对话流：气泡 / 工具调用 / 审批卡 / 引用
-│       ├── layout/AppLayout.vue          # 顶栏与导航
-│       ├── stores/auth.js                # 登录态（Pinia）
-│       ├── utils/                        # token、WebSocket 客户端、格式化
-│       └── views/                        # 商城、订单、钱包、对话、工作台、后台
+│       ├── application.yml                   # 主配置（中间件地址默认走 localhost）
+│       ├── application-local.example.yml     # 私有配置模板（OSS / API Key）
+│       ├── prompts/aftersale-agent.st        # 客服系统提示词（带版本号）
+│       ├── policies/                         # 演示用售后政策文档
+│       └── picture/                          # 演示商品图
+├── afterdesk-vue/                            # 前端（Vue 3 + Vite）
 ├── sql/
-│   ├── init.sql                          # 建库建表 + 初始管理员
-│   └── demo-data.sql                     # 可选演示数据（商品/顾客/客服/订单）
-├── docs/screenshots/                     # 项目真实运行截图
+│   ├── init.sql                              # 建库建表 + 初始管理员
+│   └── demo-data.sql                         # 可选演示数据
+├── docs/screenshots/                         # 项目真实运行截图
 ├── README.md
 └── LICENSE
 ```
@@ -251,7 +286,7 @@ afterdesk/
 
 > **构建用 JDK 的锁定方式（ticket #01）**：Maven 通过项目内 `.mvn/toolchains.xml`（`.mvn/maven.config` 指向它）固定用 JDK 21 编译，**与终端的 `JAVA_HOME` 解耦**——即使 JAVA_HOME 指向 JDK 17，`mvn compile` 也会用 toolchain 声明的 JDK 21 的 javac。当前 toolchains 指向 `D:\jdk21`；换机器或升级 JDK 时改这一个文件即可。`.mvn/jvm.config` 的 `-Dfile.encoding=UTF-8` 让 Maven 进程与 forked javac 的 argfile 编码一致（Windows GBK 平台下不设会出现「读编译参数文件」的解码崩溃）。
 
-> **架构卡点验证流程（ticket #04）**：`mvn verify` 会运行 `ArchitectureTest`（ArchUnit 五条规则：domain 无框架依赖 / api 不依赖 adapter+mapper / modules 六域无环 / platform 不依赖 modules / 分层方向）。规则按包前缀渐进生效——旧平铺包（`com.afterdesk.{chat,agent,mall,...}`）不含 `modules.`/`domain.`/`api.` 前缀不会被误伤；新骨架代码必须落进 `modules/<域>/{api,application,domain,adapter}`。**验证卡点真实性**：在任何 `..domain..` 包临时放一个 import Spring 的类，`mvn verify` 应失败（红线存在证明），删除后恢复绿。
+> **测试与架构卡点（ticket #02 / #04）**：`mvn verify` = surefire 单测（ArchUnit 五规则 + 序列化 / 状态机 / Codec / Resolver / ToolContext 用例）+ failsafe 集成用例；无 Docker 时 IT 走 disabled / skip（**跳过而不是失败**），真容器用例覆盖 MySQL schema 与种子、RabbitMQ 连接、并发接管。ArchUnit 五规则：domain 无框架依赖 / api 不依赖 adapter+mapper / modules 六域无环 / platform 不依赖 modules / 分层方向；按 `modules.<域>.<层>` 包前缀渐进生效，旧平铺包不误伤。**验证卡点真实性**：往 `..domain..` 临时放一个 import Spring 的类，或让 `conversation/api` 注入 adapter，`mvn verify` 应 BUILD FAILURE，删除后恢复绿。Windows 会话若注入超长 `CODEBUDDY_MCP_CONFIG`，forked JVM 可能因 32KB 环境块崩溃，跑 verify 前先 `unset CODEBUDDY_MCP_CONFIG`。
 
 ### 2. 初始化数据库
 
@@ -388,10 +423,15 @@ npm run dev        # http://localhost:5175
 | `submitAfterSaleRequest` | 申请退款/退货/换货 | **只生成审批单** |
 | `transferToHuman` | 转人工（带优先级） | 改会话状态 |
 
-所有工具都通过 `AgentContext` 拿当前登录用户，**越权查询一律按「不存在」返回**，
-模型拿到的数据永远是当前顾客自己的。
+工具方法显式接收 `ToolContext`（ticket #10），经 `ToolRuntime.from(context)` 取回本轮 `userId / sessionId / sink / citations / traceId`；旧 `AgentContext` ThreadLocal 已删除。**越权查询一律按「不存在」返回**，模型拿到的数据永远是当前顾客自己的。每次调用经 `ToolRuntime.trace` 推 `TOOL_CALL` 帧并写入审计缓冲，答复落库后再由回填器补 `message_id`。
 
-### 3. 人在环里（Human-in-the-loop）
+### 3. 编排、状态机与上下文管线
+
+一轮消息不再由已删除的 `ChatService` 串起来，而是收在 `TurnOrchestrator`（conversation/application）：幂等落库 → `ConversationTransition` 三值转移（`MOVED` / `UNCHANGED` / 非法抛异常，24 组合穷举覆盖）→ AI / WAITING / AGENT 分流 → 异常兜底。出站帧统一为 `ChatFrame` 具名 record（18 帧），业务侧只依赖 `FrameSinkPort`，agent → conversation 单向依赖由 ArchUnit 守着。
+
+上下文从「裸取历史」升级为：交接/滚动摘要（`SessionSummaryCodec`，兼容旧 `summary` 键且前端零改动）+ 最近 9 条 × 300 字窗口 + `ConversationReferenceResolver` 指代消解。**两路分离**：落库与工具审计保留用户原话，只有送模型的 `userContent` 换成消解后问题；LLM 异常 / 空输出 / 无历史一律回退原文。
+
+### 4. 人在环里（Human-in-the-loop）
 
 ```text
 模型调用 submitAfterSaleRequest
@@ -405,7 +445,7 @@ npm run dev        # http://localhost:5175
 这样设计的原因很直接：**退款是花钱的操作**。模型可以判断「该不该退」，但「退不退」必须由人拍板。
 审批单还有过期时间，避免用户三天后点到一个早已过期的确认。
 
-### 4. RAG：双路召回 + RRF + 精排 + 阈值拒答
+### 5. RAG：双路召回 + RRF + 精排 + 阈值拒答
 
 ```text
 问题
@@ -424,7 +464,7 @@ npm run dev        # http://localhost:5175
 - 没有精排时只用 RRF，召回要放宽（`final-top-k` 8）才不至于漏掉关键条款；
 - 拒答线定在 0.75：相关样本 0.86~0.89，无关样本 0.02~0.65。
 
-### 5. 知识库入库
+### 6. 知识库入库
 
 ```text
 上传 → 落库(PENDING) + 存 OSS/本地 → 发 RabbitMQ
@@ -465,6 +505,21 @@ npm run dev        # http://localhost:5175
 **7. 日志能串起来**
 HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格式统一带 `[traceId]`，
 一次请求穿过 Controller → RAG → MQ 时可以整条捞出来。
+
+**8. 会话状态机是三值转移表**
+`ConversationTransition.transition(current, event)` 返回 `MOVED` / `UNCHANGED`，非法组合抛异常；6 事件 / 10 合法边 / 5 幂等组 / 9 真非法，24 组合有独立期望表，避免业务代码里散落 if。
+
+**9. 出站帧不再手拼 Map**
+18 种下行帧全部是 `ChatFrame` 的具名 record，`FrameSinkPort` 是 conversation 定义的单向 seam；`WsSessionRegistry` 退到 adapter/ws，`@JsonInclude(NON_NULL)` 保持旧线格式，前端零改动。
+
+**10. 上下文两路分离**
+指代消解只改送模型的问题文本；落库、工具审计、traceId 仍绑定用户原话。`/summary` 端点由服务端重建 legacy 形状，`AgentDesk.vue` 不改一行。
+
+**11. 工具上下文显式透传**
+`ToolRuntime` 随每轮构建，经 `RunnableConfig.addMetadata` → `ToolContext` 透传，替代 ThreadLocal；工具审计行调用时定型，`message_id` 在答复落库后回填，成功 / 降级两条路径都回填。
+
+**12. ArchUnit 是会亮的红灯**
+五条规则跑在 `mvn verify` 里；按 `modules/` 包前缀渐进生效，不误伤存量包。负向演练（往 domain 里塞 `@Service`，或让 api 注入 adapter）会真实 BUILD FAILURE，删掉后恢复绿。
 
 ---
 
@@ -532,7 +587,10 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 
 ## Roadmap
 
-- [ ] 补单元测试与集成测试（目前仓库还没有 `src/test`，这是最大的短板）
+- [x] 测试基建与架构卡点（ticket #01 / #02 / #04）：JDK 21 toolchain、Testcontainers、ArchUnit 五规则，已随 `mvn verify` 运行
+- [x] 会话/上下文核心链路（ticket #05 / #06 / #07 / #10 / #12）：状态机、帧 seam、编排收口、工具上下文与审计、摘要 + 滑窗 + 指代消解
+- [ ] 架构演进剩余 8 票（08 / 09 / 11a / 11b / 13a / 13b / 14 / 15）：交易与售后 CAS、知识库索引/恢复、意图分类与图路由、低置信池、OTel/Langfuse
+- [ ] 真容器与真中间件验收：DB / Redis / RabbitMQ / Milvus / ES 就绪后补跑 IT 与手测勾选表（当前无 Docker 时 IT 自动跳过）
 - [ ] 支付接入真实渠道（现在是余额支付，在线支付通道留了 `ONLINE` 枚举但未实现）
 - [ ] 多租户与店铺维度（当前是单店铺模型）
 - [ ] 知识库支持增量更新与文档版本
