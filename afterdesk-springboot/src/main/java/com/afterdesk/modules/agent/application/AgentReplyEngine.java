@@ -128,6 +128,10 @@ public class AgentReplyEngine implements ReplyEngine {
     private String buildInput(ReplyContext ctx) {
         List<ChatMessage> history = ctx.getHistory();
         StringBuilder sb = new StringBuilder();
+        // 「此前进展」背景（T7.1 滚动摘要，覆盖滑窗之外的更早上下文；帮助模型理解指代）
+        if (ctx.getRollingSummary() != null && !ctx.getRollingSummary().isBlank()) {
+            sb.append("【此前进展】\n").append(ctx.getRollingSummary()).append("\n\n");
+        }
         if (history != null && history.size() > 1) {
             sb.append("【最近对话】\n");
             history.stream()

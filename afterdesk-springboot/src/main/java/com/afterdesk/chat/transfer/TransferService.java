@@ -2,6 +2,7 @@ package com.afterdesk.chat.transfer;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
@@ -180,7 +181,11 @@ public class TransferService {
                 String summary = buildHandoffSummary(sid);
                 ChatSession sum = new ChatSession();
                 sum.setId(sid);
-                sum.setAiSummary(writeJson(Map.of("summary", summary, "at", LocalDateTime.now().toString())));
+                // 双 key 结构（T7.1/D19）：handoff 归一写入并保留 rolling（fresh 读避免覆盖并发滚动摘要）
+                ChatSession fresh = sessionMapper.selectById(sid);
+                sum.setAiSummary(SessionSummaryCodec.withHandoff(
+                        fresh == null ? null : fresh.getAiSummary(),
+                        summary, LocalDateTime.now().toString()));
                 sessionMapper.updateById(sum);
 
                 frames.toUser(aid, ChatFrame.sessionSummary(sid, summary));

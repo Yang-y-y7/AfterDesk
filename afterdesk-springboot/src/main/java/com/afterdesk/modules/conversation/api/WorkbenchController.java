@@ -7,6 +7,7 @@ import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.service.ChatMessageService;
 import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
@@ -73,12 +74,23 @@ public class WorkbenchController {
                 "summary", s.getAiSummary() == null ? "" : s.getAiSummary()));
     }
 
-    /** 拉取已生成的交接摘要，刷新页面时用 */
+    /** 拉取已生成的交接摘要，刷新页面时用（T7.1 双 key 迁移：服务端读 handoff 并重建前端契约的 legacy 形状） */
     @Operation(summary = "交接摘要（接管后异步生成，刷新页面可重新拉取）")
     @GetMapping("/sessions/{id}/summary")
     public Result<Map<String, Object>> summary(@PathVariable Long id) {
         ChatSession s = transferService.summaryOf(id);
-        return Result.ok(s == null || s.getAiSummary() == null ? Map.of() : Map.of("raw", s.getAiSummary()));
+        String handoff = s == null ? null : SessionSummaryCodec.readHandoff(s.getAiSummary());
+        if (handoff == null) return Result.ok(Map.of());
+        // 前端契约：raw 是含 .summary 键的 JSON 串（AgentDesk JSON.parse(r.raw).summary）——保持不变
+        return Result.ok(Map.of("raw", writeSummaryJson(handoff)));
+    }
+
+    private String writeSummaryJson(String summary) {
+        try {
+            return objectMapper.writeValueAsString(Map.of("summary", summary));
+        } catch (Exception e) {
+            return "{}";
+        }
     }
 
     /** 结束会话，并通知用户 */

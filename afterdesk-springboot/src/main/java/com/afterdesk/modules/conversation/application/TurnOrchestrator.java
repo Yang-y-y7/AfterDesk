@@ -37,6 +37,8 @@ public class TurnOrchestrator {
     private final ReplyEngine replyEngine;
     private final ObjectMapper objectMapper;
     private final TransferService transferService;
+    private final ConversationReferenceResolver referenceResolver;
+    private final RollingSummaryService rollingSummaryService;
     /** 跨连接路由（toUser/broadcast）；本轮连接的帧经 sink 参数（轮次视图）发出 */
     private final FrameSinkPort frames;
 
@@ -83,14 +85,19 @@ public class TurnOrchestrator {
 
             sink.toSession(ChatFrame.ack(clientMsgId, sessionId));
 
+            // 上下文管线（T7）：摘要 + 滑窗 + 指代消解 + 两路分离。
+            // 原文落库/审计不变（两路分离），模型输入替换为消解后问题（失败回退原文）
             List<ChatMessage> history = messageService.history(sessionId, 20);
+            String rolling = rollingSummaryService.current(sessionId);
+            String resolvedQuestion = referenceResolver.resolve(history, content);
 
             ReplyContext ctx = ReplyContext.builder()
                     .sessionId(sessionId)
                     .userId(userId)
-                    .userContent(content)
+                    .userContent(resolvedQuestion)
                     .history(history)
                     .sink(sink)
+                    .rollingSummary(rolling)
                     .build();
             replyCtx = ctx;
             ReplyResult result = replyEngine.reply(ctx);
@@ -109,6 +116,8 @@ public class TurnOrchestrator {
             sink.toSession(ChatFrame.aiDone(ai.getId(), sessionId, answer,
                     result.citations(), ai.getLatencyMs(), null));
             sessionService.touch(sessionId, answer);
+            // 每轮结束异步生成滚动摘要（T7.1，不阻塞对话）
+            rollingSummaryService.regenerateAsync(sessionId);
         } catch (Exception e) {
             log.error("handleSend failed session={}", sessionId, e);
 
@@ -128,6 +137,8 @@ public class TurnOrchestrator {
                 if (ai != null && replyCtx != null && replyCtx.getAuditLinker() != null) {
                     replyCtx.getAuditLinker().link(ai.getId());
                 }
+                // 降级轮也刷新滚动摘要（用户消息 + 兜底文案也是真实交换）
+                rollingSummaryService.regenerateAsync(sessionId);
             }
         } finally {
             org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);

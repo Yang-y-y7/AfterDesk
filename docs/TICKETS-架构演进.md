@@ -228,13 +228,14 @@
 
 **Blocked by:** 07, 10
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-12）——Codec 10 用例 + Resolver 回退语义 5 用例绿；**含指代检索订单的 E2E 手测挂起待中间件**（需 LLM + DB 真环境）
 
-- [ ] 滚动摘要：复用既有会话摘要 JSON 字段（handoff/rolling 双 key），每轮结束异步生成，不新增列
-- [ ] 滑动窗口：替换裸取最近 20 条的策略（对比基线：模型当前实际只见最近 9 条、每条 300 字）
-- [ ] 指代消解：LLM 改写，失败回退原文
-- [ ] 两路分离：分类/审计用原文，模型最后一条 user 消息替换为消解后问题
-- [ ] 验收：含指代的对话正确检索到订单；审计记录保留原话
+- [x] 滚动摘要：`SessionSummaryCodec`（纯 JSON 编解码，canonical `{handoff, rolling}` 双 key + legacy `{summary,at}` 兼容 + 脏数据不抛异常）+ `RollingSummaryService`（读 current / regenerateAsync 每轮结束异步生成，成功与降级路径都刷新；LLM 失败仅告警保留旧摘要）；交接摘要写入迁移 withHandoff（保留 rolling）；**不新增列**；前端契约零改动——`/summary` 端点服务端读 handoff 重建 legacy 形状（AgentDesk `JSON.parse(r.raw).summary` 契约保持）
+- [x] 滑动窗口：DB 口径 `history(20)` 保留（消解与摘要生成同源）；模型输入 = 【此前进展】rolling 摘要 + 最近 9 条×300 字窗口（基线不变，新增摘要段覆盖更早上下文）
+- [x] 指代消解：`ConversationReferenceResolver`——LLM 改写为自足问题；**回退纪律**（LLM 异常/错误样输出/空输出/无历史→回退原文，无历史跳过 LLM 调用）
+- [x] 两路分离：原文落库与审计不变（chat_message USER 行、工具审计、traceId 全部原文路径），模型 userContent 替换为消解后问题（ReplyContext 分字段携带）——#13a classifierHistory 挂点就位
+- [x] 验收：Codec/Resolver 单测绿（15 用例）；含指代对话正确检索订单的 E2E **挂起待中间件**
+- [ ] 手测链路：普通对话/排队/接管/重开行为不变（**挂起待中间件**）
 
 ## 13a: 意图分类（旁路日志 + 离线评测，不接图）
 
