@@ -102,22 +102,23 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | **可观测性** | 全链路 traceId（HTTP + WS + MQ 都能串起来）、Actuator + Prometheus 指标（`afterdesk.ai.reply`、`afterdesk.rag.retrieve` 直方图） |
 | **异步与补偿** | 知识库解析走 RabbitMQ，失败重试进死信队列落库，后台可重试；定时任务兜底「卡住」和「超时」的文档/工单 |
 
-代码规模（按当前已跟踪文件统计）：后端 **182 个 Java 文件 / 约 9.4k 行**（12 个 Controller），测试 **10 个 Java 文件 / 约 0.9k 行**，前端 **27 个源文件 / 约 3.2k 行**，数据库 **21 张表**。
+代码规模（按当前已跟踪文件统计）：后端 **186 个 Java 文件 / 约 9.5k 行**（12 个 Controller），测试 **14 个 Java 文件 / 约 1.3k 行**，前端 **27 个源文件 / 约 3.2k 行**，数据库 **21 张表**。
 
 ---
 
 ## 架构演进进度
 
-仓库正在按 `docs/TICKETS-架构演进.md` 的 17 张票做六域四层改造。**当前代码层完成 9 张：01 / 02 / 03 / 04 / 05 / 06 / 07 / 10 / 12**；剩余 **08 / 09 / 11a / 11b / 13a / 13b / 14 / 15**。
+仓库正在按 `docs/TICKETS-架构演进.md` 的 17 张票做六域四层改造。**当前代码层完成 10 张：01 / 02 / 03 / 04 / 05 / 06 / 07 / 10 / 12 / 13a**；剩余 **08 / 09 / 11a / 11b / 13b / 14 / 15**。
 
 | 状态 | 票号 | 已落地内容 |
 | --- | --- | --- |
 | 完成（代码 + 当前卡点绿） | 01 / 03 / 04 | JDK 21 toolchain 锁定、基名统一 AfterDesk、六域四层骨架 + ArchUnit 五规则 |
 | 完成（代码 + 当前卡点绿） | 02 / 05 / 06 / 07 | Testcontainers 测试基建、会话三值状态机、ChatFrame + FrameSinkPort、TurnOrchestrator 编排收口 |
 | 完成（代码 + 当前卡点绿） | 10 / 12 | ToolRuntime 显式上下文 + 工具审计、上下文管线（摘要 + 滑窗 + 指代消解 + 两路分离） |
-| 待办 | 08 / 09 / 11a / 11b / 13a / 13b / 14 / 15 | 交易/售后 CAS、知识库索引与恢复、意图分类与图路由、低置信池、OTel/Langfuse |
+| 完成（代码 + 当前卡点绿） | 13a | 意图九分类 + 五档映射 + D20 优先级/escalate、可开关 shadow 旁路日志审计、离线评测 harness（待 `AI_API_KEY` 实跑） |
+| 待办 | 08 / 09 / 11a / 11b / 13b / 14 / 15 | 交易/售后 CAS、知识库索引与恢复、图路由与四专家 agent、低置信池、OTel/Langfuse |
 
-> 「完成」指代码与当前 `mvn verify` 卡点已绿；**真容器集成与真中间件手测仍有挂起项**（MySQL / Redis / RabbitMQ / Milvus / ES 就绪后补验），不应把代码完成等同于整票验收闭环。最新提交 `90522c3` 对应票 #12。
+> 「完成」指代码与当前 `mvn verify` 卡点已绿；**真容器集成与真中间件手测仍有挂起项**（MySQL / Redis / RabbitMQ / Milvus / ES 就绪后补验），不应把代码完成等同于整票验收闭环。最新一次提交对应票 #13a（hash 见 `git log`）。
 
 ---
 
@@ -212,11 +213,14 @@ flowchart TB
   → TurnOrchestrator：会话归属校验 → 幂等落库 → ConversationTransition 三态流转 → 分流 → 异常兜底
   → 上下文管线：SessionSummaryCodec 读交接/滚动摘要 + history(20) 滑窗
                 → ConversationReferenceResolver 指代消解（失败回退原文，落库/审计仍保留原话）
-  → AgentReplyEngine：每轮构建 ToolRuntime，ReactAgent(系统提示词 v1.6 + 7 个工具)
-      ├─ queryOrder           查当前用户订单（越权按不存在处理）
-      ├─ queryAfterSalePolicy 走 RAG：Milvus + ES 召回 → RRF → 精排 → 阈值
-      └─ submitAfterSaleRequest  只生成审批单，不建单
+  → AgentReplyEngine：每轮构建 ToolRuntime
+      ├─ shadow 意图分类（afterdesk.agent.classifier-shadow，默认开）：九类 + 置信度 → 日志与 intent_classifier 审计行；失败兜底 OTHER，不驱动路由
+      └─ ReactAgent(系统提示词 v1.6 + 7 个工具)
+           ├─ queryOrder           查当前用户订单（越权按不存在处理）
+           ├─ queryAfterSalePolicy 走 RAG：Milvus + ES 召回 → RRF → 精排 → 阈值
+           └─ submitAfterSaleRequest  只生成审批单，不建单
   → ToolRuntime.trace：TOOL_CALL 帧实时可见 + 审计行进缓冲；答复落库后回填 message_id
+                        （转人工 reasonCode 由意图映射，模型只传 escalate 布尔）
   → 文本按 12 字切片推 AI_DELTA，前端边收边渲染
   → AI_DONE：带 messageId、引用列表、耗时；消息与引用一起落库
 ```
@@ -589,7 +593,8 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 
 - [x] 测试基建与架构卡点（ticket #01 / #02 / #04）：JDK 21 toolchain、Testcontainers、ArchUnit 五规则，已随 `mvn verify` 运行
 - [x] 会话/上下文核心链路（ticket #05 / #06 / #07 / #10 / #12）：状态机、帧 seam、编排收口、工具上下文与审计、摘要 + 滑窗 + 指代消解
-- [ ] 架构演进剩余 8 票（08 / 09 / 11a / 11b / 13a / 13b / 14 / 15）：交易与售后 CAS、知识库索引/恢复、意图分类与图路由、低置信池、OTel/Langfuse
+- [x] 意图分类旁路（ticket #13a）：九类/五档映射、shadow 开关与审计、离线评测 harness（真 LLM 评测待密钥）
+- [ ] 架构演进剩余 7 票（08 / 09 / 11a / 11b / 13b / 14 / 15）：交易与售后 CAS、知识库索引/恢复、图路由与四专家 agent、低置信池、OTel/Langfuse
 - [ ] 真容器与真中间件验收：DB / Redis / RabbitMQ / Milvus / ES 就绪后补跑 IT 与手测勾选表（当前无 Docker 时 IT 自动跳过）
 - [ ] 支付接入真实渠道（现在是余额支付，在线支付通道留了 `ONLINE` 枚举但未实现）
 - [ ] 多租户与店铺维度（当前是单店铺模型）
