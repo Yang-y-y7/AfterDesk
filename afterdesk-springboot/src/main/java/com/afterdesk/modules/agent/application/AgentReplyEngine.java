@@ -2,6 +2,8 @@ package com.afterdesk.modules.agent.application;
 
 import com.alibaba.cloud.ai.graph.RunnableConfig;
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
+import com.afterdesk.modules.agent.adapter.mapper.AgentToolLogMapper;
+import com.afterdesk.modules.agent.adapter.persistence.AgentToolLog;
 import com.afterdesk.modules.agent.application.tools.OrderTools;
 import com.afterdesk.modules.agent.application.tools.PolicyTools;
 import com.afterdesk.modules.agent.application.tools.TicketTools;
@@ -10,6 +12,7 @@ import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.reply.ReplyContext;
 import com.afterdesk.chat.reply.ReplyEngine;
 import com.afterdesk.chat.reply.ReplyResult;
+import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import jakarta.annotation.PostConstruct;
@@ -37,6 +40,7 @@ public class AgentReplyEngine implements ReplyEngine {
     private final TransferTools transferTools;
     private final AgentProperties properties;
     private final com.afterdesk.modules.agent.application.prompt.PromptRegistry promptRegistry;
+    private final AgentToolLogMapper auditMapper;
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
 
     private String instruction;
@@ -50,7 +54,28 @@ public class AgentReplyEngine implements ReplyEngine {
 
     @Override
     public ReplyResult reply(ReplyContext ctx) throws Exception {
-        AgentContext.set(new AgentContext.Ctx(ctx.getUserId(), ctx.getSessionId(), ctx.getSink()));
+        // 每轮构建 ToolRuntime（T5.1/D16）：显式上下文替代旧 AgentContext ThreadLocal；
+        // 审计回填器挂回 ctx，编排层在 AI 答复落库后回填 message_id（T5.3）
+        ToolRuntime runtime = ToolRuntime.of(ctx.getUserId(), ctx.getSessionId(), ctx.getSink());
+        ctx.setAuditLinker(messageId -> {
+            try {
+                for (ToolRuntime.PendingToolAudit p : runtime.auditBuffer()) {
+                    AgentToolLog row = new AgentToolLog();
+                    row.setSessionId(runtime.sessionId());
+                    row.setMessageId(messageId);
+                    row.setToolName(p.toolName());
+                    row.setArguments(p.argumentsJson());
+                    row.setResult(p.resultJson());
+                    row.setSuccess(p.success());
+                    row.setCostMs(p.costMs());
+                    row.setTraceId(p.traceId());
+                    auditMapper.insert(row);
+                }
+            } catch (Exception e) {
+                // 审计落库失败不影响对话主流程，但必须留痕可查
+                log.error("tool audit flush failed session={}: {}", ctx.getSessionId(), e.getMessage());
+            }
+        });
 
         ReactAgent agent = ReactAgent.builder()
                 .name("afterdesk_aftersale")
@@ -67,6 +92,7 @@ public class AgentReplyEngine implements ReplyEngine {
 
         var answer = agent.call(input, RunnableConfig.builder()
                 .threadId("s-" + ctx.getSessionId())
+                .addMetadata("runtime", runtime)
                 .build());
 
         String text = answer == null || answer.getText() == null ? "" : answer.getText();
@@ -82,7 +108,7 @@ public class AgentReplyEngine implements ReplyEngine {
         log.info("agent answered in {} ms, {} chars", System.currentTimeMillis() - start, text.length());
 
         emitChunks(ctx.getSink(), text);
-        return new ReplyResult(text, AgentContext.citations());
+        return new ReplyResult(text, runtime.citations());
     }
 
     private void emitChunks(FrameSinkPort sink, String text) {

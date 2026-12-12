@@ -14,8 +14,8 @@ import org.springframework.web.socket.WebSocketSession;
  *
  * <p>toSession = 在本连接上序列化并发送（与旧行为逐字节一致：synchronized 串行写、
  * isOpen 检查、异常吞掉仅告警）；toUser / broadcast 委托给注册表。
- * 每次连接建立/收到帧时由 handler 构造，沿 handleSend → ReplyContext → AgentContext
- * 显式传递，工具代码经 AgentContext 取用（ThreadLocal 通道的拆除归 #10 ToolRuntime）。
+ * 每次连接建立/收到帧时由 WsConnectionGate 构造，沿 handleSend → ReplyContext 显式传递，
+ * 工具代码经 ToolRuntime 取用（T5.2 起不再有 ThreadLocal）。
  */
 @Slf4j
 @RequiredArgsConstructor

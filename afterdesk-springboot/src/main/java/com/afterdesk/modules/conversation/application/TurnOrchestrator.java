@@ -45,6 +45,8 @@ public class TurnOrchestrator {
 
         org.slf4j.MDC.put(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY, "ws-" + sessionId);
         long start = System.currentTimeMillis();
+        // 提到 try 外：降级路径也要能用 auditLinker 回填工具审计（T5.3）
+        ReplyContext replyCtx = null;
         try {
             ChatSession session = sessionService.getOwned(userId, sessionId);
             // 已结束的会话再发消息：自动重开，历史不变，相当于「继续上次的对话」
@@ -83,19 +85,26 @@ public class TurnOrchestrator {
 
             List<ChatMessage> history = messageService.history(sessionId, 20);
 
-            ReplyResult result = replyEngine.reply(ReplyContext.builder()
+            ReplyContext ctx = ReplyContext.builder()
                     .sessionId(sessionId)
                     .userId(userId)
                     .userContent(content)
                     .history(history)
                     .sink(sink)
-                    .build());
+                    .build();
+            replyCtx = ctx;
+            ReplyResult result = replyEngine.reply(ctx);
 
             String answer = result.text();
             String citationsJson = result.citations().isEmpty()
                     ? null : objectMapper.writeValueAsString(result.citations());
             ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), answer, null, null, citationsJson);
             ai.setLatencyMs((int) (System.currentTimeMillis() - start));
+
+            // 工具审计回填（T5.3）：AI 答复落库后把本轮工具调用行串上 message_id
+            if (replyCtx.getAuditLinker() != null) {
+                replyCtx.getAuditLinker().link(ai.getId());
+            }
 
             sink.toSession(ChatFrame.aiDone(ai.getId(), sessionId, answer,
                     result.citations(), ai.getLatencyMs(), null));
@@ -105,13 +114,20 @@ public class TurnOrchestrator {
 
             // 模型调用失败不要把原始异常抛给用户：翻成中文提示，并作为一条 AI 消息落库
             String friendly = com.afterdesk.chat.reply.LlmErrors.friendly(e);
+            ChatMessage ai = null;
             try {
-                ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null);
+                ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null);
                 sink.toSession(ChatFrame.aiDone(ai.getId(), sessionId, friendly,
                         java.util.List.of(), null, true));
             } catch (Exception inner) {
                 log.error("failed to persist friendly error message", inner);
                 sink.toSession(ChatFrame.error(50000, "AI 服务暂时不可用，请稍后重试或转人工"));
+            } finally {
+                // 降级路径同样回填审计（已执行的工具调用不能丢）；replyCtx 为 null 说明
+                // 还没进回复引擎（缓冲必空）；ai 为 null 说明答复未落库，回填不到答复 id
+                if (ai != null && replyCtx != null && replyCtx.getAuditLinker() != null) {
+                    replyCtx.getAuditLinker().link(ai.getId());
+                }
             }
         } finally {
             org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);
