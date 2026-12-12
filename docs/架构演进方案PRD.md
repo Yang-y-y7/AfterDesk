@@ -2,7 +2,8 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v1.10（v1.9 基础上吸收拆分评审二轮：R1 03 验收改行级白名单 + T0.3 补 demo-data 库级引用、R2 13a 依赖重排使 R6 真正提前、R3 13b 拆 shadow 钩子防双次分类、R4 补 .gitignore/package-lock、R5 依赖视图换边表） |
+| 版本 | v1.11（v1.10 基础上实施增补：D16 时序矛盾处置——runtime 构建归回复引擎 + ToolAuditLinker 回填，ticket #10） |
+| v1.10 | v1.9 基础上吸收拆分评审二轮：R1 03 验收改行级白名单 + T0.3 补 demo-data 库级引用、R2 13a 依赖重排使 R6 真正提前、R3 13b 拆 shadow 钩子防双次分类、R4 补 .gitignore/package-lock、R5 依赖视图换边表 |
 | 日期 | 2026-12-12 |
 | 状态 | 待开工（先完成 §11 前置段，全部通过后动 T0） |
 | 审查回应 | `docs/架构演进方案审查回应.md`（四轮方案审查，收口）+ `docs/架构演进实施规格评审.md`（Spec 评审，处置见规格尾部）+ `docs/架构演进任务拆分评审回应.md`（拆分评审两轮） |
@@ -68,7 +69,7 @@ CarePilot 当前是单引擎直通式 Agent：所有用户消息（含闲聊）�
 | D13 | 九类→五档映射 | 物流+订单查询→业务档；退款退货+售后→退款档；投诉+人工→转人工档；闲聊+其他→脚本档；商品咨询→知识档（RAG 为主，商品查询工具兜底） | 售后场景的「商品咨询」多为政策类问题，知识库是主打能力（2026-12-11 确认） |
 | D14 | 投诉档模型 | 投诉档走转人工 Agent：安抚话术由 LLM 个性化生成 + transfer_human + 工单草稿；「零模型」仅指脚本档（闲聊/其他） | 安抚最忌模板化；消除 5.2 与 T8.4 的表述矛盾（2026-12-11 确认） |
 | D15 | 状态机入参 | `ConversationTransition.transition(current, event)` 入参用显式 ConversationEvent 枚举（v1.4 按 N2 合并：TRANSFER_REQUESTED / QUEUE_CANCELLED / AGENT_JOINED / USER_ENDED / SESSION_CLOSED / SESSION_REOPENED 六个；原 AGENT_CLOSED 并入 SESSION_CLOSED，by=user\|agent 为事件 payload 不进 domain），不用意图字符串 | 意图是 LLM 分类产物，驱动会话状态转移的是业务事件；避免「意图」一词双义（2026-12-11 确认，2026-12-12 按 N2 修订） |
-| D16 | ToolRuntime 通道 | ReactAgent ToolContext 透传已验证（R1 关闭）：TurnOrchestrator 每轮构建 RunnableConfig，metadata 携带 ToolRuntime；工具方法签名加 `ToolContext` 参数，经 `ToolContextHelper.getMetadata` 读取 | 字节码验证（agent-framework 1.1.2.0 AgentToolNode + spring-ai-model 1.1.2 MethodToolCallback）；只支持 ToolContext 类型参数、不支持纯 Map 参数；退路 A/B 作废（2026-12-11 确认） |
+| D16 | ToolRuntime 通道 | ReactAgent ToolContext 透传已验证（R1 关闭）：TurnOrchestrator 每轮构建 RunnableConfig，metadata 携带 ToolRuntime；工具方法签名加 `ToolContext` 参数，经 `ToolContextHelper.getMetadata` 读取 | 字节码验证（agent-framework 1.1.2.0 AgentToolNode + spring-ai-model 1.1.2 MethodToolCallback）；只支持 ToolContext 类型参数、不支持纯 Map 参数；退路 A/B 作废（2026-12-11 确认）。**v1.11 实施增补（ticket #10）**：①原文「TurnOrchestrator 构建 RunnableConfig」与 D23 单向冲突——TurnOrchestrator 持有 ToolRuntime 会成 conversation→agent→conversation 环（R0 必红），runtime 改由回复引擎构建，编排层只经 conversation 自有接口回填；②「messageId 落库后传入」的时序落地 = ToolAuditLinker（chat.reply 定义、agent 实现挂回 ReplyContext），成功/降级两路径在 AI 答复落库后回填，工具审计行调用时定型、落库后写库（透传经运行时测试再证） |
 | D17 | 转移表边界 | 采纳审查方案 A 并按 N2 升级（v1.4）：「关闭」合并为单事件 `SESSION_CLOSED(by=user\|agent)`——两个 close 方法（`ChatSessionService.close:101` / `TransferService.close:268`）均无状态守卫，按 actor 拆事件会漏 4 组可达路径（(AGENT, 用户关闭) 有意通知坐席、(AI/WAITING, 坐席关闭)）；`WAITING→WAITING(TRANSFER_REQUESTED)` 自环保留重复转人工重新排队。转移表定版 **10 条边 / 6 事件 / 24 组合**（10 合法 + 5 幂等 + 9 真非法），T2.4 的「行为不变」仅指存量合法与幂等链路 | 排队中放弃=关闭、已结束会话仍可求助人工、谁关的由 payload 承载；比 v1.3 的 9 边覆盖更全且组合数更少（2026-12-11 确认，2026-12-12 按 N1/N2 升级） |
 | D18 | 更名白名单 | T0.4 验收改为「**白名单外** `grep -ri carepilot` 清零」。白名单：① OSS Bucket 实体名与存量 URL（`carepilot.oss-cn-shenzhen.aliyuncs.com`，改=演示商品图全 404，Bucket 迁移另立项）；② `docs/` 历史决策文档；③ `docs/screenshots/`；④ `.git/`。`OssStorage` 配置键与 prefix 默认值照改——`toKey()` 对完整 URL 先提取 key（OssStorage:95-101），prefix 变更不影响存量对象的读与删 | Bucket 是阿里云实体资源，代码字符串改不动它；机械清零会自伤（2026-12-11 确认） |
 | D19 | 会话摘要字段 | 复用已有 `chat_session.ai_summary JSON`（init.sql:143，现存交接摘要 `{summary, at}`），约定内部结构 `{handoff:{...}, rolling:{...}}` 双 key；T7.1 **不新增** summary 列 | 避免两个语义相近字段长期并存；JSON 列天然可扩展（2026-12-11 确认） |

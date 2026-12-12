@@ -280,10 +280,12 @@ CREATE TABLE agent_tool_log (
   result     JSON                DEFAULT NULL,
   success    TINYINT     NOT NULL DEFAULT 1,
   cost_ms    INT                  DEFAULT NULL,
+  trace_id   VARCHAR(64)          DEFAULT NULL,
   created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_session (session_id),
-  KEY idx_tool (tool_name)
+  KEY idx_tool (tool_name),
+  KEY idx_trace (trace_id)
 ) ENGINE=InnoDB COMMENT='工具调用审计';
 
 -- 15. 收货地址

@@ -2,13 +2,14 @@ package com.afterdesk.modules.agent.application.tools;
 
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.aftersale.service.TicketService;
-import com.afterdesk.modules.agent.application.AgentContext;
+import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.modules.agent.application.approval.ApprovalService;
 import com.afterdesk.modules.agent.application.approval.ChatApproval;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.order.service.OrderQueryService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import java.util.Map;
 
 /**
  * 给大模型用的售后工具：查我的工单、创建退换货申请。创建属于写操作，会走审批。
+ * 每轮上下文经 ToolContext 透传显式取得（T5.2：不再依赖 ThreadLocal）。
  */
 @Component
 @RequiredArgsConstructor
@@ -29,9 +31,10 @@ public class TicketTools {
     private final ApprovalService approvalService;
 
     @Tool(description = "查询当前用户的售后工单记录")
-    public String listMyTickets() {
-        return ToolTracer.trace("listMyTickets", Map.of(), () -> {
-            List<AfterSaleTicket> list = ticketService.listMine(AgentContext.userId(), 10);
+    public String listMyTickets(ToolContext context) {
+        ToolRuntime rt = ToolRuntime.from(context);
+        return rt.trace("listMyTickets", Map.of(), () -> {
+            List<AfterSaleTicket> list = ticketService.listMine(rt.userId(), 10);
             if (list.isEmpty()) return "该用户没有售后工单";
             StringBuilder sb = new StringBuilder("售后工单：");
             for (AfterSaleTicket t : list) {
@@ -52,12 +55,14 @@ public class TicketTools {
     public String submitAfterSaleRequest(
             @ToolParam(description = "订单号") String orderNo,
             @ToolParam(description = "售后类型：REFUND退款 / RETURN退货 / EXCHANGE换货") String type,
-            @ToolParam(description = "用户申请的原因，一句话") String reason) {
-        return ToolTracer.trace("submitAfterSaleRequest",
+            @ToolParam(description = "用户申请的原因，一句话") String reason,
+            ToolContext context) {
+        ToolRuntime rt = ToolRuntime.from(context);
+        return rt.trace("submitAfterSaleRequest",
                 Map.of("orderNo", String.valueOf(orderNo), "type", String.valueOf(type)),
                 () -> {
-                    Long userId = AgentContext.userId();
-                    Long sessionId = AgentContext.sessionId();
+                    Long userId = rt.userId();
+                    Long sessionId = rt.sessionId();
 
                     OrderQueryService.PolicyCheck check = orderQueryService.evaluate(userId, orderNo);
                     if (!check.isAllowed()) {
@@ -77,7 +82,7 @@ public class TicketTools {
                     ChatApproval approval = approvalService.request(
                             userId, sessionId, ApprovalService.TOOL_SUBMIT_AFTER_SALE, args);
 
-                    FrameSinkPort sink = AgentContext.sink();
+                    FrameSinkPort sink = rt.sink();
                     if (sink != null) {
                         sink.toSession(ChatFrame.approval(approval.getApprovalNo(),
                                 ApprovalService.TOOL_SUBMIT_AFTER_SALE, args,

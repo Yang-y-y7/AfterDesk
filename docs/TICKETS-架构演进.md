@@ -189,13 +189,14 @@
 
 **Blocked by:** 06（出站 port 先有归处；可与 07 并行，runtime 构建的搬迁归 07，见 07 验收）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-12）——透传通道运行时证明（真 ReactAgent 循环 + 两段式 stub 模型）+ AgentContext/ToolTracer 删除 grep=0 + 审计接线完整；**审计落库真容器验证挂起待 Docker**（同 02/05 口径）
 
-- [ ] ToolRuntime 进 agent application：userId / sessionId / messageId / FrameSinkPort / citations 收集 / tracer
-- [ ] 通道：每轮构建 RunnableConfig（metadata 携带 runtime），工具方法签名加 ToolContext 参数经框架 helper 读取（透传已字节码验证；只支持 ToolContext 类型参数，不支持纯 Map）
-- [ ] 四个工具类显式注入所需依赖；AgentContext 删除（grep 清零，clear 隐患随之消灭）
-- [ ] 工具审计接线：已有表补 trace_id 列（存量环境 ALTER），Mapper + 统一埋点；message_id 串联工具调用与答复
-- [ ] 验收：每次工具调用有审计记录且 traceId/messageId 非空可查
+- [x] ToolRuntime 进 agent application：userId / sessionId / sink（FrameSinkPort，D23）/ citations 收集器（引用传递可变列表）/ traceId（MDC 现场捕获）/ 审计缓冲 + trace 包装（原 ToolTracer 语义逐行保真折叠，含 300 字符截断与异常翻译）
+- [x] 通道运行时验证：`ToolContextTransmissionTest`——stub 模型驱动真实 agent 循环，`RunnableConfig.addMetadata("runtime")` → 框架注入 ToolContext → `ToolContextHelper.getMetadataOrDefault(ctx,"runtime")` 取回，userId/sessionId 无损（javap 另证 ToolContextHelper 从 ToolContext.getContext() 取 RunnableConfig 读 metadata）
+- [x] 四个工具类（7 个 @Tool 方法）签名加 `ToolContext context` 参数显式取得 runtime；**AgentContext / ToolTracer 删除（grep=0），ThreadLocal 在 modules 域清零**——clear 隐患随之消灭
+- [x] 工具审计接线：`AgentToolLog` 实体 + `AgentToolLogMapper`（adapter，表已存在只接线）；统一埋点在 ToolRuntime.trace（调用时定型行数据进缓冲）；**messageId 回填走 ToolAuditLinker**（chat.reply 定义、agent 实现挂回 ReplyContext——回复引擎先于答复存在，工具调用拿不到答复 id，落库后回填是唯一时序合法路径；成功/降级两路径都回填）；**D16 时序矛盾处置**：TurnOrchestrator 直接持有 ToolRuntime 会成 conversation→agent→conversation 环（R0），runtime 改由回复引擎构建、编排层只经 conversation 自有接口回填——PRD 增补记录
+- [x] 验收：每次工具调用有审计记录且 traceId/messageId 非空（代码路径保证）；审计真库写入验证**挂起待 Docker**（复用 02 的 Testcontainers 环境后跑通即闭环）
+- [ ] 手测：工具调用前端帧不变（挂起待中间件）
 
 ## 11a: 知识库 DocumentIndex（T6.1）
 

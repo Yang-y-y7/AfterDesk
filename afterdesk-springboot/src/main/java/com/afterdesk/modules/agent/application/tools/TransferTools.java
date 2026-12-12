@@ -1,8 +1,9 @@
 package com.afterdesk.modules.agent.application.tools;
 
-import com.afterdesk.modules.agent.application.AgentContext;
+import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.chat.transfer.TransferService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,7 @@ import java.util.Map;
 
 /**
  * 给大模型用的转人工工具：用户要求找客服时调用，把会话切到排队状态。
+ * 每轮上下文经 ToolContext 透传显式取得（T5.2：不再依赖 ThreadLocal）。
  */
 @Component
 @RequiredArgsConstructor
@@ -25,10 +27,12 @@ public class TransferTools {
             """)
     public String transferToHuman(
             @ToolParam(description = "转接原因，一句话") String reason,
-            @ToolParam(description = "原因分类：COMPLAINT投诉 / EMOTION情绪 / REFUND退款 / POLICY政策 / OTHER其他") String reasonCode) {
-        return ToolTracer.trace("transferToHuman", Map.of("reason", String.valueOf(reason)), () -> {
+            @ToolParam(description = "原因分类：COMPLAINT投诉 / EMOTION情绪 / REFUND退款 / POLICY政策 / OTHER其他") String reasonCode,
+            ToolContext context) {
+        ToolRuntime rt = ToolRuntime.from(context);
+        return rt.trace("transferToHuman", Map.of("reason", String.valueOf(reason)), () -> {
             int pos = transferService.requestHuman(
-                    AgentContext.userId(), AgentContext.sessionId(),
+                    rt.userId(), rt.sessionId(),
                     reason == null ? "用户要求转人工" : reason,
                     reasonCode == null ? "OTHER" : reasonCode);
             return "已为用户转接人工客服，当前排队第 " + pos + " 位。请告诉用户稍候，并简要复述已掌握的信息。";

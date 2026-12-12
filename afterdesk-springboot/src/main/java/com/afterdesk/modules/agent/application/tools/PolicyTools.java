@@ -1,8 +1,9 @@
 package com.afterdesk.modules.agent.application.tools;
 
-import com.afterdesk.modules.agent.application.AgentContext;
+import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.knowledge.service.RetrievalService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import java.util.Map;
 
 /**
  * 给大模型用的知识库工具：先检索条款再作答。返回内容带引用编号，前端展示来源。
+ * 每轮上下文经 ToolContext 透传显式取得（T5.2：不再依赖 ThreadLocal）。
  */
 @Component
 @RequiredArgsConstructor
@@ -25,8 +27,10 @@ public class PolicyTools {
             凡是涉及「能不能退 / 多久能退 / 谁出运费 / 客服都有谁 / 你们怎么联系」这类事实，必须先查，
             不要凭印象回答，也不要在没查之前就拒绝。
             """)
-    public String queryAfterSalePolicy(@ToolParam(description = "用户的问题或关键词") String question) {
-        return ToolTracer.trace("queryAfterSalePolicy", Map.of("question", String.valueOf(question)), () -> {
+    public String queryAfterSalePolicy(@ToolParam(description = "用户的问题或关键词") String question,
+                                       ToolContext context) {
+        ToolRuntime rt = ToolRuntime.from(context);
+        return rt.trace("queryAfterSalePolicy", Map.of("question", String.valueOf(question)), () -> {
             RetrievalService.Result r = retrievalService.retrieve(question, null);
             List<RetrievalService.Citation> citations = r.citations();
             if (r.weak() || citations.isEmpty()) {
@@ -35,7 +39,7 @@ public class PolicyTools {
             }
             for (int i = 0; i < citations.size(); i++) {
                 RetrievalService.Citation c = citations.get(i);
-                AgentContext.addCitation(i + 1, c.docTitle(), c.titlePath(),
+                rt.addCitation(i + 1, c.docTitle(), c.titlePath(),
                         snippet(c.snippet()), c.score());
             }
             return r.context();
