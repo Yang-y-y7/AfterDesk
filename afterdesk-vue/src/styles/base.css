@@ -348,4 +348,24 @@ button { cursor: pointer; }
 .el-radio,
 .el-checkbox { --el-color-primary: var(--color-accent); }
 
+/* 分段筛选：激活态用钴蓝 wash，而不是 Element 默认的实心蓝 */
+.el-radio-button {
+  --el-radio-button-checked-bg-color: var(--color-accent-wash);
+  --el-radio-button-checked-text-color: var(--color-accent-deep);
+  --el-radio-button-checked-border-color: var(--color-accent);
+}
+
+.el-radio-button__inner {
+  border-color: var(--color-rule-2);
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  box-shadow: none;
+}
+
+.el-radio-button__inner:hover { color: var(--color-accent-deep); }
+
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  box-shadow: -1px 0 0 0 var(--color-accent);
+}
+
 .el-timeline-item__node--primary { background: var(--color-accent); }

@@ -3,7 +3,7 @@
     <div class="stats">
       <div class="stat"><span class="k">文档</span><span class="v">{{ stats.documents || 0 }}</span></div>
       <div class="stat"><span class="k">知识块</span><span class="v">{{ stats.chunks || 0 }}</span></div>
-      <div class="stat"><span class="k">检索</span><span class="v small">Milvus + ES · RRF · rerank</span></div>
+      <div class="stat"><span class="k">检索</span><span class="v small">Milvus + ES，RRF，rerank</span></div>
     </div>
 
     <div class="toolbar">
@@ -25,7 +25,7 @@
       <el-table-column prop="id" label="#" width="60" />
       <el-table-column prop="title" label="标题" min-width="220" />
       <el-table-column label="分类" width="110">
-        <template #default="{ row }">{{ row.category || '—' }}</template>
+        <template #default="{ row }">{{ row.category || '未分类' }}</template>
       </el-table-column>
       <el-table-column label="来源" width="90">
         <template #default="{ row }">{{ sourceLabel(row.sourceType) }}</template>
