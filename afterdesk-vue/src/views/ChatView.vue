@@ -11,7 +11,7 @@
           <div class="s-top">
             <span class="mono s-no">{{ s.sessionNo }}</span>
             <span class="s-right">
-              <span class="dot" :class="s.status" />
+              <span class="s-state" :class="s.status">{{ statusText(s.status) }}</span>
               <button class="del" title="删除会话" @click.stop="removeSession(s)">×</button>
             </span>
           </div>
@@ -36,7 +36,7 @@
             <el-button size="small" type="primary" @click="reopenSession">继续对话</el-button>
             <el-button size="small" @click="newSession">新会话</el-button>
           </template>
-          <div class="conn"><span class="dot" :class="connected ? 'ok' : 'off'" />{{ connected ? '已连接' : '连接中…' }}</div>
+          <div class="conn">{{ connected ? '已连接' : '连接中…' }}</div>
         </div>
       </header>
 
@@ -55,7 +55,7 @@
         />
         <div class="composer-foot">
           <span class="hint">Enter 发送 · Shift+Enter 换行</span>
-          <el-button type="primary" :disabled="!input.trim() || busy" @click="send">发送</el-button>
+          <el-button :type="hasPendingApproval ? '' : 'primary'" :disabled="!input.trim() || busy" @click="send">发送</el-button>
         </div>
       </footer>
     </section>
@@ -70,7 +70,7 @@
             <span class="mono no">{{ o.orderNo }}</span>
             <span class="state">{{ o.statusName }}</span>
           </div>
-          <div class="o-sub">{{ o.productName }} · ¥{{ o.amount }}</div>
+          <div class="o-sub">{{ o.productName }}，¥{{ o.amount }}</div>
         </button>
         <p v-if="context.orders?.length" class="hint">点击引用订单号</p>
       </div>
@@ -83,7 +83,7 @@
             <span class="mono no">{{ t.ticketNo }}</span>
             <el-tag size="small" :type="ticketTag(t.status)">{{ t.statusLabel }}</el-tag>
           </div>
-          <div class="o-sub">{{ t.type }} · 订单 {{ t.orderNo }}</div>
+          <div class="o-sub">{{ t.type }}，订单 {{ t.orderNo }}</div>
         </div>
       </div>
     </aside>
@@ -119,8 +119,16 @@ const statusLabel = computed(() => {
   return { AI: 'AI 服务', WAITING: '排队中', AGENT: '人工服务', CLOSED: '已结束' }[s] || 'AI 服务'
 })
 const statusType = computed(() => ({ AI: 'info', WAITING: 'warning', AGENT: 'success', CLOSED: 'info' }[currentSession.value?.status] || 'info'))
+
+/** 会话状态的中文短标签，列表里用文字代替装饰圆点 */
+function statusText(status) {
+  return { AI: 'AI', WAITING: '排队', AGENT: '人工', CLOSED: '结束' }[status] || status
+}
 const isClosed = computed(() => currentSession.value?.status === 'CLOSED')
 const sessionLabel = computed(() => currentSession.value?.sessionNo || '选择或新建一个会话')
+
+/** 有待确认的审批单时，把主按钮留给审批票据，发送按钮退为次级 */
+const hasPendingApproval = computed(() => items.value.some((x) => x.kind === 'approval' && x.status === 'PENDING'))
 
 function pushAssets(msg) {
   const role = msg.role
@@ -456,49 +464,45 @@ onBeforeUnmount(() => socket?.close())
 
 <style scoped>
 .chat {
-  display: grid; grid-template-columns: 260px 1fr 300px;
-  height: 100%; min-height: 0; overflow: hidden; background: var(--bg);
+  display: grid; grid-template-columns: 280px minmax(0, 1fr) 300px;
+  height: 100%; min-height: 0; overflow: hidden; background: var(--color-paper-2);
 }
-.side { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.side { background: var(--color-paper); border-right: 1px solid var(--color-rule); display: flex; flex-direction: column; min-height: 0; }
 .side-head { display: flex; justify-content: space-between; align-items: center; padding: 16px; font-weight: 600; }
-.sessions { flex: 1; overflow-y: auto; padding: 0 10px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
-.session { padding: 10px 12px; border-radius: 10px; cursor: pointer; min-width: 0; overflow: hidden; }
-.session:hover { background: var(--surface-2); }
-.session.on { background: var(--accent-soft); }
-.s-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
-.s-right { display: flex; align-items: center; gap: 6px; }
-.del { border: none; background: transparent; color: var(--text-3); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; opacity: 0.3; transition: opacity 0.15s, color 0.15s; }
+.sessions { flex: 1; overflow-y: auto; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; }
+.session { padding: 10px 12px; border-bottom: 1px solid var(--color-rule); cursor: pointer; min-width: 0; overflow: hidden; }
+.session:hover { background: var(--color-paper-2); }
+.session.on { background: var(--color-accent-wash); }
+.s-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+.s-right { display: flex; align-items: center; gap: 8px; }
+.s-state { font-size: 11px; color: var(--color-muted); white-space: nowrap; }
+.s-state.WAITING { color: var(--color-accent-deep); }
+.s-state.AGENT { color: var(--color-success); }
+.del { border: none; background: transparent; color: var(--color-muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; opacity: 0.3; transition: opacity 0.15s, color 0.15s; }
 .session:hover .del { opacity: 1; }
-.del:hover { color: var(--danger); }
-.s-no { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.s-msg { font-size: 12px; color: var(--text-2); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); display: inline-block; }
-.dot.ok, .dot.AI { background: var(--ok); }
-.dot.off { background: var(--danger); }
-.dot.WAITING { background: var(--warn); }
-.dot.AGENT { background: var(--accent); }
-.dot.CLOSED { background: var(--text-3); }
-.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-.main-head { height: 56px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.del:hover { color: var(--color-error); }
+.s-no { font-size: 12px; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-msg { font-size: 13px; color: var(--color-ink-2); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-paper); }
+.main-head { height: 56px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; background: var(--color-paper); border-bottom: 1px solid var(--color-rule); }
 .title { display: flex; gap: 10px; align-items: center; font-weight: 600; }
 .head-right { display: flex; align-items: center; gap: 12px; }
-.conn { font-size: 12px; color: var(--text-3); display: flex; gap: 6px; align-items: center; }
-.banner { background: var(--warn-soft); color: var(--warn); font-size: 12px; padding: 6px 20px; display: flex; align-items: center; gap: 12px; }
-.banner .el-button { color: var(--warn); }
-.composer { padding: 12px 20px 16px; background: var(--surface); border-top: 1px solid var(--line); }
+.conn { font-size: 12px; color: var(--color-muted); display: flex; gap: 6px; align-items: center; }
+.banner { background: var(--color-accent-wash); color: var(--color-accent-deep); font-size: 12px; padding: 8px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--color-rule); }
+.banner .el-button { color: var(--color-accent-deep); }
+.composer { padding: 12px 20px 16px; background: var(--color-paper); border-top: 1px solid var(--color-rule); }
 .composer-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-.hint { font-size: 11px; color: var(--text-3); }
-.ctx { background: var(--surface); border-left: 1px solid var(--line); padding: 16px; overflow-y: auto; min-height: 0; display: grid; gap: 20px; align-content: start; }
-.ctx-block h4 { margin: 0 0 6px; font-size: 12px; color: var(--text-2); font-weight: 600; }
+.hint { font-size: 12px; color: var(--color-muted); margin: 0; }
+.ctx { background: var(--color-paper); border-left: 1px solid var(--color-rule); padding: 16px; overflow-y: auto; min-height: 0; display: grid; gap: 20px; align-content: start; }
+.ctx-block h4 { margin: 0 0 8px; font-size: 12px; color: var(--color-muted); font-weight: 500; }
 .small { font-size: 12px; }
-.orders { display: grid; gap: 6px; margin-top: 8px; }
+.orders { display: grid; gap: 0; margin-top: 0; }
 .o-top, .t-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.o-sub { font-size: 11px; color: var(--text-3); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ticket { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
-.hint { font-size: 11px; color: var(--text-3); margin: 8px 0 0; }
-.empty { font-size: 12px; color: var(--text-3); padding: 8px 0; }
-.order { display: block; text-align: left; width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; font-size: 12px; }
-.order:hover { border-color: var(--accent); }
-.no { font-size: 11px; color: var(--text); }
-.state { color: var(--text-3); font-size: 11px; }
+.o-sub { font-size: 12px; color: var(--color-muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket { background: transparent; border: 0; border-bottom: 1px solid var(--color-rule); border-radius: 0; padding: 8px 0; margin-top: 0; }
+.empty { font-size: 12px; color: var(--color-muted); padding: 8px 0; }
+.order { display: block; text-align: left; width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--color-rule); border-radius: 0; padding: 8px 0; cursor: pointer; font-size: 12px; color: var(--color-ink); }
+.order:hover { color: var(--color-accent-deep); }
+.no { font-size: 12px; color: var(--color-ink); }
+.state { color: var(--color-muted); font-size: 11px; }
 </style>

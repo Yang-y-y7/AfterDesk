@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <div class="card">
+    <div class="card cut-panel">
       <h2>注册</h2>
       <p class="muted">注册后即可购物并咨询售后</p>
       <el-form label-position="top" @submit.prevent="submit">
@@ -66,12 +66,12 @@ async function submit() {
 </script>
 
 <style scoped>
-.page { height: 100%; display: grid; place-items: center; background: var(--bg); }
-.card { width: 380px; background: var(--surface); padding: 32px; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
-h2 { margin: 0 0 4px; font-size: 20px; }
-.muted { font-size: 12px; margin: 0 0 18px; }
+.page { height: 100%; display: grid; place-items: center; background: var(--color-paper-2); }
+.card { width: 380px; padding: 32px; }
+h2 { margin: 0 0 6px; font-size: 24px; }
+.muted { font-size: 13px; margin: 0 0 18px; }
 .submit { width: 100%; }
-.switch { margin: 16px 0 0; text-align: center; font-size: 13px; color: var(--text-3); }
-.link { color: var(--accent); text-decoration: none; }
-.link:hover { text-decoration: underline; }
+.switch { margin: 16px 0 0; text-align: center; font-size: 13px; color: var(--color-muted); }
+.link { color: var(--color-accent-deep); text-decoration: none; }
+.link:hover { color: var(--color-accent); text-decoration: underline; }
 </style>

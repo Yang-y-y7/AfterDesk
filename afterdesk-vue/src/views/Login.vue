@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <div class="card">
+    <div class="card cut-panel">
       <h2>登录</h2>
       <p class="muted">请使用平台账号登录</p>
       <el-form @submit.prevent="submit">
@@ -44,19 +44,16 @@ async function submit() {
   height: 100%;
   display: grid;
   place-items: center;
-  background: var(--bg);
+  background: var(--color-paper-2);
 }
 .card {
-  width: 360px;
-  background: var(--surface);
-  padding: 36px 32px 32px;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  width: 380px;
+  padding: 32px;
 }
-h2 { margin: 0 0 4px; font-size: 20px; }
-.muted { font-size: 12px; margin: 0 0 22px; }
+h2 { margin: 0 0 6px; font-size: 24px; }
+.muted { font-size: 13px; margin: 0 0 22px; }
 .submit { width: 100%; margin-top: 4px; }
-.switch { margin: 18px 0 0; text-align: center; font-size: 13px; color: var(--text-3); }
-.link { color: var(--accent); text-decoration: none; }
-.link:hover { text-decoration: underline; }
+.switch { margin: 18px 0 0; text-align: center; font-size: 13px; color: var(--color-muted); }
+.link { color: var(--color-accent-deep); text-decoration: none; }
+.link:hover { color: var(--color-accent); text-decoration: underline; }
 </style>

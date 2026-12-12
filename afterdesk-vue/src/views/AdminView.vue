@@ -31,12 +31,14 @@ const tab = ref('kb')
 </script>
 
 <style scoped>
-.admin { height: 100%; display: flex; flex-direction: column; background: var(--bg); }
-.head { padding: 12px 24px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
-.tabs { display: flex; gap: 6px; }
+.admin { height: 100%; display: flex; flex-direction: column; background: var(--color-paper-2); }
+.head { padding: 0 24px; background: var(--color-paper); border-bottom: 1px solid var(--color-rule); }
+.tabs { display: flex; gap: 0; }
 .tabs button {
-  border: none; background: transparent; padding: 10px 14px; cursor: pointer;
-  font-size: 13px; color: var(--text-2); border-bottom: 2px solid transparent;
+  border: none; border-bottom: 2px solid transparent; background: transparent;
+  padding: 14px 14px 12px; cursor: pointer;
+  font-size: 13px; color: var(--color-muted);
 }
-.tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tabs button:hover { color: var(--color-ink); }
+.tabs button.on { color: var(--color-accent-deep); border-bottom-color: var(--color-accent); font-weight: 600; }
 </style>
