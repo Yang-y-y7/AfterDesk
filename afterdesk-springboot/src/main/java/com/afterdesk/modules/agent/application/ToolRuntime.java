@@ -40,6 +40,8 @@ public final class ToolRuntime {
     private final String traceId;
     private final List<Map<String, Object>> citations = new ArrayList<>();
     private final List<PendingToolAudit> auditBuffer = new ArrayList<>();
+    /** 本轮 shadow 分类决策（13a：供转人工工具映射 reasonCode；shadow 关闭时为 null） */
+    private IntentDecision intentDecision;
 
     private ToolRuntime(Long userId, Long sessionId, FrameSinkPort sink, String traceId) {
         this.userId = userId;
@@ -71,6 +73,11 @@ public final class ToolRuntime {
     public FrameSinkPort sink() { return sink; }
 
     public List<PendingToolAudit> auditBuffer() { return List.copyOf(auditBuffer); }
+
+    /** 本轮意图决策（可能为 null：shadow 关闭或分类失败前） */
+    public IntentDecision intentDecision() { return intentDecision; }
+
+    public void setIntentDecision(IntentDecision intentDecision) { this.intentDecision = intentDecision; }
 
     /**
      * 工具执行包装（原 ToolTracer 语义逐行保真）：TOOL_CALL 帧推给前端、审计行进入缓冲、
@@ -112,6 +119,22 @@ public final class ToolRuntime {
         m.put("snippet", snippet);
         m.put("score", Math.round(score * 1000) / 1000.0);
         citations.add(m);
+    }
+
+    /**
+     * shadow 意图分类的审计行（ticket #13a / T8.1）：tool_name=intent_classifier，
+     * 与工具审计同一缓冲、同一回填链路（message_id 串联到本轮答复）。
+     * arguments 记录分类实际读取的文本（消解后问题）。
+     */
+    public void recordIntentAudit(String classifiedQuestion, IntentDecision decision, long costMs) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("intent", decision.intent().name());
+        result.put("confidence", decision.confidence());
+        result.put("tier", decision.intent().tier().name());
+        result.put("priority", decision.intent().priority());
+        result.put("reasonCode", decision.intent().reasonCode());
+        auditBuffer.add(new PendingToolAudit(
+                "intent_classifier", writeJson(classifiedQuestion), writeJson(result), true, (int) costMs, traceId));
     }
 
     /** 本轮引用快照（答复落库与 AI_DONE 帧使用） */

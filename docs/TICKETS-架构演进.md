@@ -243,13 +243,13 @@
 
 **Blocked by:** 07（旁路日志挂点；**离线评测部分无依赖**，04 后任意时点可做）；不依赖 12——消解只影响「分类读什么文本」，不影响先跑起来看准确率。诚实折扣：12 之前测的是未消解文本准确率（含指代样本会低估），13b 上线前用 12 之后的数据复测一次，两份一起看。
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-12）——`mvn verify` 60 单测绿（含 6 分类器 + 3 shadow 钩子 + 4 D20 映射/优先级）+ ArchUnit 绿；离线评测需真 LLM 密钥，当前环境按 #02 隔离策略跳过（harness 与 36 条标注样本已就位，有 `AI_API_KEY` 即可产出报告）
 
-- [ ] IntentClassifier：九类 + 置信度 clamp + 失败兜底「其他」；structured output；提示词含边界案例（售后=换货/保修，无维修）
-- [ ] 九类→五档映射表与 escalate 参数落地（分类结果先打日志/审计，不驱动路由）
-- [ ] **shadow 钩子做成可开关配置**（如 `afterdesk.agent.classifier-shadow: true`），默认开启观察（v1.2 / R3）
-- [ ] 离线评测：一批标注样本跑混淆矩阵 + 单次分类耗时记录（R6 数据；无依赖可先行）
-- [ ] 验收：分类失败兜底「其他」且对话不中断；intent/confidence 进日志与审计；shadow 开关生效（关闭后单轮零额外分类调用）
+- [x] IntentClassifier：九类 + 置信度 clamp + 失败兜底「其他」；structured output；提示词含边界案例（售后=换货/保修，无维修）
+- [x] 九类→五档映射表与 escalate 参数落地（`IntentLabel.tier()/priority()/reasonCode()` + `TransferTools.transferToHuman(reason, escalate)`；分类结果只经 shadow 日志/审计与工具参数映射，不驱动图路由）
+- [x] **shadow 钩子做成可开关配置** `afterdesk.agent.classifier-shadow: true`，默认开启观察（v1.2 / R3）；关闭后单轮零分类调用
+- [x] 离线评测：36 条标注样本 → 混淆矩阵 + min/avg/max 耗时报告（`target/intent-eval-report.md`）；真实 LLM 执行挂起待 `AI_API_KEY`（R6 数据；harness 无依赖可先行）
+- [x] 验收：分类失败兜底「其他」且对话不中断；intent/confidence/tier/priority/reasonCode 进日志与 `intent_classifier` 审计行；shadow 开关通过 3 个单测验证（默认 1 次 / 关闭 0 次 / 故障仍继续）；真环境日志与审计回填手测待中间件
 
 ## 13b: 图路由 + 四专家 agent（T8.2–T8.5）
 

@@ -41,6 +41,7 @@ public class AgentReplyEngine implements ReplyEngine {
     private final AgentProperties properties;
     private final com.afterdesk.modules.agent.application.prompt.PromptRegistry promptRegistry;
     private final AgentToolLogMapper auditMapper;
+    private final IntentClassifier intentClassifier;
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
 
     private String instruction;
@@ -83,6 +84,21 @@ public class AgentReplyEngine implements ReplyEngine {
                 .instruction(instruction)
                 .methodTools(orderTools, ticketTools, policyTools, transferTools)
                 .build();
+
+        // shadow 意图分类（T8.1 / ticket #13a）：旁路观察不驱动路由；结果进日志与审计
+        // （审计行 tool_name=intent_classifier，经 linker 串联本轮答复 message_id）。
+        // 分类读消解后问题（ctx.getUserContent）；classify 自带兜底，失败不影响对话。
+        if (properties.isClassifierShadow()) {
+            long classifyStart = System.currentTimeMillis();
+            IntentDecision decision = intentClassifier.classify(ctx.getUserContent());
+            long classifyCost = System.currentTimeMillis() - classifyStart;
+            log.info("intent shadow session={} intent={} confidence={} tier={} priority={} costMs={}",
+                    ctx.getSessionId(), decision.intent(), decision.confidence(),
+                    decision.intent().tier(), decision.intent().priority(), classifyCost);
+            // D20：分类结果随 ToolRuntime 透传给转人工工具，reasonCode 由服务端映射（模型不再自由填）
+            runtime.setIntentDecision(decision);
+            runtime.recordIntentAudit(ctx.getUserContent(), decision, classifyCost);
+        }
 
         String input = buildInput(ctx);
         log.debug("agent input: {}", input);
