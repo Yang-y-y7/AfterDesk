@@ -1,7 +1,7 @@
 package com.afterdesk.chat.reply;
 
 import com.afterdesk.chat.entity.ChatMessage;
-import com.afterdesk.chat.ws.FrameSink;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import lombok.Builder;
 import lombok.Data;
 
@@ -17,5 +17,5 @@ public class ReplyContext {
     private Long userId;
     private String userContent;
     private List<ChatMessage> history;
-    private FrameSink sink;
+    private FrameSinkPort sink;
 }

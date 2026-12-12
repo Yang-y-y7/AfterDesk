@@ -1,6 +1,6 @@
-package com.afterdesk.agent;
+package com.afterdesk.modules.agent.application;
 
-import com.afterdesk.chat.ws.FrameSink;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -13,7 +13,7 @@ import java.util.Map;
  */
 public final class AgentContext {
 
-    public record Ctx(Long userId, Long sessionId, FrameSink sink) {}
+    public record Ctx(Long userId, Long sessionId, FrameSinkPort sink) {}
 
     private static final ThreadLocal<Ctx> HOLDER = new ThreadLocal<>();
     private static final ThreadLocal<List<Map<String, Object>>> CITATIONS =
@@ -43,7 +43,7 @@ public final class AgentContext {
         return c == null ? null : c.sessionId();
     }
 
-    public static FrameSink sink() {
+    public static FrameSinkPort sink() {
         Ctx c = HOLDER.get();
         return c == null ? null : c.sink();
     }

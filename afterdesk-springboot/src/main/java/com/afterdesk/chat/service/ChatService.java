@@ -1,24 +1,21 @@
 package com.afterdesk.chat.service;
 
 import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.reply.ReplyContext;
 import com.afterdesk.chat.reply.ReplyEngine;
 import com.afterdesk.chat.reply.ReplyResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.afterdesk.chat.transfer.TransferService;
-import com.afterdesk.chat.ws.FrameSink;
-import com.afterdesk.chat.ws.WsSessionRegistry;
-import com.afterdesk.chat.ws.WsFrameType;
-import com.afterdesk.chat.ws.WsFrames;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 一条用户消息的处理入口（WebSocket 收到 SEND 后进来）。
@@ -35,10 +32,11 @@ public class ChatService {
     private final ReplyEngine replyEngine;
     private final ObjectMapper objectMapper;
     private final TransferService transferService;
-    private final WsSessionRegistry wsRegistry;
+    /** 跨连接路由（toUser/broadcast）；本轮连接的帧经 sink 参数（轮次视图）发出 */
+    private final FrameSinkPort frames;
 
     /** 处理一条用户消息：幂等去重、分流（AI / 排队 / 人工）、异常兜底 */
-    public void handleSend(Long userId, Long sessionId, String clientMsgId, String content, FrameSink sink) {
+    public void handleSend(Long userId, Long sessionId, String clientMsgId, String content, FrameSinkPort sink) {
 
         org.slf4j.MDC.put(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY, "ws-" + sessionId);
         long start = System.currentTimeMillis();
@@ -47,7 +45,7 @@ public class ChatService {
             // 已结束的会话再发消息：自动重开，历史不变，相当于「继续上次的对话」
             if (ConversationState.CLOSED.name().equals(session.getStatus())) {
                 session = sessionService.reopen(userId, sessionId);
-                sink.send(WsFrames.of(WsFrameType.SESSION_REOPENED));
+                sink.toSession(ChatFrame.sessionReopened());
             }
 
             // 幂等：前端重发同一条消息（clientMsgId 相同）时只落库一次
@@ -59,35 +57,24 @@ public class ChatService {
 
             // 人工服务中 AI 闭嘴：只把消息转发给坐席，不走大模型
             if (ConversationState.AGENT.name().equals(session.getStatus())) {
-                Map<String, Object> ackFrame = WsFrames.of(WsFrameType.ACK, "clientMsgId", clientMsgId);
-                ackFrame.put("sessionId", sessionId);
-                sink.send(ackFrame);
-                Map<String, Object> relay = WsFrames.of(WsFrameType.AGENT_MESSAGE);
-                relay.put("sessionId", sessionId);
-                relay.put("from", "USER");
-                relay.put("content", content);
-                relay.put("userId", userId);
+                sink.toSession(ChatFrame.ack(clientMsgId, sessionId));
                 if (session.getAgentId() != null) {
-                    wsRegistry.sendToUser(session.getAgentId(), relay);
+                    frames.toUser(session.getAgentId(),
+                            ChatFrame.agentMessage(sessionId, "USER", content, userId));
                 }
                 return;
             }
 
             // 排队中也不让 AI 接话，只回一个排队位置，避免用户以为已经在和机器人聊
             if (ConversationState.WAITING.name().equals(session.getStatus())) {
-                Map<String, Object> ackFrame = WsFrames.of(WsFrameType.ACK, "clientMsgId", clientMsgId);
-                ackFrame.put("sessionId", sessionId);
-                sink.send(ackFrame);
-                Map<String, Object> q = WsFrames.of(WsFrameType.QUEUE_STATUS);
-                q.put("position", transferService.queuePosition(session.getPriority(), sessionId));
-                q.put("reason", session.getTransferReason());
-                sink.send(q);
+                sink.toSession(ChatFrame.ack(clientMsgId, sessionId));
+                sink.toSession(ChatFrame.queueStatus(
+                        transferService.queuePosition(session.getPriority(), sessionId),
+                        session.getTransferReason(), null));
                 return;
             }
 
-            Map<String, Object> ack = WsFrames.of(WsFrameType.ACK, "clientMsgId", clientMsgId);
-            ack.put("sessionId", sessionId);
-            sink.send(ack);
+            sink.toSession(ChatFrame.ack(clientMsgId, sessionId));
 
             List<ChatMessage> history = messageService.history(sessionId, 20);
 
@@ -105,13 +92,8 @@ public class ChatService {
             ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), answer, null, null, citationsJson);
             ai.setLatencyMs((int) (System.currentTimeMillis() - start));
 
-            Map<String, Object> done = WsFrames.of(WsFrameType.AI_DONE);
-            done.put("messageId", ai.getId());
-            done.put("sessionId", sessionId);
-            done.put("content", answer);
-            done.put("citations", result.citations());
-            done.put("latencyMs", ai.getLatencyMs());
-            sink.send(done);
+            sink.toSession(ChatFrame.aiDone(ai.getId(), sessionId, answer,
+                    result.citations(), ai.getLatencyMs(), null));
             sessionService.touch(sessionId, answer);
         } catch (Exception e) {
             log.error("handleSend failed session={}", sessionId, e);
@@ -120,16 +102,11 @@ public class ChatService {
             String friendly = com.afterdesk.chat.reply.LlmErrors.friendly(e);
             try {
                 ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null);
-                Map<String, Object> done = WsFrames.of(WsFrameType.AI_DONE);
-                done.put("messageId", ai.getId());
-                done.put("sessionId", sessionId);
-                done.put("content", friendly);
-                done.put("citations", java.util.List.of());
-                done.put("degraded", true);
-                sink.send(done);
+                sink.toSession(ChatFrame.aiDone(ai.getId(), sessionId, friendly,
+                        java.util.List.of(), null, true));
             } catch (Exception inner) {
                 log.error("failed to persist friendly error message", inner);
-                sink.send(WsFrames.error(50000, "AI 服务暂时不可用，请稍后重试或转人工"));
+                sink.toSession(ChatFrame.error(50000, "AI 服务暂时不可用，请稍后重试或转人工"));
             }
         } finally {
             org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);

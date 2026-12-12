@@ -1,6 +1,6 @@
-package com.afterdesk.agent.tools;
+package com.afterdesk.modules.agent.application.tools;
 
-import com.afterdesk.agent.AgentContext;
+import com.afterdesk.modules.agent.application.AgentContext;
 import com.afterdesk.chat.transfer.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;

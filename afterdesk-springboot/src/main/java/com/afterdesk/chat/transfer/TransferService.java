@@ -2,14 +2,13 @@ package com.afterdesk.chat.transfer;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.mapper.ChatSessionMapper;
 import com.afterdesk.chat.service.ChatMessageService;
-import com.afterdesk.chat.ws.WsFrameType;
-import com.afterdesk.chat.ws.WsFrames;
-import com.afterdesk.chat.ws.WsSessionRegistry;
 import com.afterdesk.common.api.ResultCode;
 import com.afterdesk.common.exception.BizException;
 import com.afterdesk.user.entity.SysUser;
@@ -42,7 +41,7 @@ public class TransferService {
     private final ChatSessionMapper sessionMapper;
     private final ChatMessageService messageService;
     private final SysUserMapper userMapper;
-    private final WsSessionRegistry wsRegistry;
+    private final FrameSinkPort frames;
     private final StringRedisTemplate redis;
     private final ChatModel chatModel;
     private final ObjectMapper objectMapper;
@@ -84,11 +83,7 @@ public class TransferService {
         }
 
         int position = queuePosition(priority, sessionId);
-        Map<String, Object> frame = WsFrames.of(WsFrameType.QUEUE_STATUS);
-        frame.put("position", position);
-        frame.put("reason", safeReason);
-        frame.put("priority", priority);
-        wsRegistry.sendToUser(userId, frame);
+        frames.toUser(userId, ChatFrame.queueStatus(position, safeReason, priority));
         notifyQueueChanged();
         log.info("session {} queued for human, reason={} priority={} pos={}", sessionId, safeReason, priority, position);
         return position;
@@ -109,7 +104,7 @@ public class TransferService {
                 .eq(ChatSession::getId, sessionId)
                 .eq(ChatSession::getStatus, ConversationState.WAITING.name()));
 
-        wsRegistry.sendToUser(userId, WsFrames.of(WsFrameType.QUEUE_CANCELED));
+        frames.toUser(userId, ChatFrame.queueCanceled());
         notifyQueueChanged();
         log.info("session {} canceled transfer", sessionId);
     }
@@ -169,10 +164,7 @@ public class TransferService {
             throw BizException.conflict("会话刚被其他坐席接管，请刷新工作台");
         }
 
-        Map<String, Object> frame = WsFrames.of(WsFrameType.AGENT_JOINED);
-        frame.put("agentId", agentId);
-        frame.put("agentName", agent.getNickname());
-        wsRegistry.sendToUser(s.getUserId(), frame);
+        frames.toUser(s.getUserId(), ChatFrame.agentJoined(agentId, agent.getNickname()));
 
         notifyQueueChanged();
         log.info("agent {} accepted session {}", agentId, sessionId);
@@ -191,10 +183,7 @@ public class TransferService {
                 sum.setAiSummary(writeJson(Map.of("summary", summary, "at", LocalDateTime.now().toString())));
                 sessionMapper.updateById(sum);
 
-                Map<String, Object> f = WsFrames.of(WsFrameType.SESSION_SUMMARY);
-                f.put("sessionId", sid);
-                f.put("summary", summary);
-                wsRegistry.sendToUser(aid, f);
+                frames.toUser(aid, ChatFrame.sessionSummary(sid, summary));
                 log.info("handoff summary ready session={} len={}", sid, summary.length());
             } catch (Exception e) {
                 log.warn("handoff summary failed session={}: {}", sid, e.getMessage());
@@ -268,15 +257,10 @@ public class TransferService {
 
         messageService.append(sessionId, MessageRole.SYSTEM.name(), "用户已结束人工服务，继续由 AI 接待", null, null, null);
 
-        Map<String, Object> toUser = WsFrames.of(WsFrameType.AGENT_LEFT);
-        toUser.put("sessionId", sessionId);
-        wsRegistry.sendToUser(userId, toUser);
+        frames.toUser(userId, ChatFrame.agentLeft(sessionId, null));
 
         if (agentId != null) {
-            Map<String, Object> toAgent = WsFrames.of(WsFrameType.AGENT_LEFT);
-            toAgent.put("sessionId", sessionId);
-            toAgent.put("by", "user");
-            wsRegistry.sendToUser(agentId, toAgent);
+            frames.toUser(agentId, ChatFrame.agentLeft(sessionId, "user"));
         }
         notifyQueueChanged();
         log.info("user {} ended agent service on session {}", userId, sessionId);
@@ -295,18 +279,13 @@ public class TransferService {
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
                 .eq(ChatSession::getId, sessionId));
-        Map<String, Object> frame = WsFrames.of(WsFrameType.SESSION_CLOSED);
-        frame.put("sessionId", sessionId);
-        frame.put("by", "agent");
-        wsRegistry.sendToUser(s.getUserId(), frame);
+        frames.toUser(s.getUserId(), ChatFrame.sessionClosed(sessionId, "agent"));
         notifyQueueChanged();
         log.info("agent {} closed session {}", agentId, sessionId);
     }
 
     private void notifyQueueChanged() {
-        Map<String, Object> f = WsFrames.of(WsFrameType.QUEUE_CHANGED);
-        f.put("at", java.time.LocalDateTime.now().toString());
-        wsRegistry.broadcast(f);
+        frames.broadcast(ChatFrame.queueChanged(java.time.LocalDateTime.now().toString()));
     }
 
     private String writeJson(Object o) {

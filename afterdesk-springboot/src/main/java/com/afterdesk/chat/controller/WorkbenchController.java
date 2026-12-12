@@ -8,14 +8,13 @@ import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.service.ChatMessageService;
 import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.chat.transfer.TransferService;
 import com.afterdesk.chat.vo.MessageVO;
 import com.afterdesk.chat.vo.SessionVO;
-import com.afterdesk.chat.ws.WsFrameType;
-import com.afterdesk.chat.ws.WsFrames;
-import com.afterdesk.chat.ws.WsSessionRegistry;
 import com.afterdesk.common.api.Result;
 import com.afterdesk.security.SecurityUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -43,7 +42,7 @@ public class WorkbenchController {
     private final ChatMessageService messageService;
     private final ChatSessionService sessionService;
     private final AfterSaleTicketLogMapper ticketLogMapper;
-    private final WsSessionRegistry wsRegistry;
+    private final FrameSinkPort frames;
     private final ObjectMapper objectMapper;
 
     /** 坐席心跳：刷新在线状态，工作台每几秒调一次 */
@@ -132,7 +131,7 @@ public class WorkbenchController {
         }
         ChatMessage m = messageService.append(id, MessageRole.AGENT.name(), content, null, null, null);
         sessionService.touch(id, content);
-        wsRegistry.sendToUser(s.getUserId(), WsFrames.of(WsFrameType.AGENT_MESSAGE, "content", content));
+        frames.toUser(s.getUserId(), ChatFrame.agentMessage(content));
         return Result.ok(MessageVO.of(m, objectMapper));
     }
 

@@ -13,10 +13,10 @@ import org.springframework.stereotype.Service;
 public class QueryRewriter {
 
     private final ChatModel chatModel;
-    private final com.afterdesk.agent.prompt.PromptRegistry promptRegistry;
+    private final com.afterdesk.modules.agent.application.prompt.PromptRegistry promptRegistry;
     private final String promptTemplate;
 
-    public QueryRewriter(ChatModel chatModel, com.afterdesk.agent.prompt.PromptRegistry promptRegistry) {
+    public QueryRewriter(ChatModel chatModel, com.afterdesk.modules.agent.application.prompt.PromptRegistry promptRegistry) {
         this.chatModel = chatModel;
         this.promptRegistry = promptRegistry;
         this.promptTemplate = promptRegistry.content("query-rewrite");

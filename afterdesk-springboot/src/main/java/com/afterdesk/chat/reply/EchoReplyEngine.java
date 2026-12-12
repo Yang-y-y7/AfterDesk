@@ -1,6 +1,6 @@
 package com.afterdesk.chat.reply;
 
-import com.afterdesk.chat.ws.WsFrameType;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +19,7 @@ public class EchoReplyEngine implements ReplyEngine {
         StringBuilder sb = new StringBuilder();
         for (String token : answer.split("(?<=\\s)|(?=[，。·])")) {
             sb.append(token);
-            ctx.getSink().send(WsFrameType.AI_DELTA, "delta", token);
+            ctx.getSink().toSession(ChatFrame.aiDelta(token));
             Thread.sleep(15);
         }
         return ReplyResult.of(sb.toString());

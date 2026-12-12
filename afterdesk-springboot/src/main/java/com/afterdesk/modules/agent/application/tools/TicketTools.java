@@ -1,13 +1,12 @@
-package com.afterdesk.agent.tools;
+package com.afterdesk.modules.agent.application.tools;
 
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.aftersale.service.TicketService;
-import com.afterdesk.agent.AgentContext;
-import com.afterdesk.agent.approval.ApprovalService;
-import com.afterdesk.agent.approval.ChatApproval;
-import com.afterdesk.chat.ws.FrameSink;
-import com.afterdesk.chat.ws.WsFrameType;
-import com.afterdesk.chat.ws.WsFrames;
+import com.afterdesk.modules.agent.application.AgentContext;
+import com.afterdesk.modules.agent.application.approval.ApprovalService;
+import com.afterdesk.modules.agent.application.approval.ChatApproval;
+import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.order.service.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
@@ -78,14 +77,11 @@ public class TicketTools {
                     ChatApproval approval = approvalService.request(
                             userId, sessionId, ApprovalService.TOOL_SUBMIT_AFTER_SALE, args);
 
-                    FrameSink sink = AgentContext.sink();
+                    FrameSinkPort sink = AgentContext.sink();
                     if (sink != null) {
-                        Map<String, Object> frame = WsFrames.of(WsFrameType.APPROVAL);
-                        frame.put("approvalNo", approval.getApprovalNo());
-                        frame.put("tool", ApprovalService.TOOL_SUBMIT_AFTER_SALE);
-                        frame.put("args", args);
-                        frame.put("expireAt", approval.getExpireAt().toString());
-                        sink.send(frame);
+                        sink.toSession(ChatFrame.approval(approval.getApprovalNo(),
+                                ApprovalService.TOOL_SUBMIT_AFTER_SALE, args,
+                                approval.getExpireAt().toString()));
                     }
                     return "已生成审批单 " + approval.getApprovalNo()
                             + "（订单 " + check.getOrderNo() + "，" + check.getProductName()
