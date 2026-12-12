@@ -17,7 +17,7 @@ export class ChatSocket {
     let token = ''
     try {
       token = typeof this.getToken === 'function' ? await this.getToken() : this.getToken
-    } catch (e) {
+    } catch {
       token = ''
     }
     if (!token) {
@@ -33,7 +33,7 @@ export class ChatSocket {
     this.ws.onmessage = (ev) => {
       try {
         this.onFrame?.(JSON.parse(ev.data))
-      } catch (e) {
+      } catch {
         console.warn('bad frame', ev.data)
       }
     }

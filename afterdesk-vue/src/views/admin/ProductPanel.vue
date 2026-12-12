@@ -149,7 +149,7 @@ async function remove(row) {
     await adminProductApi.remove(row.id)
     ElMessage.success('已删除')
     await load()
-  } catch (e) {
+  } catch {
     // 拦截器已经弹出具体原因（例如"已有订单，请改为下架"）
   }
 }
