@@ -95,11 +95,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { chatApi, ensureFreshToken } from '../api'
 import { useRoute } from 'vue-router'
-import { useAuthStore } from '../stores/auth'
 import { ChatSocket } from '../utils/ws'
 import ChatStream from '../components/ChatStream.vue'
 
-const auth = useAuthStore()
 const route = useRoute()
 const sessions = ref([])
 const currentId = ref(null)
@@ -182,7 +180,7 @@ async function loadPendingApprovals() {
         items.value.push({ kind: 'approval', approvalNo: a.approvalNo, args: a.args, status: 'PENDING' })
       }
     }
-  } catch (e) {
+  } catch {
     // 拉不到就算了，不影响聊天
   }
 }
@@ -200,7 +198,7 @@ async function loadContext() {
     } else if (st && st !== 'WAITING') {
       queue.value = ''
     }
-  } catch (e) {
+  } catch {
     context.value = { orders: [], tickets: [] }
   }
 }

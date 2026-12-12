@@ -77,7 +77,7 @@ function openShip(row) {
 async function doShip() {
   try {
     await orderApi.ship(shipping.value.orderNo, shipForm.value)
-  } catch (e) {
+  } catch {
     // 典型场景：用户在下单后取消了，列表还没刷新
     shipVisible.value = false
     await load()

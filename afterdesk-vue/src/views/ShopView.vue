@@ -212,7 +212,7 @@ function openDetail(p) {
 async function addToCart(p, qty = 1) {
   try {
     await mallApi.addCart(p.id, qty)
-  } catch (e) {
+  } catch {
     return // 错误提示由拦截器统一弹出（例如库存不足）
   }
   ElMessage.success('已加入购物车')
@@ -238,7 +238,7 @@ async function openCart() {
 async function changeQty(it, v) {
   try {
     await mallApi.updateCart(it.id, v)
-  } catch (e) {
+  } catch {
     await loadCart() // 失败时把输入框拉回真实数量
     return
   }

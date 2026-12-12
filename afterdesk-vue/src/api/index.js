@@ -25,7 +25,7 @@ export async function refreshAccessToken() {
           saveSession({ token: body.data.token, refreshToken: body.data.refreshToken })
           // 同步到 store：聊天/工作台的 WebSocket 用的是 store 里的 token
           import('../stores/auth')
-            .then((m) => { try { m.useAuthStore().token = body.data.token } catch (e) { /* 未初始化时忽略 */ } })
+            .then((m) => { try { m.useAuthStore().token = body.data.token } catch { /* 未初始化时忽略 */ } })
             .catch(() => {})
           return body.data.token
         }

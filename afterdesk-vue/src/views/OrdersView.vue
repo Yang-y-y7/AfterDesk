@@ -108,7 +108,7 @@ async function openPay(o) {
   payOrder.value = o
   try {
     balance.value = (await walletApi.mine()).balance
-  } catch (e) {
+  } catch {
     balance.value = '0.00'
   }
   balanceEnough.value = Number(balance.value) >= Number(payOrder.value.payAmount)
@@ -123,7 +123,7 @@ async function confirmPay() {
     ElMessage.success('支付成功，支付单号 ' + rec.payNo)
     payVisible.value = false
     await load()
-  } catch (e) {
+  } catch {
     // 余额不足等具体原因由拦截器提示
   } finally {
     paying.value = false

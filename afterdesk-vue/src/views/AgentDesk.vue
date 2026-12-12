@@ -55,11 +55,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { workbenchApi, ensureFreshToken } from '../api'
-import { useAuthStore } from '../stores/auth'
 import { ChatSocket } from '../utils/ws'
 import ChatStream from '../components/ChatStream.vue'
 
-const auth = useAuthStore()
 const tab = ref('waiting')
 const waiting = ref([])
 const mine = ref([])
@@ -93,7 +91,7 @@ async function open(s) {
   try {
     const r = await workbenchApi.summary(s.id)
     if (r?.raw) summary.value = JSON.parse(r.raw).summary || ''
-  } catch (e) {
+  } catch {
     // 没摘要就不显示
   }
 }

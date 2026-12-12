@@ -30,7 +30,7 @@ async function submit() {
   try {
     await auth.login(username.value, password.value)
     router.replace(String(route.query.redirect || (auth.role === 'USER' ? '/shop' : '/workbench')))
-  } catch (e) {
+  } catch {
     // 具体原因由请求拦截器提示（例如"用户名或密码错误"）
   } finally {
     loading.value = false

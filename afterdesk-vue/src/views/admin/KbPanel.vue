@@ -167,7 +167,7 @@ async function viewDoc(row) {
       }
     }
     previewVisible.value = true
-  } catch (e) {
+  } catch {
     ElMessage.error('预览失败')
   }
 }
@@ -214,7 +214,7 @@ async function upload({ file }) {
     const r = await kbApi.upload(fd)
     uploadOk += 1
     if (r && r.replaced) uploadReplaced += 1
-  } catch (e) {
+  } catch {
     uploadFail += 1
   } finally {
     uploading.value -= 1
