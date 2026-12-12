@@ -1,9 +1,10 @@
 <template>
   <div class="desk">
-    <aside class="side">
+    <aside class="side" :class="{ 'is-open': leftOpen }" id="desk-sessions" aria-label="会话列表">
       <div class="tabs">
         <button :class="{ on: tab === 'waiting' }" @click="tab = 'waiting'">排队 {{ waiting.length }}</button>
         <button :class="{ on: tab === 'mine' }" @click="tab = 'mine'">接待 {{ mine.length }}</button>
+        <button class="drawer-close" type="button" @click="leftOpen = false">关闭</button>
       </div>
       <div class="list">
         <div v-for="s in currentList" :key="s.id" class="item" :class="{ on: s.id === currentId }" @click="open(s)">
@@ -21,8 +22,12 @@
 
     <section class="main">
       <header class="head">
-        <div>{{ current?.sessionNo || '选择一个会话' }}</div>
-        <div style="display: flex; gap: 8px">
+        <div class="head-left">
+          <button class="drawer-btn" type="button" data-drawer="side" :aria-expanded="leftOpen" aria-controls="desk-sessions" @click="openDrawer('left')">会话</button>
+          <div>{{ current?.sessionNo || '选择一个会话' }}</div>
+        </div>
+        <div class="head-actions">
+          <button class="drawer-btn" type="button" data-drawer="ctx" :aria-expanded="rightOpen" aria-controls="desk-context" @click="openDrawer('right')">上下文</button>
           <el-button v-if="current && current.status === 'WAITING'" type="primary" size="small" @click="accept">接管</el-button>
           <el-button v-if="current" size="small" @click="closeSession">结束会话</el-button>
         </div>
@@ -34,7 +39,8 @@
       </footer>
     </section>
 
-    <aside class="ctx">
+    <aside class="ctx" :class="{ 'is-open': rightOpen }" id="desk-context" aria-label="顾客上下文">
+      <button class="drawer-close ctx-close" type="button" @click="rightOpen = false">关闭</button>
       <div class="block">
         <h4>交接摘要</h4>
         <p class="summary">{{ summary || '接管会话后自动生成' }}</p>
@@ -48,6 +54,8 @@
         </ul>
       </div>
     </aside>
+
+    <div class="drawer-mask" :class="{ 'is-open': leftOpen || rightOpen }" @click="closeDrawers" />
   </div>
 </template>
 
@@ -67,6 +75,8 @@ const items = ref([])
 const summary = ref('')
 const reply = ref('')
 const online = ref(false)
+const leftOpen = ref(false)
+const rightOpen = ref(false)
 let socket = null
 let timer = null
 
@@ -81,6 +91,8 @@ async function refresh() {
 async function open(s) {
   current.value = s
   currentId.value = s.id
+  leftOpen.value = false
+  rightOpen.value = false
   const list = await workbenchApi.messages(s.id)
   items.value = list.map((m) => ({
     kind: m.role === 'SYSTEM' ? 'sys' : 'msg',
@@ -141,6 +153,21 @@ async function safeRefresh() {
   }
 }
 
+/** 移动端抽屉互斥：同一时间只打开会话列表或顾客上下文 */
+function openDrawer(which) {
+  leftOpen.value = which === 'left'
+  rightOpen.value = which === 'right'
+}
+
+function closeDrawers() {
+  leftOpen.value = false
+  rightOpen.value = false
+}
+
+function onDrawerKeydown(event) {
+  if (event.key === 'Escape') closeDrawers()
+}
+
 function onFrame(f) {
   if (f.type === 'QUEUE_CHANGED') {
     safeRefresh()
@@ -187,6 +214,7 @@ onMounted(async () => {
     await workbenchApi.heartbeat()
     await refresh()
   }, 5000)
+  window.addEventListener('keydown', onDrawerKeydown)
 })
 
 /** 断线重连后补拉数据：断线期间的排队变化、客服消息都会丢 */
@@ -208,6 +236,7 @@ async function resyncAfterReconnect() {
 }
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onDrawerKeydown)
   socket?.close()
   if (timer) clearInterval(timer)
 })
@@ -231,6 +260,9 @@ onBeforeUnmount(() => {
 .foot { padding: 12px; font-size: 12px; color: var(--color-muted); border-top: 1px solid var(--color-rule); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-paper); }
 .head { height: 56px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; background: var(--color-paper); border-bottom: 1px solid var(--color-rule); font-weight: 600; }
+.head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.head-left > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head-actions { display: flex; align-items: center; gap: 8px; }
 .composer { padding: 12px 20px 16px; background: var(--color-paper); border-top: 1px solid var(--color-rule); }
 .composer-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .ctx { background: var(--color-paper); border-left: 1px solid var(--color-rule); padding: 16px; display: grid; gap: 20px; align-content: start; overflow-y: auto; min-height: 0; }
@@ -238,4 +270,111 @@ onBeforeUnmount(() => {
 .summary { font-size: 13px; line-height: 1.7; white-space: pre-wrap; color: var(--color-ink); }
 .small { font-size: 12px; }
 .ctx ul { margin: 0; padding-left: 16px; display: grid; gap: 6px; }
+
+/* 移动端抽屉：72rem 收起上下文，60rem 收起会话列表 */
+.drawer-btn,
+.drawer-close,
+.drawer-mask { display: none; }
+
+.drawer-btn {
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drawer-btn:hover { color: var(--color-ink); background: var(--color-paper-2); }
+
+.drawer-close {
+  align-items: center;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drawer-close:hover { color: var(--color-ink); }
+
+.tabs .drawer-close { flex: 0 0 auto; border: 0; }
+
+@media (max-width: 72rem) {
+  .desk { grid-template-columns: 280px minmax(0, 1fr); }
+
+  .ctx {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(340px, 86vw);
+    padding-top: 52px;
+    border-left: 1px solid var(--color-rule);
+    box-shadow: var(--shadow);
+    transform: translateX(100%);
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .ctx.is-open { transform: translateX(0); }
+  .ctx .ctx-close { display: inline-flex; position: absolute; top: 14px; right: 14px; }
+  .drawer-btn[data-drawer="ctx"] { display: inline-flex; }
+
+  .drawer-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: color-mix(in oklab, var(--color-ink) 45%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms;
+  }
+
+  .drawer-mask.is-open { opacity: 1; pointer-events: auto; }
+}
+
+@media (max-width: 60rem) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+
+  .side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(300px, 86vw);
+    border-right: 1px solid var(--color-rule);
+    box-shadow: var(--shadow);
+    transform: translateX(-100%);
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .side.is-open { transform: translateX(0); }
+  .drawer-btn[data-drawer="side"] { display: inline-flex; }
+  .side .drawer-close { display: inline-flex; }
+
+  .head {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .head-left { min-width: 0; flex: 1 1 auto; }
+  .head-actions { flex: 0 0 auto; flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side,
+  .ctx,
+  .drawer-mask { transition: none; }
+}
 </style>

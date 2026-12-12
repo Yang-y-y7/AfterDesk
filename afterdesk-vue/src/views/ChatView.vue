@@ -1,10 +1,13 @@
 <template>
   <div class="chat">
     <!-- 会话列表 -->
-    <aside class="side">
+    <aside class="side" :class="{ 'is-open': leftOpen }" id="chat-sessions" aria-label="会话列表">
       <div class="side-head">
         <span>我的会话</span>
-        <el-button size="small" type="primary" plain @click="newSession">新对话</el-button>
+        <div class="side-actions">
+          <el-button size="small" type="primary" plain @click="newSession">新对话</el-button>
+          <button class="drawer-close" type="button" @click="leftOpen = false">关闭</button>
+        </div>
       </div>
       <div v-loading="sessionLoading" class="sessions">
         <div v-for="s in sessions" :key="s.id" class="session" :class="{ on: s.id === currentId }" @click="selectSession(s.id)">
@@ -25,10 +28,12 @@
     <section class="main">
       <header class="main-head">
         <div class="title">
+          <button class="drawer-btn" type="button" data-drawer="side" :aria-expanded="leftOpen" aria-controls="chat-sessions" @click="openDrawer('left')">会话</button>
           <span>{{ sessionLabel }}</span>
           <el-tag size="small" :type="statusType">{{ statusLabel }}</el-tag>
         </div>
         <div class="head-right">
+          <button class="drawer-btn" type="button" data-drawer="ctx" :aria-expanded="rightOpen" aria-controls="chat-context" @click="openDrawer('right')">上下文</button>
           <el-button v-if="currentSession?.status === 'AI'" size="small" @click="transfer">转人工</el-button>
           <el-button v-else-if="currentSession?.status === 'WAITING'" size="small" @click="cancelTransfer">取消转人工</el-button>
           <el-button v-else-if="currentSession?.status === 'AGENT'" size="small" type="danger" plain @click="closeSession">结束会话</el-button>
@@ -54,14 +59,15 @@
           @keydown.enter.exact.prevent="send"
         />
         <div class="composer-foot">
-          <span class="hint">Enter 发送 · Shift+Enter 换行</span>
+          <span class="hint">Enter 发送，Shift+Enter 换行</span>
           <el-button :type="hasPendingApproval ? '' : 'primary'" :disabled="!input.trim() || busy" @click="send">发送</el-button>
         </div>
       </footer>
     </section>
 
     <!-- 客户上下文 -->
-    <aside class="ctx">
+    <aside class="ctx" :class="{ 'is-open': rightOpen }" id="chat-context" aria-label="顾客上下文">
+      <button class="drawer-close ctx-close" type="button" @click="rightOpen = false">关闭</button>
       <div class="ctx-block">
         <h4>最近订单</h4>
         <div v-if="!context.orders?.length" class="empty">暂无订单</div>
@@ -87,6 +93,8 @@
         </div>
       </div>
     </aside>
+
+    <div class="drawer-mask" :class="{ 'is-open': leftOpen || rightOpen }" @click="closeDrawers" />
   </div>
 </template>
 
@@ -106,6 +114,8 @@ const input = ref('')
 const connected = ref(false)
 const busy = ref(false)
 const queue = ref('')
+const leftOpen = ref(false)
+const rightOpen = ref(false)
 let socket = null
 let streamingItem = null
 
@@ -162,6 +172,8 @@ async function newSession() {
 
 async function selectSession(id) {
   currentId.value = id
+  leftOpen.value = false
+  rightOpen.value = false
   queue.value = ''
   items.value = []
   const list = await chatApi.messages(id, 100)
@@ -311,6 +323,21 @@ function hintOf(tool) {
   return ({ queryOrder: '正在查询订单…', queryLogistics: '正在查询物流…', queryAfterSalePolicy: '正在检索售后政策…', submitAfterSaleRequest: '正在生成审批单…', transferToHuman: '正在转接人工…', listMyOrders: '正在翻你的订单…', listMyTickets: '正在查询工单…' })[tool] || '调用工具…'
 }
 
+/** 移动端抽屉互斥：同一时间只打开会话列表或顾客上下文 */
+function openDrawer(which) {
+  leftOpen.value = which === 'left'
+  rightOpen.value = which === 'right'
+}
+
+function closeDrawers() {
+  leftOpen.value = false
+  rightOpen.value = false
+}
+
+function onDrawerKeydown(event) {
+  if (event.key === 'Escape') closeDrawers()
+}
+
 function send() {
   const text = input.value.trim()
   if (!text || !currentId.value) return
@@ -435,6 +462,7 @@ onMounted(async () => {
   })
   socket.connect()
   if (route.query.ask) input.value = String(route.query.ask)
+  window.addEventListener('keydown', onDrawerKeydown)
 })
 
 /**
@@ -457,7 +485,10 @@ async function resyncAfterReconnect() {
   }
 }
 
-onBeforeUnmount(() => socket?.close())
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onDrawerKeydown)
+  socket?.close()
+})
 </script>
 
 <style scoped>
@@ -467,6 +498,7 @@ onBeforeUnmount(() => socket?.close())
 }
 .side { background: var(--color-paper); border-right: 1px solid var(--color-rule); display: flex; flex-direction: column; min-height: 0; }
 .side-head { display: flex; justify-content: space-between; align-items: center; padding: 16px; font-weight: 600; }
+.side-actions { display: flex; align-items: center; gap: 6px; }
 .sessions { flex: 1; overflow-y: auto; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; }
 .session { padding: 10px 12px; border-bottom: 1px solid var(--color-rule); cursor: pointer; min-width: 0; overflow: hidden; }
 .session:hover { background: var(--color-paper-2); }
@@ -503,4 +535,111 @@ onBeforeUnmount(() => socket?.close())
 .order:hover { color: var(--color-accent-deep); }
 .no { font-size: 12px; color: var(--color-ink); }
 .state { color: var(--color-muted); font-size: 11px; }
+
+/* 移动端抽屉：72rem 收起上下文，60rem 收起会话列表 */
+.drawer-btn,
+.drawer-close,
+.drawer-mask { display: none; }
+
+.drawer-btn {
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drawer-btn:hover { color: var(--color-ink); background: var(--color-paper-2); }
+
+.drawer-close {
+  align-items: center;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drawer-close:hover { color: var(--color-ink); }
+
+@media (max-width: 72rem) {
+  .chat { grid-template-columns: 280px minmax(0, 1fr); }
+
+  .ctx {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(340px, 86vw);
+    padding-top: 52px;
+    border-left: 1px solid var(--color-rule);
+    box-shadow: var(--shadow);
+    transform: translateX(100%);
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .ctx.is-open { transform: translateX(0); }
+  .ctx .ctx-close { display: inline-flex; position: absolute; top: 14px; right: 14px; }
+  .drawer-btn[data-drawer="ctx"] { display: inline-flex; }
+
+  .drawer-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: color-mix(in oklab, var(--color-ink) 45%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms;
+  }
+
+  .drawer-mask.is-open { opacity: 1; pointer-events: auto; }
+}
+
+@media (max-width: 60rem) {
+  .chat { grid-template-columns: minmax(0, 1fr); }
+
+  .side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(300px, 86vw);
+    border-right: 1px solid var(--color-rule);
+    box-shadow: var(--shadow);
+    transform: translateX(-100%);
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .side.is-open { transform: translateX(0); }
+  .drawer-btn[data-drawer="side"] { display: inline-flex; }
+  .side .drawer-close { display: inline-flex; }
+
+  .main-head {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .title { min-width: 0; }
+  .title > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-right { gap: 8px; flex-wrap: wrap; }
+  .conn { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side,
+  .ctx,
+  .drawer-mask { transition: none; }
+}
 </style>
