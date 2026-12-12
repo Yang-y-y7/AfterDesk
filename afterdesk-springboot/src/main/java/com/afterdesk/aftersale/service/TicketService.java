@@ -185,4 +185,11 @@ public class TicketService {
         l.setRemark(remark);
         logMapper.insert(l);
     }
+
+    /** 工单流转日志，按 id 升序（工作台侧展示用；T2.5 自 WorkbenchController 直连查询收编） */
+    public List<AfterSaleTicketLog> logs(Long ticketId) {
+        return logMapper.selectList(com.baomidou.mybatisplus.core.toolkit.Wrappers.<AfterSaleTicketLog>lambdaQuery()
+                .eq(AfterSaleTicketLog::getTicketId, ticketId)
+                .orderByAsc(AfterSaleTicketLog::getId));
+    }
 }

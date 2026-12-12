@@ -144,13 +144,13 @@
 
 **Blocked by:** 05, 06
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-12）——编排逐行保真迁入 + ChatService 删除（grep=0）+ R2 对 conversation api 负向演练红过一次；**手测挂起**（同 03/05/06，待中间件）
 
-- [ ] 消息处理入口的全部编排迁入 TurnOrchestrator，WS Handler 直接调用，旧编排类删除
-- [ ] **ToolRuntime 的每轮构建随编排一并迁入**（10 先行在旧入口接线时的搬迁工作显式归本票，避免同一处代码改两遍）（v1.1 增补，拆分评审 D3）
-- [ ] 工作台对售后日志表的直连查询移入工单服务（经 domain port）
-- [ ] 手测链路：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变
-- [ ] api 不依赖 adapter 规则对 conversation 域生效
+- [x] 消息处理入口的全部编排迁入 TurnOrchestrator（`modules/conversation/application`，handleSend 逐行保真含 MDC/幂等/分流/兜底），WS Handler 直接调用，ChatService 删除
+- [x] **ToolRuntime 每轮构建随编排迁入：N/A**（10 未先行无搬迁项；#10 接线时直接落 TurnOrchestrator，票面 D3 的防双改目的已达成）
+- [x] 工作台对售后日志表的直连查询移入 TicketService.logs()（经服务层 seam；aftersale 域 port 随 T4.1 落位）；WorkbenchController mapper/实体直连 grep=0
+- [x] api 不依赖 adapter 规则对 conversation 域生效：conversation/api 落位 Handler + ChatController + WorkbenchController（PRD 5.1 目标布局）——Handler 经 **WsConnectionGate**（application seam：连接注册/注销 + 轮次 sink 工厂）与 TurnOrchestrator 接线，api 零 adapter import；R2 负向演练：api 注入 WsSessionRegistry → `api_not_adapter` 违规 ×2 BUILD FAILURE → 还原绿
+- [ ] 手测链路：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变（**挂起待中间件**）
 
 ## 08: 交易域 OrderState + 资金 CAS（T3.1–T3.3）
 
