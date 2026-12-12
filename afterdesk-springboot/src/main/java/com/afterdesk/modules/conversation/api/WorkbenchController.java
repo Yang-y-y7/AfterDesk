@@ -1,8 +1,7 @@
-package com.afterdesk.chat.controller;
+package com.afterdesk.modules.conversation.api;
 
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
-import com.afterdesk.aftersale.mapper.AfterSaleTicketLogMapper;
 import com.afterdesk.aftersale.service.TicketService;
 import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.entity.ChatSession;
@@ -17,7 +16,6 @@ import com.afterdesk.chat.vo.MessageVO;
 import com.afterdesk.chat.vo.SessionVO;
 import com.afterdesk.common.api.Result;
 import com.afterdesk.security.SecurityUtils;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,7 +39,6 @@ public class WorkbenchController {
     private final TicketService ticketService;
     private final ChatMessageService messageService;
     private final ChatSessionService sessionService;
-    private final AfterSaleTicketLogMapper ticketLogMapper;
     private final FrameSinkPort frames;
     private final ObjectMapper objectMapper;
 
@@ -154,12 +151,10 @@ public class WorkbenchController {
                 SecurityUtils.userId(), SecurityUtils.current().getRole(), remark));
     }
 
-    /** 工单流转日志 */
+    /** 工单流转日志（T2.5：查询移入工单服务，控制器不再直连 mapper） */
     @Operation(summary = "工单流转日志")
     @GetMapping("/tickets/{id}/logs")
     public Result<List<AfterSaleTicketLog>> logs(@PathVariable Long id) {
-        return Result.ok(ticketLogMapper.selectList(Wrappers.<AfterSaleTicketLog>lambdaQuery()
-                .eq(AfterSaleTicketLog::getTicketId, id)
-                .orderByAsc(AfterSaleTicketLog::getId)));
+        return Result.ok(ticketService.logs(id));
     }
 }

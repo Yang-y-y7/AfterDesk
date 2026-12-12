@@ -1,8 +1,7 @@
-package com.afterdesk.chat.ws;
+package com.afterdesk.modules.conversation.api;
 
-import com.afterdesk.chat.service.ChatService;
-import com.afterdesk.modules.conversation.adapter.ws.WsSessionRegistry;
-import com.afterdesk.modules.conversation.adapter.ws.WsTurnSink;
+import com.afterdesk.modules.conversation.application.TurnOrchestrator;
+import com.afterdesk.modules.conversation.application.WsConnectionGate;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,9 +18,10 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 
 /**
- * WebSocket 主处理器：握手后按帧类型分发（SEND / APPROVAL / PING），
- * 发送与接收都在这里和 ChatService、审批服务对接。
- * 出站帧统一走具名 record（ChatFrame）+ 轮次 sink（WsTurnSink，ticket #06 / T2.3）。
+ * WebSocket 主处理器（PRD 5.1 conversation api 层）：握手后按帧类型分发（SEND / APPROVAL / PING）。
+ * 编排经 TurnOrchestrator（application，ticket #07 T2.4），连接生命周期与轮次出站视图经
+ * WsConnectionGate（application seam，api 不 import adapter——R2）；出站帧统一走具名
+ * record（ChatFrame，ticket #06 / T2.3）。
  */
 @Slf4j
 @Component
@@ -29,16 +29,15 @@ import java.util.concurrent.Executor;
 public class ChatWebSocketHandler extends TextWebSocketHandler {
 
     private final ObjectMapper objectMapper;
-    private final ChatService chatService;
-    private final WsSessionRegistry registry;
+    private final TurnOrchestrator turnOrchestrator;
+    private final WsConnectionGate connections;
     @Qualifier("chatExecutor")
     private final Executor chatExecutor;
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         Long userId = userId(session);
-        registry.register(userId, session);
-        FrameSinkPort sink = sink(session);
+        FrameSinkPort sink = connections.connected(userId, session);
         sink.toSession(ChatFrame.ready(userId, (String) session.getAttributes().get("role")));
     }
 
@@ -56,7 +55,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
     private void doHandle(WebSocketSession session, TextMessage message) throws Exception {
         Long userId = userId(session);
-        FrameSinkPort sink = sink(session);
+        FrameSinkPort sink = connections.turnSink(session);
 
         Map<String, Object> frame;
         try {
@@ -85,19 +84,15 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         Long sessionId = Long.valueOf(String.valueOf(sid));
         String clientMsgId = (String) frame.getOrDefault("clientMsgId", "c-" + System.nanoTime());
 
-        chatExecutor.execute(() -> chatService.handleSend(userId, sessionId, clientMsgId, content, sink));
+        chatExecutor.execute(() -> turnOrchestrator.handleSend(userId, sessionId, clientMsgId, content, sink));
     }
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        registry.unregister(userId(session), session);
+        connections.disconnected(userId(session), session);
     }
 
     private Long userId(WebSocketSession session) {
         return (Long) session.getAttributes().get("userId");
-    }
-
-    private FrameSinkPort sink(WebSocketSession session) {
-        return new WsTurnSink(session, objectMapper, registry);
     }
 }

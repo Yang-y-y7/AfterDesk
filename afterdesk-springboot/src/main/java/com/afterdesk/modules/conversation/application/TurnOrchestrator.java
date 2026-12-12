@@ -1,4 +1,4 @@
-package com.afterdesk.chat.service;
+package com.afterdesk.modules.conversation.application;
 
 import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
@@ -11,6 +11,8 @@ import com.afterdesk.chat.reply.ReplyEngine;
 import com.afterdesk.chat.reply.ReplyResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.chat.service.ChatMessageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,14 +20,17 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * 一条用户消息的处理入口（WebSocket 收到 SEND 后进来）。
- * 幂等落库 → ACK → 交给 ReplyEngine 流式回复 → 落库并推 AI_DONE。
- * 人工服务中不跑 AI，只把消息转给坐席；已结束的会话会自动重开。
+ * 一轮对话的编排（PRD T2.4 / ticket #07）：WebSocket 收到 SEND 后的唯一入口。
+ * 幂等落库 → ACK → 分流（人工 / 排队 / AI）→ ReplyEngine 流式回复 → 落库并推 AI_DONE。
+ * 人工服务中不跑 AI，只把消息转给坐席；已结束的会话自动重开；模型异常翻成中文兜底文案。
+ *
+ * <p>自 ChatService 原样迁入（行为逐行保真）；WS Handler（api 层）直接调用本类。
+ * #10 ToolRuntime 的每轮构建将在编排层接线（票面 D3：搬迁归本票，避免同一处代码改两遍）。
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ChatService {
+public class TurnOrchestrator {
 
     private final ChatSessionService sessionService;
     private final ChatMessageService messageService;

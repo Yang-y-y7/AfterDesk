@@ -1,4 +1,4 @@
-package com.afterdesk.chat.controller;
+package com.afterdesk.modules.conversation.api;
 
 import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.entity.ChatSession;
