@@ -30,7 +30,7 @@
       <el-table-column label="操作" width="140">
         <template #default="{ row }">
           <el-button v-if="row.status === 1" link size="small" type="primary" @click="openShip(row)">发货</el-button>
-          <span v-else class="muted">—</span>
+          <span v-else class="muted">无</span>
         </template>
       </el-table-column>
     </el-table>

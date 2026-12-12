@@ -23,16 +23,16 @@
           <el-tag size="small" :type="statusType(row.status)">{{ label(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="退款" width="190">
+      <el-table-column label="退款" width="220">
         <template #default="{ row }">
           <template v-if="row.refundNo">
             <el-tag size="small" :type="row.refundStatus === 'SUCCESS' ? 'success' : 'warning'">
               {{ row.refundStatus === 'SUCCESS' ? '已退款' : '退款中' }}
             </el-tag>
             <div class="muted small mono">{{ row.refundNo }}</div>
-            <div class="muted small">¥{{ row.refundAmount }} · {{ row.refundChannel === 'BALANCE' ? '退回余额' : '原路退回' }}</div>
+            <div class="muted small">¥{{ row.refundAmount }}，{{ row.refundChannel === 'BALANCE' ? '退回余额' : '原路退回' }}</div>
           </template>
-          <span v-else class="muted">—</span>
+          <span v-else class="muted">无</span>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="260">
@@ -54,7 +54,7 @@
       <el-timeline>
         <el-timeline-item v-for="l in logs" :key="l.id" :timestamp="l.createdAt">
           <span class="log-action">{{ actionLabel(l.action) }}</span>
-          <span class="muted"> · </span>
+          <span class="muted">，</span>
           {{ statusLabel(l.fromStatus) }} → <b>{{ statusLabel(l.toStatus) }}</b>
           <div class="muted small">{{ l.remark }}</div>
         </el-timeline-item>
@@ -89,7 +89,7 @@ async function showLogs(row) {
 }
 
 const label = (s) => ({ PENDING: '待审核', APPROVED: '已通过', REJECTED: '已拒绝', REFUNDING: '退款中', DONE: '已完成', CLOSED: '已关闭' }[s] || s)
-const typeLabel = (t) => ({ REFUND: '退款', RETURN: '退货', EXCHANGE: '换货' }[t] || t || '—')
+const typeLabel = (t) => ({ REFUND: '退款', RETURN: '退货', EXCHANGE: '换货' }[t] || t || '未知')
 const actionLabel = (a) => ({ CREATE: '创建工单', APPROVE: '审核通过', REJECT: '审核拒绝',
                               REFUND: '发起退款', FINISH: '处理完成', CLOSE: '关闭工单' }[a] || a)
 // 日志里的状态可能为空（创建前是 "-"）
