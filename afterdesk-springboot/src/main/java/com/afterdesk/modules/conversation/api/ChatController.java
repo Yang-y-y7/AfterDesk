@@ -9,6 +9,7 @@ import com.afterdesk.chat.vo.SessionContextVO;
 import com.afterdesk.chat.transfer.TransferService;
 import com.afterdesk.chat.vo.MessageVO;
 import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.modules.agent.application.IntentLabel;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.common.api.Result;
@@ -72,7 +73,7 @@ public class ChatController {
         return Result.ok(sessionContextService.forSession(SecurityUtils.userId(), id));
     }
 
-    /** 转人工：置为排队中并按原因算优先级，返回排队位置 */
+    /** 转人工：置为排队中。D20（ticket #13b）优先级由服务端意图决定——按钮转人工固定按「明确要求人工」90 排队，前端 reasonCode 参数仅为兼容旧调用保留、不再参与计算 */
     @Operation(summary = "转人工")
     @PostMapping("/sessions/{id}/transfer")
     public Result<Map<String, Object>> transfer(@PathVariable Long id,
@@ -80,7 +81,7 @@ public class ChatController {
                                                 @RequestParam(required = false) String reason) {
         sessionService.getOwned(SecurityUtils.userId(), id);
         int position = transferService.requestHuman(SecurityUtils.userId(), id,
-                reason == null ? "用户主动要求转人工" : reason, reasonCode);
+                reason == null ? "用户主动要求转人工" : reason, IntentLabel.REQUEST_HUMAN);
         return Result.ok(Map.of("position", position));
     }
 

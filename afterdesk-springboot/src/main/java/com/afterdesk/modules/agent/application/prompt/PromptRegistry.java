@@ -26,7 +26,9 @@ public class PromptRegistry {
     @PostConstruct
     void load() {
         try {
-            Resource[] files = new PathMatchingResourcePatternResolver().getResources("classpath:prompts/*.st");
+            // classpath* 扫全部 classpath 根：测试的 test-classes 与生产的 target/classes 都能命中，
+            // 避免单 classpath 前缀只在第一个根目录下通配、漏掉主资源的坑（13b 图路由测试踩过）
+            Resource[] files = new PathMatchingResourcePatternResolver().getResources("classpath*:prompts/*.st");
             for (Resource r : files) {
                 String name = r.getFilename();
                 if (name == null) continue;

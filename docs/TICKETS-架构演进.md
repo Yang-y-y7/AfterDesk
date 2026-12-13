@@ -2,7 +2,7 @@
 
 > 来源：`docs/架构演进实施规格.md` v1.8（18 条 user stories）+ `docs/架构演进方案PRD.md` v1.10（D1–D25 / R1–R17 决策记录）拆分而成 ｜
 > 拆分原则：每张票贯穿 domain→application→adapter→手测形成窄而完整的可验证路径，单票体量可放进一个 fresh context window；每票 = 一次独立 commit（可单 commit revert）+ `mvn verify`（含 ArchUnit）+ 对应手测项通过 ｜
-> 状态：**全部 ready-for-agent，未开工**（2026-12-12 定稿；开工前置见票 01/02/03 与 PRD §11 两段式清单）｜ 本地文档，按用户要求不发布 issue tracker ｜
+> 状态：**01/02/04 完成；03/05/06/07/10/12/13a 代码完成（真容器/手测项仍挂起）；08/09/11a/11b/13b/14/15 待开工或 ready-for-agent**（2026-12-12 定稿；以逐票 `Status` 为唯一事实源，本行只是摘要；开工前置见票 01/02/03 与 PRD §11 两段式清单）｜ 本地文档，按用户要求不发布 issue tracker ｜
 > 评审历程：方案四轮代码级审查收口；Spec 评审 1 轮全部采纳；**拆分评审 2 轮**：v1.0（4 依赖修正 + 2 拆分 + 4 小修全部采纳，15→17 票）→ v1.1（复核通过 + **R1–R5 全部采纳**：03 验收改行级白名单、13a 依赖重排使 R6 真正提前、13b 拆 shadow 钩子防双次分类、补 .gitignore/package-lock、视图换边表）｜
 > **真相源规则**：逐票 `Blocked by` 是依赖关系的唯一事实源，下方边表仅为可读视图
 
@@ -97,7 +97,7 @@
 
 ## 04: 包骨架 + ArchUnit 架构卡点（T1.1–T1.3）
 
-**What to build:** 六域四层骨架就位、架构卡点真实生效——四条硬规则跑进 `mvn verify`，并用一次故意违规演练证明红灯真实存在（T1 阶段 domain 为空规则恒真，只有演练能证明卡点存在）。ArchUnit 是纯规则检查：不起 Spring 上下文、不连数据库，因此不依赖测试基建票。
+**What to build:** 六域四层骨架就位、架构卡点真实生效——五条规则（R1 / R2 / R0 / R4 + 分层方向）跑进 `mvn verify`，并用一次故意违规演练证明红灯真实存在（T1 阶段 domain 为空规则恒真，只有演练能证明卡点存在）。ArchUnit 是纯规则检查：不起 Spring 上下文、不连数据库，因此不依赖测试基建票。
 
 **Blocked by:** 03（骨架落新基名；pom 坐标已定，依赖一次加对）
 
@@ -257,14 +257,15 @@
 
 **Blocked by:** 13a（分类结果驱动路由）、12（路由读消解后问题）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-13）——`mvn verify` 63 单测绿（含 6 图路由 + 4 D20 优先级）+ ArchUnit 绿；**18 帧真环境手测挂起待中间件**；**13a 消解前后双份评测归档对比挂起待 AI_API_KEY**（13a 离线评测未实跑，无双份数据可对比，评测 harness 已就位）
 
-- [ ] **关闭并移除 13a 的 shadow 分类钩子**，确认单轮仅一次分类（日志/审计核对）——不拆则每轮两次分类：延迟与 token 成本翻倍，且本票「闲聊零模型」验收会被 shadow 先调一次直接打失败（v1.2 / R3）
-- [ ] StateGraph 装配：ReactAgent 经框架自带适配器挂为子图节点（主要工作量）；启动打印 Mermaid 核对
-- [ ] 四专家 agent：查询/售后/知识/转人工，独立 prompt + 工具子集 + 可独立配模型；转人工工具为 LLM 四档基座工具
-- [ ] 脚本档：闲聊/其他固定话术零模型；关键词规则直调转人工（不经 agent——零模型档无 tool calling，挂工具是空转）
-- [ ] 优先级表换意图枚举（投诉 100/人工 90/售后 50/商品咨询 30/其余 10）；原因分类由 13a 分类结果映射，模型只留 escalate 开关
-- [ ] 验收：闲聊消息零模型调用（看日志与审计）；mock 分类器强制失败仍能转人工；按钮转人工优先级由服务端决定（前端零改动）；18 帧手测勾选表全绿（用户端/坐席端/渲染组件）；13a 消解前后双份评测数据归档对比
+- [x] **关闭并移除 13a 的 shadow 分类钩子**（AgentReplyEngine 重写为图路由调度：shadow if 块删除、`classifierShadow` 配置删除、AgentReplyEngineShadowTest 删除）；分类改为 `classify_intent` 正式入口，单轮恰好一次分类由 `AgentGraphRoutingTest` 计数断言
+- [x] StateGraph 装配（`ConversationGraph`）：classify_intent → 五档条件边 → 四个 ReactAgent 经框架自带 `asNode(true,false)` 挂为子图节点 + 零模型 script 档；启动打印 Mermaid 核对（日志可见四子图结构）；不新增帧
+- [x] 四专家 agent：查询（OrderTools）/售后（TicketTools）/知识（PolicyTools）/转人工（TransferTools），独立 prompt（prompts/ 4 个新 .st）+ 工具子集 + 可独立配模型（`afterdesk.agent.expert-models.*`，T8.5 分类器 `classifier-model` 同步落地）；TransferTools 基座工具挂所有 LLM 档
+- [x] 脚本档：闲聊/其他固定话术零模型；「投诉/人工」类关键词规则直调 `TransferService.requestHuman`（不经 agent，失败仍回复不中断轮次）
+- [x] 优先级表换意图枚举：`TransferService.PRIORITY` key 换 `IntentLabel`（投诉 100/人工 90/售后 50/商品咨询 30/其余 10，EMOTION 移出）；reasonCode 由 13a 分类结果映射，模型只留 escalate 布尔（`TransferTools.transferToHuman(reason, escalate)`）；按钮转人工固定按 REQUEST_HUMAN=90 由服务端决定（前端零改动）
+- [x] 验收（代码层）：闲聊零专家模型调用（stub 计数断言 + 意图审计行）；分类故障兜底「其他」进脚本档仍能转人工；逃生阀失败不中断轮次（审计 success=false）
+- [ ] 手测：18 帧全链路（用户端/坐席端/渲染组件）**挂起待中间件**；双份评测对比**挂起待 AI_API_KEY**
 
 ## 14: 低置信池闭环（T9）
 

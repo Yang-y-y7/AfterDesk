@@ -3,6 +3,8 @@ package com.afterdesk.modules.agent.application;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Service;
 
 /**
@@ -11,8 +13,8 @@ import org.springframework.stereotype.Service;
  * <p>structured output：ChatClient.entity(IntentDecision.class) 解析模型 JSON。
  * 提示词含业务边界案例（售后=换货/保修，无维修；情绪激动计入投诉；明确找客服计入人工）。
  *
- * <p>#13a 阶段为 shadow 观察：结果只进日志与审计（见 AgentReplyEngine 挂点），
- * 不驱动路由；#13b 图路由直接消费本类的决策。
+ * <p>#13b 起分类是图路由的正式入口（classify_intent 节点）：单轮恰好一次分类调用，
+ * 分类结果驱动五档分发；13a 的 shadow 旁路钩子已按票面顺序移除。
  */
 @Slf4j
 @Service
@@ -35,15 +37,24 @@ public class IntentClassifier {
             """;
 
     private final ChatClient chatClient;
+    /** 分类档独立模型（T8.5）：null = 与主模型同款；每次调用经 options 覆盖模型名 */
+    private final ChatOptions classifyOptions;
 
-    public IntentClassifier(ChatModel chatModel) {
+    public IntentClassifier(ChatModel chatModel, AgentProperties properties) {
         this.chatClient = ChatClient.builder(chatModel).build();
+        String model = properties.getClassifierModel();
+        this.classifyOptions = model == null || model.isBlank()
+                ? null : OpenAiChatOptions.builder().model(model).build();
     }
 
     /** 分类一条（已消解的）用户消息；任何故障返回 OTHER/0.0，绝不抛出 */
     public IntentDecision classify(String question) {
         try {
-            IntentDecision d = chatClient.prompt()
+            var spec = chatClient.prompt();
+            if (classifyOptions != null) {
+                spec = spec.options(classifyOptions);
+            }
+            IntentDecision d = spec
                     .user(PROMPT.formatted(question))
                     .call()
                     .entity(IntentDecision.class);

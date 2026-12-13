@@ -2,6 +2,7 @@ package com.afterdesk.chat.transfer;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.agent.application.IntentLabel;
 import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
@@ -47,27 +48,38 @@ public class TransferService {
     private final ChatModel chatModel;
     private final ObjectMapper objectMapper;
 
-    public static final Map<String, Integer> PRIORITY = Map.of(
-            "COMPLAINT", 100,
-            "EMOTION", 80,
-            "REFUND", 50,
-            "POLICY", 30,
-            "OTHER", 10);
+    /**
+     * 转人工优先级表（D20 / ticket #13b）：key 由旧五码字符串换成意图九类枚举——
+     * 投诉 100 / 人工 90 / 退款退货+售后 50 / 商品咨询 30 / 其余 10；EMOTION 码移出
+     * （情绪升级由转人工工具的 escalate 布尔表达）。消除「模型自由填 reasonCode 把投诉
+     * 静默降到 OTHER=10」的双枚举退化。
+     */
+    public static final Map<IntentLabel, Integer> PRIORITY = Map.of(
+            IntentLabel.COMPLAINT, 100,
+            IntentLabel.REQUEST_HUMAN, 90,
+            IntentLabel.REFUND_RETURN, 50,
+            IntentLabel.AFTER_SALE, 50,
+            IntentLabel.PRODUCT_CONSULT, 30,
+            IntentLabel.LOGISTICS, 10,
+            IntentLabel.ORDER_QUERY, 10,
+            IntentLabel.CHITCHAT, 10,
+            IntentLabel.OTHER, 10);
 
     private static String truncate(String text, int max) {
         if (text == null) return null;
         return text.length() <= max ? text : text.substring(0, max);
     }
 
+    /** 转人工：按意图枚举查优先级排队（D20）；intent 为空按「其他」兜底 */
     @Transactional
-    public int requestHuman(Long userId, Long sessionId, String reason, String reasonCode) {
+    public int requestHuman(Long userId, Long sessionId, String reason, IntentLabel intent) {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null || !s.getUserId().equals(userId)) throw BizException.notFound("会话不存在");
         if (ConversationState.AGENT.name().equals(s.getStatus())) return 0;
 
-        // 转人工优先级由原因决定（投诉 > 退款 > 其它），排队时按优先级 + 时间排序
-        String code = reasonCode == null ? "OTHER" : reasonCode.trim().toUpperCase();
-        int priority = PRIORITY.getOrDefault(code, 10);
+        // 优先级由服务端意图映射决定（D20）：不接受前端/模型自由填写的字符串码
+        Integer mapped = intent == null ? null : PRIORITY.get(intent);
+        int priority = mapped == null ? PRIORITY.get(IntentLabel.OTHER) : mapped;
         // 原因是大模型写的一整句话，可能很长，库里字段放不下会直接报 SQL 错
         String safeReason = truncate(reason, 200);
         // 并发守卫（PRD T2.1）：AI/WAITING/CLOSED 三态合法（CLOSED→WAITING 是 D17 补边）；

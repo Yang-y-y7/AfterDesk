@@ -137,6 +137,15 @@ public final class ToolRuntime {
                 "intent_classifier", writeJson(classifiedQuestion), writeJson(result), true, (int) costMs, traceId));
     }
 
+    /**
+     * 通用审计行（ticket #13b：脚本档关键词逃生阀直调转人工也留痕），
+     * 与工具审计同一缓冲、同一 message_id 回填链路。
+     */
+    public void recordAudit(String toolName, Map<String, Object> args, Map<String, Object> result,
+                            boolean success, int costMs) {
+        auditBuffer.add(new PendingToolAudit(toolName, writeJson(args), writeJson(result), success, costMs, traceId));
+    }
+
     /** 本轮引用快照（答复落库与 AI_DONE 帧使用） */
     public List<Map<String, Object>> citations() {
         return List.copyOf(citations);

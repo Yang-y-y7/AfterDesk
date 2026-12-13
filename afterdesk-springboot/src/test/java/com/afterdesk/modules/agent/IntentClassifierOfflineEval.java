@@ -58,7 +58,7 @@ class IntentClassifierOfflineEval {
     void eval() throws IOException {
         List<Sample> samples = loadSamples();
         ChatModel model = buildModel();
-        IntentClassifier classifier = new IntentClassifier(model);
+        IntentClassifier classifier = new IntentClassifier(model, new com.afterdesk.modules.agent.application.AgentProperties());
 
         int[][] confusion = new int[CLASSES.length][CLASSES.length];
         List<Long> latencies = new ArrayList<>();
