@@ -1,6 +1,7 @@
 package com.afterdesk.modules.agent.application.tools;
 
 import com.afterdesk.modules.agent.application.IntentDecision;
+import com.afterdesk.modules.agent.application.IntentLabel;
 import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.chat.transfer.TransferService;
 import lombok.RequiredArgsConstructor;
@@ -32,24 +33,25 @@ public class TransferTools {
             @ToolParam(description = "安抚后用户是否仍情绪激动/要求升级处理：true 则按最高优先级排队") Boolean escalate,
             ToolContext context) {
         ToolRuntime rt = ToolRuntime.from(context);
-        String reasonCode = resolveReasonCode(rt.intentDecision(), escalate);
+        IntentLabel intent = resolveIntent(rt.intentDecision(), escalate);
         return rt.trace("transferToHuman",
                 Map.of("reason", String.valueOf(reason), "escalate", String.valueOf(escalate),
-                        "reasonCode", reasonCode), () -> {
+                        "intent", intent.name()), () -> {
             int pos = transferService.requestHuman(
                     rt.userId(), rt.sessionId(),
                     reason == null ? "用户要求转人工" : reason,
-                    reasonCode);
+                    intent);
             return "已为用户转接人工客服，当前排队第 " + pos + " 位。请告诉用户稍候，并简要复述已掌握的信息。";
         });
     }
 
     /**
-     * D20：reasonCode 不再由模型自由填——分类结果映射优先；模型只保留 escalate 开关，
-     * 安抚后仍情绪激动则升 COMPLAINT(100)；无分类结果（shadow 关闭/失败兜底前）落 OTHER。
+     * D20（ticket #13b）：排队优先级不再来自模型填写的字符串码——
+     * 安抚后仍情绪激动按 COMPLAINT 升到最高档；其余取本轮意图分类结果；
+     * 无分类结果（分类故障兜底前）按「其他」最低档。
      */
-    static String resolveReasonCode(IntentDecision decision, Boolean escalate) {
-        if (Boolean.TRUE.equals(escalate)) return "COMPLAINT";
-        return decision == null ? "OTHER" : decision.intent().reasonCode();
+    static IntentLabel resolveIntent(IntentDecision decision, Boolean escalate) {
+        if (Boolean.TRUE.equals(escalate)) return IntentLabel.COMPLAINT;
+        return decision == null ? IntentLabel.OTHER : decision.intent();
     }
 }

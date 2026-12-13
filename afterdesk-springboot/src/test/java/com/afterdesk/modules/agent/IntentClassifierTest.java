@@ -1,5 +1,6 @@
 package com.afterdesk.modules.agent;
 
+import com.afterdesk.modules.agent.application.AgentProperties;
 import com.afterdesk.modules.agent.application.IntentClassifier;
 import com.afterdesk.modules.agent.application.IntentDecision;
 import com.afterdesk.modules.agent.application.IntentLabel;
@@ -35,8 +36,7 @@ class IntentClassifierTest {
 
     @Test
     void parsesStructuredOutputAndClampsConfidence() {
-        IntentClassifier classifier = new IntentClassifier(
-                modelReturning("{\"intent\":\"COMPLAINT\",\"confidence\":1.5}"));
+        IntentClassifier classifier = new IntentClassifier(modelReturning("{\"intent\":\"COMPLAINT\",\"confidence\":1.5}"), new AgentProperties());
         IntentDecision d = classifier.classify("你们怎么回事，太气人了");
         assertEquals(IntentLabel.COMPLAINT, d.intent());
         assertEquals(1.0, d.confidence(), "置信度必须 clamp 到 [0,1]");
@@ -44,8 +44,7 @@ class IntentClassifierTest {
 
     @Test
     void clampsNegativeConfidenceToZero() {
-        IntentClassifier classifier = new IntentClassifier(
-                modelReturning("{\"intent\":\"ORDER_QUERY\",\"confidence\":-0.3}"));
+        IntentClassifier classifier = new IntentClassifier(modelReturning("{\"intent\":\"ORDER_QUERY\",\"confidence\":-0.3}"), new AgentProperties());
         IntentDecision d = classifier.classify("查一下我的订单");
         assertEquals(IntentLabel.ORDER_QUERY, d.intent());
         assertEquals(0.0, d.confidence());
@@ -53,8 +52,7 @@ class IntentClassifierTest {
 
     @Test
     void malformedJsonFallsBackToOther() {
-        IntentClassifier classifier = new IntentClassifier(
-                modelReturning("我觉得这个问题应该分成两类来讨论"));
+        IntentClassifier classifier = new IntentClassifier(modelReturning("我觉得这个问题应该分成两类来讨论"), new AgentProperties());
         IntentDecision d = classifier.classify("在吗");
         assertEquals(IntentLabel.OTHER, d.intent());
         assertEquals(0.0, d.confidence());
@@ -62,8 +60,7 @@ class IntentClassifierTest {
 
     @Test
     void unknownIntentLabelFallsBackToOther() {
-        IntentClassifier classifier = new IntentClassifier(
-                modelReturning("{\"intent\":\"NOVEL_CLASS\",\"confidence\":0.9}"));
+        IntentClassifier classifier = new IntentClassifier(modelReturning("{\"intent\":\"NOVEL_CLASS\",\"confidence\":0.9}"), new AgentProperties());
         IntentDecision d = classifier.classify("测试");
         assertEquals(IntentLabel.OTHER, d.intent());
         assertEquals(0.0, d.confidence());
@@ -71,7 +68,7 @@ class IntentClassifierTest {
 
     @Test
     void modelFailureFallsBackToOther() {
-        IntentClassifier classifier = new IntentClassifier(modelThrowing());
+        IntentClassifier classifier = new IntentClassifier(modelThrowing(), new AgentProperties());
         IntentDecision d = classifier.classify("我要退货");
         assertEquals(IntentLabel.OTHER, d.intent());
         assertEquals(0.0, d.confidence());
@@ -79,8 +76,7 @@ class IntentClassifierTest {
 
     @Test
     void missingConfidenceDefaultsToZero() {
-        IntentClassifier classifier = new IntentClassifier(
-                modelReturning("{\"intent\":\"CHITCHAT\"}"));
+        IntentClassifier classifier = new IntentClassifier(modelReturning("{\"intent\":\"CHITCHAT\"}"), new AgentProperties());
         IntentDecision d = classifier.classify("今天天气不错啊");
         assertEquals(IntentLabel.CHITCHAT, d.intent());
         assertEquals(0.0, d.confidence());

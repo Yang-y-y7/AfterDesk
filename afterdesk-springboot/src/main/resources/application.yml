@@ -87,6 +87,14 @@ spring:
           model: ${AI_EMBEDDING_MODEL:qwen3.7-text-embedding-flash}
 
 afterdesk:
+  agent:
+    # 图路由（ticket #13b/T8.5）：各档模型可独立配置；留空 = 与主模型（spring.ai.openai）同款
+    classifier-model: ""
+    expert-models:
+      BUSINESS: ""
+      REFUND: ""
+      KNOWLEDGE: ""
+      HUMAN: ""
   aftersale:
     # 待审工单超过这个分钟数没处理就自动关闭，并把订单还原（见 TicketTimeoutJob）
     pending-timeout-minutes: 120

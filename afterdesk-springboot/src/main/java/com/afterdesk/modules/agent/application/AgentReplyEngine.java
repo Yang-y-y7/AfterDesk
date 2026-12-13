@@ -1,31 +1,30 @@
 package com.afterdesk.modules.agent.application;
 
-import com.alibaba.cloud.ai.graph.RunnableConfig;
-import com.alibaba.cloud.ai.graph.agent.ReactAgent;
 import com.afterdesk.modules.agent.adapter.mapper.AgentToolLogMapper;
 import com.afterdesk.modules.agent.adapter.persistence.AgentToolLog;
-import com.afterdesk.modules.agent.application.tools.OrderTools;
-import com.afterdesk.modules.agent.application.tools.PolicyTools;
-import com.afterdesk.modules.agent.application.tools.TicketTools;
-import com.afterdesk.modules.agent.application.tools.TransferTools;
+import com.afterdesk.modules.agent.application.routing.ConversationGraph;
 import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.reply.ReplyContext;
 import com.afterdesk.chat.reply.ReplyEngine;
 import com.afterdesk.chat.reply.ReplyResult;
-import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
-import jakarta.annotation.PostConstruct;
+import com.alibaba.cloud.ai.graph.OverAllState;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
+import java.util.Optional;
 
 /**
- * AI 回复主引擎：用 ReactAgent 跑「模型 → 调工具 → 再推理」的多轮循环，
- * 把增量文本通过 WebSocket 推给前端，最后返回完整答案与引用。
+ * AI 回复主引擎（ticket #13b 图路由版）：一次 reply = 分类（classify_intent）→ 五档分发 →
+ * 业务/退款/知识/转人工四专家子图 或 零模型脚本档 → 答复文本流式下发。
+ *
+ * <p>13a 的 shadow 分类旁路已按票面顺序移除——分类现在是路由的正式入口，单轮恰好一次
+ * 分类调用（意图审计行可核对）。引擎只负责编排输入输出（ToolRuntime 构建、审计回填、
+ * 错误文案、分片推帧），路由与专家装配在 {@link ConversationGraph}/{@code ExpertAgents}。
  */
 @Slf4j
 @Service
@@ -33,30 +32,16 @@ import java.util.List;
 @ConditionalOnProperty(name = "afterdesk.reply.engine", havingValue = "agent", matchIfMissing = true)
 public class AgentReplyEngine implements ReplyEngine {
 
-    private final ChatModel chatModel;
-    private final OrderTools orderTools;
-    private final TicketTools ticketTools;
-    private final PolicyTools policyTools;
-    private final TransferTools transferTools;
+    private final ConversationGraph graph;
     private final AgentProperties properties;
-    private final com.afterdesk.modules.agent.application.prompt.PromptRegistry promptRegistry;
     private final AgentToolLogMapper auditMapper;
-    private final IntentClassifier intentClassifier;
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
-
-    private String instruction;
-
-    @PostConstruct
-    void loadPrompt() {
-        var prompt = promptRegistry.get("aftersale-agent");
-        this.instruction = prompt.content();
-        log.info("agent prompt loaded: version={} updated={}", prompt.version(), prompt.updated());
-    }
 
     @Override
     public ReplyResult reply(ReplyContext ctx) throws Exception {
         // 每轮构建 ToolRuntime（T5.1/D16）：显式上下文替代旧 AgentContext ThreadLocal；
-        // 审计回填器挂回 ctx，编排层在 AI 答复落库后回填 message_id（T5.3）
+        // 审计回填器挂回 ctx，编排层在 AI 答复落库后回填 message_id（T5.3）。
+        // runtime 经 RunnableConfig.metadata 进入图节点与子图工具（同一通道，#10 语义不变）
         ToolRuntime runtime = ToolRuntime.of(ctx.getUserId(), ctx.getSessionId(), ctx.getSink());
         ctx.setAuditLinker(messageId -> {
             try {
@@ -78,48 +63,22 @@ public class AgentReplyEngine implements ReplyEngine {
             }
         });
 
-        ReactAgent agent = ReactAgent.builder()
-                .name("afterdesk_aftersale")
-                .model(chatModel)
-                .instruction(instruction)
-                .methodTools(orderTools, ticketTools, policyTools, transferTools)
-                .build();
-
-        // shadow 意图分类（T8.1 / ticket #13a）：旁路观察不驱动路由；结果进日志与审计
-        // （审计行 tool_name=intent_classifier，经 linker 串联本轮答复 message_id）。
-        // 分类读消解后问题（ctx.getUserContent）；classify 自带兜底，失败不影响对话。
-        if (properties.isClassifierShadow()) {
-            long classifyStart = System.currentTimeMillis();
-            IntentDecision decision = intentClassifier.classify(ctx.getUserContent());
-            long classifyCost = System.currentTimeMillis() - classifyStart;
-            log.info("intent shadow session={} intent={} confidence={} tier={} priority={} costMs={}",
-                    ctx.getSessionId(), decision.intent(), decision.confidence(),
-                    decision.intent().tier(), decision.intent().priority(), classifyCost);
-            // D20：分类结果随 ToolRuntime 透传给转人工工具，reasonCode 由服务端映射（模型不再自由填）
-            runtime.setIntentDecision(decision);
-            runtime.recordIntentAudit(ctx.getUserContent(), decision, classifyCost);
-        }
-
         String input = buildInput(ctx);
         log.debug("agent input: {}", input);
         long start = System.currentTimeMillis();
         io.micrometer.core.instrument.Timer.Sample sample =
                 io.micrometer.core.instrument.Timer.start(meterRegistry);
 
-        var answer = agent.call(input, RunnableConfig.builder()
-                .threadId("s-" + ctx.getSessionId())
-                .addMetadata("runtime", runtime)
-                .build());
-
-        String text = answer == null || answer.getText() == null ? "" : answer.getText();
+        Optional<OverAllState> result = graph.invoke(ctx.getUserContent(), input, runtime);
         sample.stop(meterRegistry.timer("afterdesk.ai.reply", "engine", "agent"));
 
+        String text = graph.extractReply(result);
         if (com.afterdesk.chat.reply.LlmErrors.looksLikeError(text)) {
             log.warn("agent returned error text (session={}): {}", ctx.getSessionId(),
                     com.afterdesk.chat.reply.LlmErrors.abbreviate(text));
             text = com.afterdesk.chat.reply.LlmErrors.friendly(text);
             emitChunks(ctx.getSink(), text);
-            return new ReplyResult(text, java.util.List.of());
+            return new ReplyResult(text, List.of());
         }
         log.info("agent answered in {} ms, {} chars", System.currentTimeMillis() - start, text.length());
 
