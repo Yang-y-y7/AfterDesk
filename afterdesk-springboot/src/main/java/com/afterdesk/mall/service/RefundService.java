@@ -2,6 +2,7 @@ package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.common.exception.BizException;
 import com.afterdesk.common.util.Ids;
 import com.afterdesk.mall.entity.PayRecord;
 import com.afterdesk.mall.entity.RefundRecord;
@@ -9,6 +10,7 @@ import com.afterdesk.order.mapper.OrderMainMapper;
 import com.afterdesk.mall.mapper.RefundRecordMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,6 +65,8 @@ public class RefundService {
         // 渠道只做记录：目前支付只有余额一种，退款一律加回钱包
         String channel = pay != null ? pay.getChannel() : PaymentService.CHANNEL_BALANCE;
 
+        // uk_ticket 唯一键兜底（ticket #09）：并发同工单退款时，第二个 insert 会撞键，
+        // 本事务回滚（钱包不扣、订单不动）——落败方拿到明确冲突，重试时命中上面的幂等入口
         RefundRecord refund = new RefundRecord();
         refund.setRefundNo(Ids.refund());
         refund.setTicketNo(ticket.getTicketNo());
@@ -72,7 +76,11 @@ public class RefundService {
         refund.setChannel(channel);
         refund.setAmount(amount);
         refund.setStatus("PENDING");
-        refundMapper.insert(refund);
+        try {
+            refundMapper.insert(refund);
+        } catch (DuplicateKeyException e) {
+            throw BizException.conflict("该工单的退款正在处理中，请勿重复提交");
+        }
 
         walletService.refund(ticket.getUserId(), amount, refund.getRefundNo(), "售后退款 " + ticket.getTicketNo());
 

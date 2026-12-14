@@ -180,7 +180,15 @@
 
 **Blocked by:** 08（02 经传递满足：三条必红用例为并发集成）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-14）——`mvn verify` 75 单测绿（含 TicketStatus 守卫单测 4）+ IT 9 skip；**三条必红用例就绪但 skipped 待 Docker**；**手测挂起**（待中间件）
+
+- [x] 工单状态机进 domain：**TicketStatus 迁位 modules/aftersale/domain**（git mv，全仓 import 更新）+ 守卫单测 4 条（合法流转/非法流转含状态与动作名/未知动作/label 全覆盖）；**TicketService 迁位 modules/aftersale/application**（AGENTS.md 目标落位；四个引用方 import 同步）；审批单四态判定收敛进 requirePending
+- [x] approve 改 CAS：claim 占用（PENDING → APPROVED，抢不到抛冲突）+ 工具执行同事务（失败整体回滚回到 PENDING）+ 结果补写；reject 同样 CAS 占用——双击/双端并发只建一张工单
+- [x] 过期落库独立事务：TransactionTemplate REQUIRES_NEW（EXPIRED 独立提交，外层冲突回滚不影响）；**过期判断前置**（EXPIRED 分支单独文案，修好落库后第二次确认仍提示「已过期，请重新发起」而非退化成「审批单已处理」——Spec 评审必-1）
+- [x] 三条必红用例就绪（ApprovalRefundConcurrencyIT）：① 并发 approve 仅一次成功（工单数=1）；② 过期后状态=EXPIRED **且两次提示语均为「已过期，请重新发起」**；③ 双线程并发退款 → 退款单 1 条 + 钱包只加一次——**skipped 待 Docker**
+- [x] 退款单表补 ticket_no 唯一键（init.sql + test-schema 同步；存量环境先查重再 ALTER：`ALTER TABLE refund_record ADD UNIQUE KEY uk_ticket (ticket_no);`）；取消订单的合成 CANCEL-<orderNo> 路径受订单 CAS 保护不冲突（#08 已回归口径）
+- [x] transit 改条件更新（起始状态 CAS + 影响行数判定，双坐席并发操作同一工单单赢家）
+- [ ] 手测：工作台接管 → 工单通过/拒绝/退款（**挂起待中间件**）
 
 - [ ] 工单状态机进 domain（现有转移雏形补枚举化）+ 守卫单测；审批单四态进 domain
 - [ ] approve 改 CAS：条件更新以影响行数判定（双击/多端并发只成功一次）

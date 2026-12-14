@@ -2,7 +2,7 @@ package com.afterdesk.modules.agent.application.approval;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
-import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.agent.application.approval.mapper.ChatApprovalMapper;
 import com.afterdesk.common.exception.BizException;
 import com.afterdesk.common.util.Ids;
@@ -11,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,6 +35,14 @@ public class ApprovalService {
     private final ChatApprovalMapper approvalMapper;
     private final TicketService ticketService;
     private final ObjectMapper objectMapper;
+    private final PlatformTransactionManager transactionManager;
+
+    /** 过期落库的独立事务模板（REQUIRES_NEW）：外层 approve 事务抛冲突回滚时，EXPIRED 状态仍能持久化 */
+    private TransactionTemplate requiresNewTx() {
+        TransactionTemplate t = new TransactionTemplate(transactionManager);
+        t.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return t;
+    }
 
     @Transactional
     public ChatApproval request(Long userId, Long sessionId, String toolName, Map<String, Object> args) {
@@ -55,6 +66,12 @@ public class ApprovalService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("approvalNo", a.getApprovalNo());
 
+        // CAS 占用（ticket #09 / R15）：双击/双端并发确认只有抢到 PENDING 的那个会执行工具，
+        // 落败方拿到明确冲突；工具执行与 CAS 在同一事务，工具失败整体回滚（审批单回到 PENDING）
+        if (claim(a.getId()) == 0) {
+            throw BizException.conflict("审批单已处理");
+        }
+
         if (TOOL_SUBMIT_AFTER_SALE.equals(a.getToolName())) {
             Map<String, Object> args = readJson(a.getToolArgs());
             String orderNo = (String) args.get("orderNo");
@@ -74,14 +91,17 @@ public class ApprovalService {
             throw new BizException("未知的审批动作：" + a.getToolName());
         }
 
-        approveRow(a, "APPROVED", result);
+        approveResult(a, result);
         return result;
     }
 
     @Transactional
     public void reject(Long userId, String approvalNo) {
         ChatApproval a = requirePending(userId, approvalNo);
-        approveRow(a, "REJECTED", Map.of("reason", "用户取消"));
+        if (claim(a.getId()) == 0) {
+            throw BizException.conflict("审批单已处理");
+        }
+        approveResult(a, Map.of("reason", "用户取消"));
     }
 
     public java.util.List<java.util.Map<String, Object>> pendingBySession(Long userId, Long sessionId) {
@@ -108,22 +128,47 @@ public class ApprovalService {
                 .eq(ChatApproval::getUserId, userId));
     }
 
+    /**
+     * 过期判断前置（ticket #09 / Spec 评审必-1）：EXPIRED 状态的单再点确认必须仍提示
+     * 「已过期，请重新发起」——否则修好落库后提示会退化成无指向的「审批单已处理」。
+     * 判定过期的单用独立事务（REQUIRES_NEW）落 EXPIRED：外层事务随后抛冲突回滚不影响它。
+     */
     private ChatApproval requirePending(Long userId, String approvalNo) {
         ChatApproval a = findPending(userId, approvalNo);
         if (a == null) throw BizException.notFound("审批单不存在");
+        if ("EXPIRED".equals(a.getStatus())) throw BizException.conflict("审批单已过期，请重新发起");
         if (!"PENDING".equals(a.getStatus())) throw BizException.conflict("审批单已处理");
         if (a.getExpireAt().isBefore(LocalDateTime.now())) {
-            approveRow(a, "EXPIRED", Map.of("reason", "已过期"));
+            markExpired(a);
             throw BizException.conflict("审批单已过期，请重新发起");
         }
         return a;
     }
 
-    private void approveRow(ChatApproval a, String status, Map<String, Object> result) {
+    /** 独立事务落 EXPIRED（CAS 以 PENDING 为前提；被并发 approve 抢走的单静默不写） */
+    private void markExpired(ChatApproval a) {
+        TransactionTemplate tx = requiresNewTx();
+        tx.executeWithoutResult(status -> approvalMapper.update(null, Wrappers.<ChatApproval>lambdaUpdate()
+                .set(ChatApproval::getStatus, "EXPIRED")
+                .set(ChatApproval::getDecidedAt, LocalDateTime.now())
+                .set(ChatApproval::getResult, writeJson(Map.of("reason", "已过期")))
+                .eq(ChatApproval::getId, a.getId())
+                .eq(ChatApproval::getStatus, "PENDING")));
+    }
+
+    /** CAS 占用：PENDING → APPROVED/REJECTED（reject 用），抢不到说明并发方已处理 */
+    private int claim(Long id) {
+        return approvalMapper.update(null, Wrappers.<ChatApproval>lambdaUpdate()
+                .set(ChatApproval::getStatus, "APPROVED")
+                .set(ChatApproval::getDecidedAt, LocalDateTime.now())
+                .eq(ChatApproval::getId, id)
+                .eq(ChatApproval::getStatus, "PENDING"));
+    }
+
+    /** CAS 占用后的结果补写：行已在本事务内锁定，无并发窗口 */
+    private void approveResult(ChatApproval a, Map<String, Object> result) {
         ChatApproval patch = new ChatApproval();
         patch.setId(a.getId());
-        patch.setStatus(status);
-        patch.setDecidedAt(LocalDateTime.now());
         patch.setResult(writeJson(result));
         approvalMapper.updateById(patch);
     }

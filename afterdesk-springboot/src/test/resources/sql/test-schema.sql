@@ -349,6 +349,7 @@ CREATE TABLE IF NOT EXISTS refund_record (
   updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uk_refund_no (refund_no),
+  UNIQUE KEY uk_ticket (ticket_no),
   KEY idx_ticket (ticket_no),
   KEY idx_order (order_no)
 ) ENGINE=InnoDB COMMENT='退款单';
