@@ -2,7 +2,7 @@ package com.afterdesk.modules.conversation.api;
 
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
-import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.chat.entity.ChatMessage;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.service.ChatMessageService;

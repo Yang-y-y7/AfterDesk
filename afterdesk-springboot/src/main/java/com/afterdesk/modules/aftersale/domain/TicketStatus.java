@@ -1,4 +1,4 @@
-package com.afterdesk.aftersale;
+package com.afterdesk.modules.aftersale.domain;
 
 import java.util.List;
 import java.util.Map;

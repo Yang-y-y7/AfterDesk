@@ -1,8 +1,8 @@
 package com.afterdesk.chat.service;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 
-import com.afterdesk.aftersale.TicketStatus;
-import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.modules.aftersale.domain.TicketStatus;
+import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.vo.SessionContextVO;
 import com.afterdesk.chat.transfer.TransferService;

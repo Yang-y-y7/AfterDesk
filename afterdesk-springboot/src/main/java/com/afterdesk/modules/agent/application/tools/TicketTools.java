@@ -1,7 +1,7 @@
 package com.afterdesk.modules.agent.application.tools;
 
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
-import com.afterdesk.aftersale.service.TicketService;
+import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.modules.agent.application.approval.ApprovalService;
 import com.afterdesk.modules.agent.application.approval.ChatApproval;

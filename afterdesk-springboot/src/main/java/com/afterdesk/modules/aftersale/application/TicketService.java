@@ -1,11 +1,11 @@
-package com.afterdesk.aftersale.service;
+package com.afterdesk.modules.aftersale.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
 import com.afterdesk.aftersale.mapper.AfterSaleTicketLogMapper;
 import com.afterdesk.aftersale.mapper.AfterSaleTicketMapper;
-import com.afterdesk.aftersale.TicketStatus;
+import com.afterdesk.modules.aftersale.domain.TicketStatus;
 import com.afterdesk.common.api.ResultCode;
 import com.afterdesk.common.exception.BizException;
 import com.afterdesk.common.util.Ids;
@@ -122,10 +122,15 @@ public class TicketService {
         } catch (IllegalStateException e) {
             throw new BizException(ResultCode.CONFLICT, e.getMessage());
         }
-        AfterSaleTicket patch = new AfterSaleTicket();
-        patch.setId(t.getId());
-        patch.setStatus(to);
-        ticketMapper.updateById(patch);
+        // 并发守卫（ticket #09 / R15）：条件更新以「起始状态」为前提——两坐席同时操作同一工单
+        // 只有先到的生效，落败方拿到明确冲突而不是静默覆盖
+        int changed = ticketMapper.update(null, Wrappers.<AfterSaleTicket>lambdaUpdate()
+                .set(AfterSaleTicket::getStatus, to)
+                .eq(AfterSaleTicket::getId, t.getId())
+                .eq(AfterSaleTicket::getStatus, t.getStatus()));
+        if (changed == 0) {
+            throw BizException.conflict("工单状态刚被其他操作变更，请刷新后重试");
+        }
         appendLog(t.getId(), t.getStatus(), to, action, operatorId, role, remark);
 
         // 审批通过后执行退款：退款成功会联动订单状态和库存
