@@ -291,6 +291,8 @@ afterdesk/
 
 > **测试与架构卡点（ticket #02 / #04）**：`mvn verify` = surefire 单测（ArchUnit 五规则 + 序列化 / 状态机 / Codec / Resolver / ToolContext 用例）+ failsafe 集成用例；无 Docker 时 IT 走 disabled / skip（**跳过而不是失败**），真容器用例覆盖 MySQL schema 与种子、RabbitMQ 连接、并发接管。ArchUnit 五规则：domain 无框架依赖 / api 不依赖 adapter+mapper / modules 六域无环 / platform 不依赖 modules / 分层方向；按 `modules.<域>.<层>` 包前缀渐进生效，旧平铺包不误伤。**验证卡点真实性**：往 `..domain..` 临时放一个 import Spring 的类，或让 `conversation/api` 注入 adapter，`mvn verify` 应 BUILD FAILURE，删除后恢复绿。Windows 会话若注入超长 `CODEBUDDY_MCP_CONFIG`，forked JVM 可能因 32KB 环境块崩溃，跑 verify 前先 `unset CODEBUDDY_MCP_CONFIG`。
 
+> **观测启用（ticket #15）**：tracing 默认关闭（无 Collector 时 OTLP exporter 反复重连产生噪音）。要接 Langfuse（自托管或云均兼容 OTel 端点）设三个环境变量：`TRACING_ENABLED=true`、`LANGFUSE_OTEL_ENDPOINT=https://<你的-langfuse>/api/public/otel/v1/traces`、`LANGFUSE_BASIC_AUTH=<public-key>:<secret-key> 的 Base64`。启用后每轮对话的 trace 带 `afterdesk.intent`（意图）、`afterdesk.intent_confidence`（置信度）、`afterdesk.intent_tier`/`intent_priority`（路由档位）与分类耗时 attributes（TraceTagger 在分类节点写入）；成本展示需在 Langfuse 侧配置模型价格映射。
+
 ### 2. 初始化数据库
 
 ```bash
