@@ -1,0 +1,62 @@
+# AfterDesk 本地中间件（docker compose 项目化，Docker Desktop 显示为 afterdesk 分组）
+# 镜像 tag 与 ReadVerse 保持一致以复用本地镜像层：mysql:8.4 / redis:7.2 / rabbitmq:3.13-management
+# 启动：docker compose up -d；建库导入见 README（init.sql + demo-data.sql）
+name: afterdesk
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ad-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: afterdesk123
+      MYSQL_DATABASE: afterdesk
+    volumes:
+      - ad_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-pafterdesk123"]
+      interval: 10s
+      retries: 10
+
+  redis:
+    image: redis:7.2
+    container_name: ad-redis
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: ad-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  es:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.0.2
+    container_name: ad-es
+    ports:
+      - "9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+
+  # Milvus standalone（内嵌 etcd + 本地存储，免 MinIO）。
+  # 注意：不挂 named volume——Windows Docker Desktop 上挂卷会导致嵌入式 etcd 初始化空指针
+  # （实测 2.5.6 崩溃 Exit 134）；数据随容器生命周期，删除容器后重新摄取即可。
+  milvus:
+    image: milvusdb/milvus:v2.5.6
+    container_name: ad-milvus
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      ETCD_CONFIG_PATH: /milvus/configs/advanced/etcd.yaml
+      COMMON_STORAGETYPE: local
+    command: ["milvus", "run", "standalone"]
+
+volumes:
+  ad_mysql_data:
