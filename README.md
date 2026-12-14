@@ -7,9 +7,8 @@
 从「商品下单」到「AI 查订单、查政策、生成退款申请」，再到「转人工排队、坐席接管、工单审核退款」，
 全部代码都在这个仓库里，克隆下来就能跑。
 
-> **当前状态（2026-12-14）**：17 张架构演进票全部完成，84 个单元测试 + 10 条真容器集成用例全绿；
-> 真中间件下的 17 项手测已逐项跑通（含退款资金闭环、并发 CAS、低置信池落池→补录→命中）。
-> 观测（Langfuse）按用户决定不启用，开关保留在配置里。
+> **当前状态**：核心链路全部完成——84 个单元测试 + 10 条真容器集成用例全绿，真实中间件下整条链路端到端验证通过
+> （含退款资金闭环、并发 CAS、低置信池落池 → 补录 → 命中）。观测（Langfuse）默认不启用，开关保留在配置里，随时可开。
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white)
@@ -32,7 +31,6 @@
 - [界面预览](#界面预览)
 - [这个项目解决什么问题](#这个项目解决什么问题)
 - [功能特性](#功能特性)
-- [架构演进进度](#架构演进进度)
 - [技术栈](#技术栈)
 - [系统架构](#系统架构)
 - [目录结构](#目录结构)
@@ -108,24 +106,6 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | **低置信池** | AI 答不上来的问题自动落池（同问题去重计次），管理页审核通过后生成知识文档、走原摄取管道回写，再问即命中 |
 
 代码规模（按当前已跟踪文件统计）：后端 **199 个 Java 文件 / 约 10.6k 行**（13 个 Controller），测试 **23 个 Java 文件 / 约 2.2k 行**，前端 **28 个源文件 / 约 4.3k 行**，数据库 **22 张表**。
-
----
-
-## 架构演进进度
-
-仓库按 `docs/TICKETS-架构演进.md` 的 **17 张票**做六域四层改造，**已全部完成**（2026-12-14，逐票 `Status` 与勾选表为准）。核心是「绞杀者模式」：新建 `modules/` 六域骨架 + ArchUnit 卡点，再逐票把存量平铺包的能力迁进去，每票独立 commit、可单票 revert。
-
-| 主题 | 票号 | 落地内容 |
-| --- | --- | --- |
-| 构建与地基 | 01 / 02 / 03 / 04 | JDK 21 toolchain（与 `JAVA_HOME` 解耦）、Testcontainers + failsafe、全仓基名统一 AfterDesk、六域四层骨架 + ArchUnit 五规则（负向演练红过） |
-| 会话域 | 05 / 06 / 07 | `ConversationTransition` 三值状态机（24 组合穷举）、18 帧 `ChatFrame` + `FrameSinkPort` 单向 seam、`TurnOrchestrator` 编排收口（旧 `ChatService` 删除） |
-| 交易/售后域 | 08 / 09 | `OrderState` + 支付/取消 CAS（双支付只扣一次）、`TicketStatus` + 审批/退款/工单 CAS（过期判断前置 + REQUIRES_NEW 落库）、`uk_ticket` 唯一键 |
-| 工具与上下文 | 10 / 12 | `ToolRuntime` 显式上下文 + 工具审计（`AgentContext` ThreadLocal 删除）、摘要 + 滑窗 + 指代消解（两路分离） |
-| 知识域 | 11a / 11b / 14 | `DocumentIndex` 三存储幂等收口、六类 IngestRecovery 归一 + DLQ 真容器用例、低置信问题池（落池 → 审核 → 走摄取管道回写 → 再问命中） |
-| 意图与路由 | 13a / 13b | 九类意图分类 + 离线评测（36 样本 94.4%）、五档图路由 + 四专家子图 + 零模型脚本档、D20 优先级映射 |
-| 观测 | 15 | micrometer-tracing + OTLP exporter + TraceTagger 打标（默认关闭）；接收端按用户决定不部署，将来启用零代码改动 |
-
-**验证基线**：`mvn verify` = 84 单测 + 10 条 IT（Docker UP 时真容器执行，DOWN 时 skip 而非 fail）；真中间件手测 17 项全绿。详见票面逐项勾选。
 
 ---
 
@@ -228,7 +208,7 @@ flowchart TB
   → TurnOrchestrator：会话归属校验 → 幂等落库 → ConversationTransition 三态流转 → 分流 → 异常兜底
   → 上下文管线：SessionSummaryCodec 读交接/滚动摘要 + history(20) 滑窗
                 → ConversationReferenceResolver 指代消解（失败回退原文，落库/审计仍保留原话）
-  → AgentReplyEngine：每轮构建 ToolRuntime → 路由图（ticket #13b）
+  → AgentReplyEngine：每轮构建 ToolRuntime → 五档意图路由图
       ├─ classify_intent 意图分类（消解后问题，单轮一次）：九类 + 置信度 → 日志与 intent_classifier 审计行；失败兜底 OTHER
       ├─ 五档分发：BUSINESS 查询专家(OrderTools) / REFUND 售后专家(TicketTools) / KNOWLEDGE 知识专家(PolicyTools) / HUMAN 转人工专家(TransferTools)
       │    └─ 四专家各自独立 prompt + 工具子集 + 可配模型；TransferTools 为所有 LLM 档基座逃生阀
@@ -247,7 +227,7 @@ flowchart TB
 afterdesk/
 ├── afterdesk-springboot/
 │   ├── src/main/java/com/afterdesk/
-│   │   ├── modules/                          # 新架构落点：六域四层 + platform
+│   │   ├── modules/                          # 六域四层结构（业务代码的目标落点）
 │   │   │   ├── conversation/                 # 会话：api / application / domain / adapter
 │   │   │   │   ├── api/                      # ChatController / ChatWebSocketHandler / WorkbenchController
 │   │   │   │   ├── application/              # TurnOrchestrator / SessionSummaryCodec / RollingSummaryService / ReferenceResolver / WsConnectionGate
@@ -257,10 +237,9 @@ afterdesk/
 │   │   │   ├── aftersale/                    # domain: TicketStatus / application: TicketService
 │   │   │   ├── trade/                        # domain: OrderState / LogisticsTraceStatus
 │   │   │   ├── knowledge/                    # application: ingest 六类归一 + DocumentIndex / LowConfidencePool
-│   │   │   ├── identity/                     # 身份域骨架（SysRole 3 处待后续批次）
-│   │   │   └── platform/                     # 架构占位（不依赖 modules）
-│   │   ├── chat/ / mall/ / order/ ...        # 存量平铺包：随票逐步绞杀，未迁移的实体/服务
-│   │   ├── common/ / config/ / security/ ... # 尚未迁移的存量平铺包
+│   │   │   └── identity/                     # 身份域骨架（仅四层包结构；业务仍在 security/user）
+│   │   ├── chat/ / mall/ / order/ ...        # 存量平铺包：尚未迁入六域的历史代码
+│   │   ├── common/ / config/ / security/ / platform/ ... # 尚未迁移的存量平铺包
 │   │   └── AfterDeskApplication.java
 │   ├── src/test/java/com/afterdesk/
 │   │   ├── architecture/                     # ArchUnit 五规则 + 负向演练
@@ -269,7 +248,7 @@ afterdesk/
 │   └── src/main/resources/
 │       ├── application.yml                   # 主配置（中间件地址默认走 localhost）
 │       ├── application-local.example.yml     # 私有配置模板（API Key / OSS）
-│       ├── prompts/                          # 六份专家提示词（带版本号）
+│       ├── prompts/                          # 提示词（四专家 + 指代改写，带版本号）
 │       ├── policies/                         # 演示用售后政策文档
 │       └── picture/                          # 演示商品图
 ├── docker-compose.yml                        # 本地中间件：MySQL / Redis / RabbitMQ / ES / Milvus
@@ -308,11 +287,11 @@ afterdesk/
 > ```
 > 实际凭据与 compose 一致：MySQL `root/afterdesk123`、RabbitMQ `admin/admin123`（管理台 http://localhost:15672）、Redis 无密码、ES/Milvus 无认证。镜像 tag 与 ReadVerse 复用（mysql:8.4 / redis:7.2 / rabbitmq:3.13-management），不重复占盘；Milvus standalone 未挂卷（Windows 上挂卷会使嵌入式 etcd 崩溃），数据随容器生命周期、删除后重新摄取即可。
 
-> **构建用 JDK 的锁定方式（ticket #01）**：Maven 通过项目内 `.mvn/toolchains.xml`（`.mvn/maven.config` 指向它）固定用 JDK 21 编译，**与终端的 `JAVA_HOME` 解耦**——即使 JAVA_HOME 指向 JDK 17，`mvn compile` 也会用 toolchain 声明的 JDK 21 的 javac。当前 toolchains 指向 `D:\jdk21`；换机器或升级 JDK 时改这一个文件即可。`.mvn/jvm.config` 的 `-Dfile.encoding=UTF-8` 让 Maven 进程与 forked javac 的 argfile 编码一致（Windows GBK 平台下不设会出现「读编译参数文件」的解码崩溃）。
+> **构建用 JDK 的锁定方式**：Maven 通过项目内 `.mvn/toolchains.xml`（`.mvn/maven.config` 指向它）固定用 JDK 21 编译，**与终端的 `JAVA_HOME` 解耦**——即使 JAVA_HOME 指向 JDK 17，`mvn compile` 也会用 toolchain 声明的 JDK 21 的 javac。当前 toolchains 指向 `D:\jdk21`；换机器或升级 JDK 时改这一个文件即可。`.mvn/jvm.config` 的 `-Dfile.encoding=UTF-8` 让 Maven 进程与 forked javac 的 argfile 编码一致（Windows GBK 平台下不设会出现「读编译参数文件」的解码崩溃）。
 
-> **测试与架构卡点（ticket #02 / #04）**：`mvn verify` = surefire 单测（ArchUnit 五规则 + 序列化 / 状态机 / Codec / Resolver / ToolContext 用例）+ failsafe 集成用例；无 Docker 时 IT 走 disabled / skip（**跳过而不是失败**），真容器用例覆盖 MySQL schema 与种子、RabbitMQ 连接、并发接管。ArchUnit 五规则：domain 无框架依赖 / api 不依赖 adapter+mapper / modules 六域无环 / platform 不依赖 modules / 分层方向；按 `modules.<域>.<层>` 包前缀渐进生效，旧平铺包不误伤。**验证卡点真实性**：往 `..domain..` 临时放一个 import Spring 的类，或让 `conversation/api` 注入 adapter，`mvn verify` 应 BUILD FAILURE，删除后恢复绿。Windows 会话若注入超长 `CODEBUDDY_MCP_CONFIG`，forked JVM 可能因 32KB 环境块崩溃，跑 verify 前先 `unset CODEBUDDY_MCP_CONFIG`。
+> **测试与架构卡点**：`mvn verify` = surefire 单测（ArchUnit 五规则 + 序列化 / 状态机 / Codec / Resolver / ToolContext 用例）+ failsafe 集成用例；无 Docker 时 IT 走 disabled / skip（**跳过而不是失败**），真容器用例覆盖 MySQL schema 与种子、RabbitMQ 连接、并发接管。ArchUnit 五规则：domain 无框架依赖 / api 不依赖 adapter+mapper / modules 六域无环 / platform 不依赖 modules / 分层方向；按 `modules.<域>.<层>` 包前缀渐进生效，旧平铺包不误伤。**验证卡点真实性**：往 `..domain..` 临时放一个 import Spring 的类，或让 `conversation/api` 注入 adapter，`mvn verify` 应 BUILD FAILURE，删除后恢复绿。Windows 会话若注入超长 `CODEBUDDY_MCP_CONFIG`，forked JVM 可能因 32KB 环境块崩溃，跑 verify 前先 `unset CODEBUDDY_MCP_CONFIG`。
 
-> **观测启用（ticket #15，按用户决定不启用）**：发送侧已接好（micrometer-tracing + OTLP exporter + TraceTagger 写入 `afterdesk.intent*` attributes），但 tracing **默认关闭**、接收端未部署——对业务零影响，17 项真环境手测就是在这个状态下跑通的。将来若需 Langfuse（云或自托管都兼容 OTel 端点），设三个环境变量即可，**无需改代码**：`TRACING_ENABLED=true`、`LANGFUSE_OTEL_ENDPOINT=https://<实例>/api/public/otel/v1/traces`、`LANGFUSE_BASIC_AUTH=<public-key>:<secret-key> 的 Base64`。注意 Langfuse v4 还要求 OTLP header 带 `x-langfuse-ingestion-version: 4` 才能实时入库。成本展示在 Langfuse 侧配模型价格映射。
+> **观测启用（默认不启用）**：发送侧已接好（micrometer-tracing + OTLP exporter + TraceTagger 写入 `afterdesk.intent*` attributes），但 tracing **默认关闭**、接收端未部署——对业务零影响。将来若需 Langfuse（云或自托管都兼容 OTel 端点），设三个环境变量即可，**无需改代码**：`TRACING_ENABLED=true`、`LANGFUSE_OTEL_ENDPOINT=https://<实例>/api/public/otel/v1/traces`、`LANGFUSE_BASIC_AUTH=<public-key>:<secret-key> 的 Base64`。注意 Langfuse v4 还要求 OTLP header 带 `x-langfuse-ingestion-version: 4` 才能实时入库。成本展示在 Langfuse 侧配模型价格映射。
 
 ### 2. 初始化数据库
 
@@ -456,7 +435,7 @@ npm run dev        # http://localhost:5175
 | `submitAfterSaleRequest` | 申请退款/退货/换货 | **只生成审批单** |
 | `transferToHuman` | 转人工（带优先级） | 改会话状态 |
 
-工具方法显式接收 `ToolContext`（ticket #10），经 `ToolRuntime.from(context)` 取回本轮 `userId / sessionId / sink / citations / traceId`；旧 `AgentContext` ThreadLocal 已删除。**越权查询一律按「不存在」返回**，模型拿到的数据永远是当前顾客自己的。每次调用经 `ToolRuntime.trace` 推 `TOOL_CALL` 帧并写入审计缓冲，答复落库后再由回填器补 `message_id`。
+工具方法显式接收 `ToolContext`，经 `ToolRuntime.from(context)` 取回本轮 `userId / sessionId / sink / citations / traceId`；旧 `AgentContext` ThreadLocal 已删除。**越权查询一律按「不存在」返回**，模型拿到的数据永远是当前顾客自己的。每次调用经 `ToolRuntime.trace` 推 `TOOL_CALL` 帧并写入审计缓冲，答复落库后再由回填器补 `message_id`。
 
 ### 3. 编排、状态机与上下文管线
 
@@ -641,24 +620,14 @@ compose 里的 Milvus standalone **故意没挂卷**（Windows 上挂 named volu
 
 ## Roadmap
 
-**已完成**
-
-- [x] 构建与测试地基（ticket #01 / #02 / #04）：JDK 21 toolchain、Testcontainers、ArchUnit 五规则与负向演练
-- [x] 会话 / 上下文核心链路（ticket #05 / #06 / #07 / #10 / #12）：三值状态机、帧 seam、编排收口、工具上下文与审计、摘要 + 滑窗 + 指代消解
-- [x] 意图分类与图路由（ticket #13a / #13b）：九类/五档映射、四专家子图、零模型脚本档、离线评测 36 样本 94.4%
-- [x] 知识库收口（ticket #11a / #11b / #14）：DocumentIndex 三存储幂等、IngestRecovery 六类归一 + DLQ、低置信池审核补录闭环
-- [x] 交易与售后 CAS（ticket #08 / #09）：OrderState / TicketStatus、支付/取消/审批/退款四写入点并发守卫
-- [x] 本地中间件 Docker Compose 一键起（5 个容器，`afterdesk` 分组）
-- [x] 真容器 IT 10 条 + 真中间件手测 17 项全部跑通
-- [x] 观测打标（ticket #15 发送侧）：TraceTagger + OTLP exporter，默认关闭；接收端按用户决定不部署
-
-**后续可做**
+核心链路（会话状态机、CAS 并发守卫、意图图路由、知识库闭环、上下文管线）与工程质量（ArchUnit 卡点、真容器用例）已全部落地并有测试覆盖。接下来可做的事：
 
 - [ ] 支付接入真实渠道（现在是余额支付，在线支付通道留了 `ONLINE` 枚举但未实现）
 - [ ] 多租户与店铺维度（当前是单店铺模型）
 - [ ] 知识库支持增量更新与文档版本
 - [ ] 若需观测：启用 Langfuse Cloud 免费档或自托管，配 3 个环境变量即可（零代码改动）
 - [ ] 库存并发压测、生产级密钥托管与审计合规
+- [ ] 存量平铺包（`chat` / `mall` / `order` / `knowledge` / `user`）继续迁入 `modules/` 六域
 
 ---
 
