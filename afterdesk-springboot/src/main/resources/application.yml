@@ -91,12 +91,15 @@ spring:
       api-key: ${DASHSCOPE_API_KEY:}
       chat:
         options:
-          # qwen3.8-27b 额度已用尽；换成免费额度充足的 qwen3.8-max（可用 AI_CHAT_MODEL 覆盖）
-          model: ${AI_CHAT_MODEL:qwen3.8-max}
+          # qwen3.8-max 免费额度已用尽（AllocationQuota.FreeTierOnly）；换成 qwen4-max
+          # （可用模型以百炼控制台为准，可用 AI_CHAT_MODEL 覆盖）
+          model: ${AI_CHAT_MODEL:qwen4-max}
           temperature: 0.5
       embedding:
         options:
-          model: ${AI_EMBEDDING_MODEL:qwen3.7-text-embedding-flash}
+          # qwen3.7-text-embedding-flash 免费额度已用尽；换 qwen3.7-text-embedding
+          # （同为 1024 维，Milvus 已有索引无需重建）
+          model: ${AI_EMBEDDING_MODEL:qwen3.7-text-embedding}
 
 afterdesk:
   agent:
@@ -142,10 +145,10 @@ afterdesk:
       url: ${ES_URL:http://localhost:9200}
       index: afterdesk_kb_chunk
     rerank:
-      # qwen3.7-text-rerank 额度用尽（403 AllocationQuota.FreeTierOnly），
-      # 换到有额度的 qwen3-vl-rerank（接口同样是 text-rerank，返回结构一致）
+      # qwen3.7-text-rerank 实测文本分差 0.097（vl-rerank 仅 0.028，多模态模型对纯文本区分度弱），
+      # 且兼容 OpenAI rerank 接口（vl-rerank 不支持）——token 消耗和系统提示词都更省
       enabled: true
-      model: qwen3-vl-rerank
+      model: qwen3.7-text-rerank
       top-n: 8
       timeout-ms: 4000
 

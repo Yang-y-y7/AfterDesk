@@ -290,7 +290,7 @@ afterdesk/
 > docker exec -i ad-mysql mysql -uroot -pafterdesk123 --default-character-set=utf8mb4 < sql/init.sql
 > docker exec -i ad-mysql mysql -uroot -pafterdesk123 --default-character-set=utf8mb4 afterdesk < sql/demo-data.sql
 > ```
-> 实际凭据与 compose 一致：MySQL `root/afterdesk123`、RabbitMQ `guest/guest`（管理台 http://localhost:15672）、Redis 无密码、ES/Milvus 无认证。镜像 tag 与 ReadVerse 复用（mysql:8.4 / redis:7.2 / rabbitmq:3.13-management），不重复占盘；Milvus standalone 未挂卷（Windows 上挂卷会使嵌入式 etcd 崩溃），数据随容器生命周期、删除后重新摄取即可。
+> 实际凭据与 compose 一致：MySQL `root/afterdesk123`、RabbitMQ `admin/admin123`（管理台 http://localhost:15672）、Redis 无密码、ES/Milvus 无认证。镜像 tag 与 ReadVerse 复用（mysql:8.4 / redis:7.2 / rabbitmq:3.13-management），不重复占盘；Milvus standalone 未挂卷（Windows 上挂卷会使嵌入式 etcd 崩溃），数据随容器生命周期、删除后重新摄取即可。
 
 > **构建用 JDK 的锁定方式（ticket #01）**：Maven 通过项目内 `.mvn/toolchains.xml`（`.mvn/maven.config` 指向它）固定用 JDK 21 编译，**与终端的 `JAVA_HOME` 解耦**——即使 JAVA_HOME 指向 JDK 17，`mvn compile` 也会用 toolchain 声明的 JDK 21 的 javac。当前 toolchains 指向 `D:\jdk21`；换机器或升级 JDK 时改这一个文件即可。`.mvn/jvm.config` 的 `-Dfile.encoding=UTF-8` 让 Maven 进程与 forked javac 的 argfile 编码一致（Windows GBK 平台下不设会出现「读编译参数文件」的解码崩溃）。
 
