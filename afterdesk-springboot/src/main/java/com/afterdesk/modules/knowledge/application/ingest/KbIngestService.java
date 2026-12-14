@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.service;
+package com.afterdesk.modules.knowledge.application.ingest;
 
 import com.afterdesk.knowledge.RagProperties;
 import com.afterdesk.knowledge.chunk.MarkdownChunker;
@@ -91,22 +91,11 @@ public class KbIngestService {
                     doc.getId(), doc.getTitle(), children.size(), System.currentTimeMillis() - start);
         } catch (Exception e) {
             log.error("ingest failed doc={}", documentId, e);
-            updateStatus(doc, "FAILED", friendlyError(e));
+            // 文案统一（ticket #11b）：解析时与重试耗尽时写同一套中文口径（IngestRecoveryTexts）
+            updateStatus(doc, "FAILED", IngestRecoveryTexts.friendlyError(e));
 
             throw new IllegalStateException("文档解析失败: " + e.getMessage(), e);
         }
-    }
-
-    /** 把 Tika / IO 的英文异常翻成能看懂的原因，原始异常仍写日志 */
-    private String friendlyError(Exception e) {
-        String msg = String.valueOf(e.getMessage());
-        if (msg.contains("源文件不存在")) return msg;
-        if (msg.contains("no content") || msg.contains("文档解析后没有可索引的内容")) return "文档解析后没有可索引的内容";
-        if (msg.contains("Length to read") || msg.contains("Unexpected end") || msg.contains("Truncated")) {
-            return "文件内容不完整或格式不受支持，请检查文件是否损坏";
-        }
-        if (msg.contains("Password") || msg.contains("encrypted")) return "文档已加密，请去除密码后再上传";
-        return "文档解析失败，请确认文件格式与内容是否正常";
     }
 
     /** 用 Tika 抽文本；缺文件或空内容会抛出明确异常 */

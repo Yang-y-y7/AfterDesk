@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.service;
+package com.afterdesk.modules.knowledge.application.ingest;
 
 import com.afterdesk.knowledge.config.KbRabbitConfig;
 import lombok.RequiredArgsConstructor;

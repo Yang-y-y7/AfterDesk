@@ -5,6 +5,7 @@ import com.afterdesk.knowledge.entity.KbChunk;
 import com.afterdesk.knowledge.entity.KbDocument;
 import com.afterdesk.knowledge.entity.KbIngestFailure;
 import com.afterdesk.knowledge.mapper.KbChunkMapper;
+import com.afterdesk.modules.knowledge.application.ingest.KbIngestService;
 import com.afterdesk.knowledge.mapper.KbDocumentMapper;
 import com.afterdesk.knowledge.config.KbRabbitConfig;
 import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;

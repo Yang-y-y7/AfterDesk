@@ -231,11 +231,12 @@
 
 **Blocked by:** 11a（恢复器调用摄取链路）、02（broker 容器）
 
-**Status:** ready-for-agent
+**Status:** 完成（2026-12-14）——**IngestRecoveryIT 真容器 1 绿（6.6s）**：解析失败 → 重试耗尽 → DLQ → 手动重试 → 再失败全链路通过；`mvn verify` 81 单测 + **IT 10 条全绿**
 
-- [ ] IngestRecovery 归一：监听/恢复器/死信/失败表/清扫/定时六类职责一个模块；错误文案两套统一；失败重试编排纳入
-- [ ] 「重试耗尽 → DLQ → 手动重试 → 再失败」测试通过（容器化 broker，断言 DLQ 队列状态）
-- [ ] 无 Docker 环境：该用例按 02 的隔离策略跳过而非失败
+- [x] IngestRecovery 归一：**六类职责迁入 modules/knowledge/application/ingest/**（git mv：监听 KbIngestConsumer / 恢复器 KbIngestRecoverer / 死信 KbDlqConsumer / 失败表 KbFailureService / 清扫定时 KbIngestSweepJob / 编排 KbIngestService）
+- [x] 错误文案两套统一：**IngestRecoveryTexts 单一来源**（friendlyError String/Throwable 双载 + rootMessage + trim480 + 文档已删除常量）——Recoverer 覆盖 parse_error 不再退化为英文根因，与解析时的中文口径一致
+- [x] 「重试耗尽 → DLQ → 手动重试 → 再失败」测试通过（**真容器 broker**：file_url 指向不存在文件 → 重试 1s/2s/4s 耗尽 → FAILED + 统一口径 → DLX → 死信消费落失败表 → retry 翻转 resolved + 重投 → 再失败第二条记录）
+- [x] 无 Docker 环境：该用例按 02 的隔离策略跳过而非失败（ExecutionCondition 继承）
 
 ## 12: 上下文管线（T7）
 

@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.mq;
+package com.afterdesk.modules.knowledge.application.ingest;
 
 import com.afterdesk.knowledge.entity.KbDocument;
 import com.afterdesk.knowledge.mapper.KbDocumentMapper;
@@ -28,7 +28,9 @@ public class KbIngestRecoverer implements MessageRecoverer {
             KbDocument patch = new KbDocument();
             patch.setId(documentId);
             patch.setStatus("FAILED");
-            patch.setParseError(trim(rootMessage(cause)));
+            // 文案统一（ticket #11b）：与解析失败同一套中文口径，不再覆盖成英文根因
+            patch.setParseError(IngestRecoveryTexts.trim480(
+                    IngestRecoveryTexts.friendlyError(IngestRecoveryTexts.rootMessage(cause))));
             documentMapper.updateById(patch);
             log.error("kb ingest exhausted retries, doc={} -> DLQ", documentId);
         }

@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.mq;
+package com.afterdesk.modules.knowledge.application.ingest;
 
 import com.afterdesk.knowledge.entity.KbDocument;
 import com.afterdesk.knowledge.entity.KbIngestFailure;
