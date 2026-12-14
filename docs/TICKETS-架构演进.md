@@ -305,12 +305,12 @@
 
 **Blocked by:** None（can start immediately，任意时点插队）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-14）——`mvn verify` 84 单测 + IT 10 全绿；**Langfuse 端可见性手测挂起**（需 Langfuse 实例 + DASHSCOPE_API_KEY；启用方法已写入 README）
 
-- [ ] micrometer-tracing-bridge-otel + OTLP exporter 接入
-- [ ] Langfuse 对接（自托管 or 云，实施前定）
-- [ ] TraceTagger：意图/置信度写入 span attributes
-- [ ] 验收：Langfuse 可见完整 trace 与成本
+- [x] micrometer-tracing-bridge-otel + OTLP exporter 接入（版本由 Boot BOM 管理；tracing 默认关闭——无 Collector 时 exporter 反复重连产生噪音，`TRACING_ENABLED=true` 启用，方法写入 README）
+- [x] Langfuse 对接：按 **OTel 端点方式**（自托管/云统一 `LANGFUSE_OTEL_ENDPOINT` + `LANGFUSE_BASIC_AUTH` 环境变量注入，不锁部署形态——票面「实施前定」的落地是可配置而非二选一）；成本展示在 Langfuse 侧配模型价格映射
+- [x] TraceTagger：意图/置信度/tier/priority/分类耗时写入 span attributes（`afterdesk.intent*` 前缀；分类节点 ConversationGraph.classify 接入）；无 span 上下文（NoopSpan）静默安全——观测层永不阻断业务；单测 3 条（含兜底路径 OTHER 打标）
+- [ ] 验收：Langfuse 可见完整 trace 与成本（**挂起待环境**：Langfuse 实例 + API_KEY，启用后由真实对话产生 trace）
 
 ---
 

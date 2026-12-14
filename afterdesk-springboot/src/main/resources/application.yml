@@ -24,6 +24,18 @@ management:
         afterdesk.ai.reply: true
         afterdesk.rag.retrieve: true
         http.server.requests: true
+  # 分布式追踪（ticket #15）：micrometer-tracing-bridge-otel + OTLP exporter。
+  # 默认关闭（无 Langfuse/Collector 时 exporter 会反复重连产生噪音）；启用方法见 README：
+  #   TRACING_ENABLED=true + LANGFUSE_OTEL_ENDPOINT + LANGFUSE_BASIC_AUTH（public:secret 的 Base64）
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${LANGFUSE_OTEL_ENDPOINT:http://localhost:3000/api/public/otel/v1/traces}
+      headers:
+        Authorization: "Basic ${LANGFUSE_BASIC_AUTH:}"
 
 spring:
   application:

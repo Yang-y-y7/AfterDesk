@@ -146,6 +146,8 @@ public class ConversationGraph {
                 decision.intent().tier(), decision.intent().priority(), cost);
         runtime.setIntentDecision(decision);
         runtime.recordIntentAudit(question, decision, cost);
+        // 观测打标（ticket #15）：意图/置信度/路由档位写入当前 span，Langfuse 里每轮可见
+        com.afterdesk.modules.agent.application.TraceTagger.tagIntent(runtime.sessionId(), decision, cost);
         // 专家档靠 messages 传话：渲染后的本轮输入作为本轮 UserMessage（子图 includeContents 接收）
         return Map.of(KEY_INTENT, decision.intent(),
                 KEY_MESSAGES, List.of(new UserMessage(state.value(KEY_TURN_INPUT, String.class).orElse(question))));
