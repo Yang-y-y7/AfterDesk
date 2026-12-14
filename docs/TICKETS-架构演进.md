@@ -115,7 +115,7 @@
 
 **Blocked by:** 04（骨架与卡点）、02（并发双接管集成用例需要容器化测试库）
 
-**Status:** 代码完成（2026-12-12）——穷举测试绿（24 组合对账 10+5+9）+ chat 域状态/角色字面量收编清零 + 三处条件更新守卫；**并发集成用例就绪但 skipped**（Docker 未运行，待环境真跑）；**手测挂起**（同 03，待中间件）
+**Status:** 代码完成（2026-12-12）——穷举测试绿（24 组合对账 10+5+9）+ chat 域状态/角色字面量收编清零 + 三处条件更新守卫；**并发集成用例已真容器转绿**（ConversationStateGuardIT，12-14）；**手测挂起**（同 03，待中间件）
 
 - [x] ConversationState / ConversationEvent / ConversationTransition 进 conversation domain；`transition(current, event)` 三值语义（MOVED/UNCHANGED 返回，非法组合抛 IllegalConversationTransitionException）
 - [x] 转移表落地（decision-rich，四轮审查定版）：事件 6 / 合法边 10（含 WAITING→WAITING 自环）/ 幂等组 5 / 真非法 9——与 PRD D15/D17/D24 同源
@@ -166,13 +166,7 @@
 - [x] 取消订单的既有 CAS 保留为范式（CANCEL_CAS 目标集枚举化）；**支付确认订单改条件更新**（.eq(status,0) → 冲突抛异常回滚扣款；钱包扣款同 REQUIRED 事务，禁止改 REQUIRES_NEW）
 - [x] 并发集成用例（TradeConcurrencyIT）：双取消→库存只回补一次（5+3=8）+ 钱包只加一次（30）；双支付→钱包只扣一次（100-10=90）+ SUCCESS 支付单仅 1 条——**skipped 待 Docker**
 - [x] 后台管理对订单表的直连收回查询服务（AdminOrderController 的 OrderMainMapper 移除 → OrderQueryService.pageAll）
-
-- [ ] OrderState 进 trade domain：枚举 0–6 + label + 守卫（取消/收货/售后/还原目标）
-- [ ] 重复中文状态数组合一（查询侧改调 label，删除发货方法内联数组）；售后还原的时间反推逻辑由守卫表达、SQL 留 adapter
-- [ ] 验收 grep 四类全清零：setStatus(N) / getStatus()==N / eq(getStatus,N) / set(getStatus,N)；物流轨迹状态常量化（否则四类 grep 必红）
-- [ ] 取消订单的既有条件更新（防库存重复回补）保留为 CAS 范式；支付确认订单改条件更新（冲突抛异常回滚扣款；钱包扣款同事务，禁止改 REQUIRES_NEW）
-- [ ] 并发集成用例：双取消仅一次成功且库存只回补一次；双支付仅扣款一次
-- [ ] 后台管理对订单表的直连收回查询服务
+- [ ] 手测：下单 → 支付 → 取消 / 确认收货 / 发货（**挂起待中间件**）
 
 ## 09: 售后域 + 审批/退款 CAS + 过期提示（T4.1/T4.2）
 
@@ -180,7 +174,7 @@
 
 **Blocked by:** 08（02 经传递满足：三条必红用例为并发集成）
 
-**Status:** 代码完成（2026-12-14）——`mvn verify` 75 单测绿（含 TicketStatus 守卫单测 4）+ IT 9 skip；**三条必红用例就绪但 skipped 待 Docker**；**手测挂起**（待中间件）
+**Status:** 代码完成（2026-12-14）——`mvn verify` 75 单测绿（含 TicketStatus 守卫单测 4）+ **ApprovalRefundConcurrencyIT 真容器 3 绿**（并发 approve/过期双断言/并发退款）；**手测挂起**（待中间件）
 
 - [x] 工单状态机进 domain：**TicketStatus 迁位 modules/aftersale/domain**（git mv，全仓 import 更新）+ 守卫单测 4 条（合法流转/非法流转含状态与动作名/未知动作/label 全覆盖）；**TicketService 迁位 modules/aftersale/application**（AGENTS.md 目标落位；四个引用方 import 同步）；审批单四态判定收敛进 requirePending
 - [x] approve 改 CAS：claim 占用（PENDING → APPROVED，抢不到抛冲突）+ 工具执行同事务（失败整体回滚回到 PENDING）+ 结果补写；reject 同样 CAS 占用——双击/双端并发只建一张工单
@@ -189,14 +183,6 @@
 - [x] 退款单表补 ticket_no 唯一键（init.sql + test-schema 同步；存量环境先查重再 ALTER：`ALTER TABLE refund_record ADD UNIQUE KEY uk_ticket (ticket_no);`）；取消订单的合成 CANCEL-<orderNo> 路径受订单 CAS 保护不冲突（#08 已回归口径）
 - [x] transit 改条件更新（起始状态 CAS + 影响行数判定，双坐席并发操作同一工单单赢家）
 - [ ] 手测：工作台接管 → 工单通过/拒绝/退款（**挂起待中间件**）
-
-- [ ] 工单状态机进 domain（现有转移雏形补枚举化）+ 守卫单测；审批单四态进 domain
-- [ ] approve 改 CAS：条件更新以影响行数判定（双击/多端并发只成功一次）
-- [ ] 过期落库独立事务（REQUIRES_NEW）或定时任务扫描——不再随主事务回滚
-- [ ] 过期判断前置/按状态分支提示语：过期后操作提示「已过期，请重新发起」（提示语与状态双断言）
-- [ ] 三条必红用例修复转绿：① 并发 approve 仅一次成功；② 过期后状态=EXPIRED 且提示语正确；③ 双线程并发退款同一工单——退款单 1 条、钱包只加一次
-- [ ] 退款单表补 ticket_no 唯一键（存量环境先查重再 ALTER；取消订单的合成 ticket_no 路径一并回归，受订单 CAS 保护不冲突）
-- [ ] 工单流转改条件更新（内存判断后直接按主键更新的现状移除）
 
 ## 10: ToolRuntime + 工具审计（T5.1–T5.3）
 
