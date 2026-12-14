@@ -31,12 +31,9 @@ public class OrderQueryService {
     private final LogisticsTraceMapper logisticsMapper;
     private final ProductMapper productMapper;
 
-    public static final String[] STATUS_NAMES = {"待付款", "待发货", "已发货", "已完成", "已取消", "售后中", "已退款"};
-
-    /** 数字状态转中文名 */
+    /** 数字状态转中文名：语义收口到 OrderState 枚举（ticket #08，原 STATUS_NAMES 数组删除） */
     public String statusName(Integer status) {
-        if (status == null || status < 0 || status >= STATUS_NAMES.length) return "未知";
-        return STATUS_NAMES[status];
+        return com.afterdesk.modules.trade.domain.OrderState.label(status);
     }
 
     /** 取订单并校验归属 */
@@ -64,6 +61,14 @@ public class OrderQueryService {
                 .eq(OrderMain::getUserId, userId)
                 .orderByDesc(OrderMain::getId)
                 .last("limit " + Math.min(limit, 20)));
+    }
+
+    /** 后台订单分页（ticket #08：AdminOrderController 的直连 Mapper 收回查询服务，status 为空表示全部） */
+    public com.baomidou.mybatisplus.core.metadata.IPage<OrderMain> pageAll(Integer status, Integer page, Integer size) {
+        return orderMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
+                Wrappers.<OrderMain>lambdaQuery()
+                        .eq(status != null, OrderMain::getStatus, status)
+                        .orderByDesc(OrderMain::getId));
     }
 
     /** 订单明细快照 */
@@ -124,11 +129,18 @@ public class OrderQueryService {
                 .signedAt(signedAt)
                 .returnDays(returnDays);
 
-        if (o.getStatus() == 4) return b.allowed(false).reason("订单已取消，无需申请售后").build();
-        if (o.getStatus() == 5) return b.allowed(false).reason("该订单已有处理中的售后申请").build();
-        if (o.getStatus() == 0) return b.allowed(false).reason("订单未付款，无法申请售后").build();
-        if (o.getStatus() == 1) return b.allowed(true).reason("订单尚未发货，可直接申请退款").build();
-        if (o.getStatus() == 2) return b.allowed(true).reason("订单运输中，可申请退款或拒收").build();
+        com.afterdesk.modules.trade.domain.OrderState current =
+                com.afterdesk.modules.trade.domain.OrderState.fromCode(o.getStatus());
+        if (current == com.afterdesk.modules.trade.domain.OrderState.CANCELLED)
+            return b.allowed(false).reason("订单已取消，无需申请售后").build();
+        if (current == com.afterdesk.modules.trade.domain.OrderState.IN_AFTER_SALE)
+            return b.allowed(false).reason("该订单已有处理中的售后申请").build();
+        if (current == com.afterdesk.modules.trade.domain.OrderState.PENDING_PAYMENT)
+            return b.allowed(false).reason("订单未付款，无法申请售后").build();
+        if (current == com.afterdesk.modules.trade.domain.OrderState.PAID)
+            return b.allowed(true).reason("订单尚未发货，可直接申请退款").build();
+        if (current == com.afterdesk.modules.trade.domain.OrderState.SHIPPED)
+            return b.allowed(true).reason("订单运输中，可申请退款或拒收").build();
 
         if (signedAt == null) return b.allowed(false).reason("未查到签收时间，请联系人工核实").build();
         long days = ChronoUnit.DAYS.between(signedAt, LocalDateTime.now());

@@ -96,7 +96,7 @@ public class PaymentService {
         PayRecord done = findSuccess(orderNo);
         if (done != null) return done;
 
-        if (order.getStatus() != 0) throw BizException.conflict("只有待付款订单可以支付");
+        if (order.getStatus() != com.afterdesk.modules.trade.domain.OrderState.PENDING_PAYMENT.code()) throw BizException.conflict("只有待付款订单可以支付");
 
         if (channel != null && !channel.isBlank() && !CHANNEL_BALANCE.equalsIgnoreCase(channel)) {
             throw BizException.conflict("当前只支持余额支付，请充值后重试");
@@ -126,12 +126,18 @@ public class PaymentService {
         patch.setPaidAt(LocalDateTime.now());
         payMapper.updateById(patch);
 
-        OrderMain orderPatch = new OrderMain();
-        orderPatch.setId(order.getId());
-        orderPatch.setStatus(1);
-        orderPatch.setPayTime(LocalDateTime.now());
-        orderPatch.setPayAmount(order.getPayAmount());
-        orderMapper.updateById(orderPatch);
+        // 支付确认订单改条件更新（ticket #08 / R15）：双击/并发支付只有一个能把 0 → 1，
+        // 抢不到的抛冲突回滚——钱包扣款与订单确认在同一 REQUIRED 事务里，扣款一并回滚，
+        // 不会出现「扣了钱但订单没付」（钱包侧禁止改 REQUIRES_NEW）。
+        int claimed = orderMapper.update(null, Wrappers.<OrderMain>lambdaUpdate()
+                .set(OrderMain::getStatus, com.afterdesk.modules.trade.domain.OrderState.PAID.code())
+                .set(OrderMain::getPayTime, LocalDateTime.now())
+                .set(OrderMain::getPayAmount, order.getPayAmount())
+                .eq(OrderMain::getId, order.getId())
+                .eq(OrderMain::getStatus, com.afterdesk.modules.trade.domain.OrderState.PENDING_PAYMENT.code()));
+        if (claimed == 0) {
+            throw BizException.conflict("订单支付状态刚发生变化，请刷新后重试");
+        }
 
         log.info("order paid no={} payNo={} channel={} amount={}", orderNo, pay.getPayNo(), ch, order.getPayAmount());
         return payMapper.selectById(pay.getId());

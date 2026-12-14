@@ -158,7 +158,14 @@
 
 **Blocked by:** 04（可与 05 并行）、02（并发集成用例需要容器化测试库）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-14）——`mvn verify` 71 单测绿（全量）+ 订单四类 grep/`setSql CASE`/`STATUS_NAMES` 数组全清零 + pay CAS 落地；**TradeConcurrencyIT（双取消/双支付）就绪但 skipped 待 Docker**；**手测挂起**（待中间件）
+
+- [x] OrderState 进 trade domain：枚举 0–6 + label + 守卫（cancellable/refundOnCancel/receivable/shippable/eligibleForAfterSale）+ 状态集常量（CANCEL_CAS/AFTER_SALE_ELIGIBLE/PAYMENT_CAS）+ restoreTarget 时间反推（restoreAfterSale 的 SQL CASE 改为守卫表达 + eq(status=5) CAS，快照无变化窗口）
+- [x] 重复中文状态数组合一（OrderQueryService.STATUS_NAMES 删除 → OrderState.label；ship 内联数组同步删除）
+- [x] 验收 grep 四类全清零（setStatus(N) / getStatus()==N / eq|in|set(getStatus,N) / LogisticsTrace setStatus(N)→**LogisticsTraceStatus.SHIPPED** 常量）；**Product 的上架状态（p.getStatus()!=1，4 处）不属订单状态范畴，不在本票验收**
+- [x] 取消订单的既有 CAS 保留为范式（CANCEL_CAS 目标集枚举化）；**支付确认订单改条件更新**（.eq(status,0) → 冲突抛异常回滚扣款；钱包扣款同 REQUIRED 事务，禁止改 REQUIRES_NEW）
+- [x] 并发集成用例（TradeConcurrencyIT）：双取消→库存只回补一次（5+3=8）+ 钱包只加一次（30）；双支付→钱包只扣一次（100-10=90）+ SUCCESS 支付单仅 1 条——**skipped 待 Docker**
+- [x] 后台管理对订单表的直连收回查询服务（AdminOrderController 的 OrderMainMapper 移除 → OrderQueryService.pageAll）
 
 - [ ] OrderState 进 trade domain：枚举 0–6 + label + 守卫（取消/收货/售后/还原目标）
 - [ ] 重复中文状态数组合一（查询侧改调 label，删除发货方法内联数组）；售后还原的时间反推逻辑由守卫表达、SQL 留 adapter
