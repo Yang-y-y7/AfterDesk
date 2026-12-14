@@ -22,10 +22,10 @@ import org.testcontainers.containers.RabbitMQContainer;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 public abstract class AbstractIntegrationTest {
 
-    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0.36")
+    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4")
             .withDatabaseName("afterdesk_test");
 
-    static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:3.12-alpine");
+    static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:3.13-management");
 
     /** cancel/restoreStock 的 ProductCache.evict 走 Redis——测试容器必须提供（ticket #14 实测补齐） */
     static final org.testcontainers.containers.GenericContainer<?> REDIS =
