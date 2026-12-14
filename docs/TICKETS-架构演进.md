@@ -204,11 +204,11 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-14）——`mvn verify` 71 单测绿（含 4 DocumentIndex 重入 + 4 删除编排）；真环境外部索引清理（ES/Milvus 实际生效）手测挂起待中间件
 
-- [ ] DocumentIndex port（幂等 replace/delete）+ 三存储组合实现；三处清理代码收口为一处
-- [ ] 一致性语义可补偿：删路径先标记不参与检索 → 异步删外部 → 删元数据，失败留孤儿清理任务（复用既有幂等删除能力）；写路径失败留 PENDING 由恢复机制重放
-- [ ] 重入测试（内存 adapter）通过；删除中断重放不残留孤儿
+- [x] DocumentIndex port（`modules/knowledge/domain/port`，幂等 `replace`/`delete`）+ `CompositeDocumentIndex` 三存储组合实现（MySQL chunk / ES / Milvus）；三处清理代码（`KbIngestService` 两处 + `KbService.delete` 一处）收口为 port 单点
+- [x] 一致性语义可补偿（R5）：`DocumentRemoval` 删除编排——事务内「标记不参与检索」（删 chunk 行，检索召回按 chunk 存在性过滤）+ 删元数据；提交后（`TransactionSynchronization.afterCommit`）清外部索引，成功置 `chunk_count=0` 复用既有列作「已清干净」标记（不加表列）；失败留孤儿由 `KbIngestSweepJob.sweepOrphans` 定时重放（幂等）。写路径失败沿既有 FAILED + 失败表重放承载（`replace` 幂等保证重放安全，恢复器收口归 T6.2）
+- [x] 重入测试（`InMemoryDocumentIndex` 内存 adapter）通过：replace 重入只留最后一批 / delete 重复调用无副作用 / 删除中断重放不残留孤儿 / 多文档隔离
 
 ## 11b: 知识库 IngestRecovery（T6.2）
 

@@ -1,15 +1,11 @@
 package com.afterdesk.knowledge.service;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.knowledge.RagProperties;
 import com.afterdesk.knowledge.chunk.MarkdownChunker;
 import com.afterdesk.knowledge.embed.EmbeddingService;
-import com.afterdesk.knowledge.entity.KbChunk;
 import com.afterdesk.knowledge.entity.KbDocument;
-import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;
-import com.afterdesk.knowledge.mapper.KbChunkMapper;
 import com.afterdesk.knowledge.mapper.KbDocumentMapper;
-import com.afterdesk.knowledge.vector.MilvusVectorStore;
+import com.afterdesk.modules.knowledge.domain.port.DocumentIndex;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.Tika;
@@ -27,8 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 文档解析流水线：读原件 → 切父子块 → 向量化 → 写 MySQL / Milvus / ES。
- * 重新解析前会先把旧块、旧索引、旧向量全部清掉，保证幂等。
+ * 文档解析流水线：读原件 → 切父子块 → 向量化 → 经 DocumentIndex 幂等写入三存储
+ * （MySQL / Milvus / ES，ticket #11a 收口——旧块清理与写入全部走 port 单点）。
  */
 @Slf4j
 @Service
@@ -36,16 +32,14 @@ import java.util.List;
 public class KbIngestService {
 
     private final KbDocumentMapper documentMapper;
-    private final KbChunkMapper chunkMapper;
     private final MarkdownChunker chunker;
     private final EmbeddingService embeddingService;
-    private final MilvusVectorStore vectorStore;
-    private final ElasticKeywordIndex keywordIndex;
+    private final DocumentIndex documentIndex;
     private final RagProperties props;
 
     private final Tika tika = new Tika();
 
-    /** 解析一篇文档：状态机 PARSING → EMBEDDING → READY/FAILED */
+    /** 解析一篇文档：状态机 PARSING → PARSING/EMBEDDING → READY/FAILED */
     public void ingest(Long documentId) {
         KbDocument doc = documentMapper.selectById(documentId);
         if (doc == null) {
@@ -66,55 +60,27 @@ public class KbIngestService {
                 return;
             }
 
-            // 重新解析前先清干净三处旧数据，保证多次解析结果一致（幂等）
-            chunkMapper.hardDeleteByDocument(doc.getId());
-            keywordIndex.deleteByDoc(doc.getId());
-            // Milvus 也要清：只删 MySQL 和 ES 会留下指向不存在 chunk 的孤儿向量，越解析越多
-            vectorStore.deleteByDocument(doc.getId());
-
             List<String> texts = children.stream().map(MarkdownChunker.Child::text).toList();
             // 批量向量化，一次请求算多段，减少调用次数
             List<float[]> vectors = embeddingService.embed(texts);
 
-            List<Long> ids = new ArrayList<>();
-            List<Long> docIds = new ArrayList<>();
-            List<Integer> nos = new ArrayList<>();
-            List<String> cats = new ArrayList<>();
-            List<String> contents = new ArrayList<>();
-
+            List<DocumentIndex.IndexedChunk> chunks = new ArrayList<>(children.size());
             for (int i = 0; i < children.size(); i++) {
                 MarkdownChunker.Child c = children.get(i);
-                KbChunk row = new KbChunk();
-                row.setDocumentId(doc.getId());
-                row.setChunkNo(c.no());
-                row.setParentNo(c.parentNo());
-                row.setTitlePath(c.titlePath());
-                row.setContent(c.text());
-                row.setParentContent(c.parentText());
-                row.setTokenCount(c.text().length());
-                row.setEmbeddingModel("qwen3.7-text-embedding-flash");
-                chunkMapper.insert(row);
-
-                ids.add(row.getId());
-                docIds.add(doc.getId());
-                nos.add(c.no());
-                cats.add(doc.getCategory());
-                contents.add(c.text());
+                chunks.add(new DocumentIndex.IndexedChunk(
+                        c.no(), c.parentNo(), c.titlePath(), c.text(), c.parentText(), vectors.get(i)));
             }
 
-            vectorStore.insert(ids, docIds, nos, cats, vectors);
+            // 幂等替换（T6.1 收口）：旧块清理 + 新块写入全部在 port 单点完成；
+            // 任何一步失败旧数据也不会与新数据混存，恢复重放（T6.2）直接重新 replace 即可
+            documentIndex.replace(doc.getId(), doc.getTitle(), doc.getCategory(), chunks);
 
             if (documentMapper.selectById(doc.getId()) == null) {
-                chunkMapper.hardDeleteByDocument(doc.getId());
-                vectorStore.deleteByDocument(doc.getId());
-                keywordIndex.deleteByDoc(doc.getId());
+                // 文档在解析期间被并发删除：把刚写入的索引再清掉（幂等），不回写状态
+                documentIndex.delete(doc.getId());
                 log.info("ingest rolled back, document {} was deleted concurrently", doc.getId());
                 return;
             }
-
-            List<KbChunk> rows = chunkMapper.selectList(Wrappers.<KbChunk>lambdaQuery()
-                    .eq(KbChunk::getDocumentId, doc.getId()));
-            keywordIndex.indexChunks(rows, doc.getTitle(), doc.getCategory());
 
             KbDocument patch = new KbDocument();
             patch.setId(doc.getId());
