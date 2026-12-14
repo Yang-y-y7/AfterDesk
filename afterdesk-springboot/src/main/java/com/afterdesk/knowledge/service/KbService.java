@@ -40,6 +40,8 @@ public class KbService {
     private final MilvusVectorStore vectorStore;
     private final ElasticKeywordIndex keywordIndex;
     private final RabbitTemplate rabbitTemplate;
+    /** 删除编排（ticket #11a）：三存储清理单点收口在 DocumentIndex，事务边界归编排类 */
+    private final com.afterdesk.modules.knowledge.application.DocumentRemoval documentRemoval;
 
     @org.springframework.beans.factory.annotation.Value("${afterdesk.rag.mq.exchange:afterdesk.kb.exchange}")
     private String kbExchange;
@@ -211,27 +213,14 @@ public class KbService {
         }
     }
 
-    /** 删除：清块/索引/向量，逻辑删文档并释放哈希唯一键 */
+    /**
+     * 删除：编排委托给 DocumentRemoval（ticket #11a 收口）——事务内标记不参与检索并删元数据，
+     * 提交后清 ES/Milvus 外部索引；外部失败留孤儿由 KbIngestSweepJob 定时重放，不再在
+     * 事务内直调外部存储（R5：回滚不对称）。
+     */
     @Transactional
     public void delete(Long id) {
-        KbDocument doc = documentMapper.selectById(id);
-        if (doc == null) throw BizException.notFound("文档不存在");
-
-        chunkMapper.hardDeleteByDocument(id);
-
-        documentMapper.update(null, Wrappers.<KbDocument>lambdaUpdate()
-                .set(KbDocument::getFileHash, null)
-                .eq(KbDocument::getId, id));
-        documentMapper.deleteById(id);
-        vectorStore.deleteByDocument(id);
-        keywordIndex.deleteByDoc(id);
-        // 文档删了，它的失败补偿记录也要收尾，否则后台一直提示「解析失败 N」
-        if (failureMapper != null) {
-            failureMapper.update(null, Wrappers.<KbIngestFailure>lambdaUpdate()
-                    .set(KbIngestFailure::getResolved, 1)
-                    .eq(KbIngestFailure::getDocumentId, id));
-        }
-        log.info("kb document deleted: {} ({})", id, doc.getTitle());
+        documentRemoval.remove(id);
     }
 
     /** 重新解析单篇 */
