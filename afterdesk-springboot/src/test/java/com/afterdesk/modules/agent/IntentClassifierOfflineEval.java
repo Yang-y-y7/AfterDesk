@@ -71,7 +71,9 @@ class IntentClassifierOfflineEval {
             long cost = System.currentTimeMillis() - t0;
             latencies.add(cost);
             confusion[IntentLabel.valueOf(s.expected()).ordinal()][d.intent().ordinal()]++;
-            perClassLatency.get(s.expected()).add(cost);
+            // expected 是字符串，perClassLatency 的 key 是枚举——必须先 valueOf（此前无 key 时跳过从未暴露）
+            IntentLabel expected = IntentLabel.valueOf(s.expected());
+            perClassLatency.get(expected).add(cost);
         }
 
         StringBuilder report = new StringBuilder();
