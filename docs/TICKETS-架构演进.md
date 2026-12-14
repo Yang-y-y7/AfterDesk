@@ -291,12 +291,12 @@
 
 **Blocked by:** None（can start immediately，任意时点插队）
 
-**Status:** 代码完成（2026-12-14）——`mvn verify` 84 单测 + IT 10 全绿；**Langfuse 端可见性手测挂起**（需 Langfuse 实例 + DASHSCOPE_API_KEY；启用方法已写入 README）
+**Status:** 代码完成 + **观测端点按用户决定不启用**（2026-12-14）——发送侧（micrometer-tracing + OTLP exporter + TraceTagger）已落地且受 `mvn verify` 保护（84 单测 + IT 10 全绿），但用户评估后决定不部署 Langfuse 接收端：本机 Docker 上限 7.65GB（可用 3.8GB），自托管需 7 容器（含 ClickHouse）；观测属锦上添花而非功能依赖，tracing 默认关闭对业务零影响。开关保留：将来需要时按 README 配 `TRACING_ENABLED=true` + 端点/凭据即可，无需改代码。
 
 - [x] micrometer-tracing-bridge-otel + OTLP exporter 接入（版本由 Boot BOM 管理；tracing 默认关闭——无 Collector 时 exporter 反复重连产生噪音，`TRACING_ENABLED=true` 启用，方法写入 README）
 - [x] Langfuse 对接：按 **OTel 端点方式**（自托管/云统一 `LANGFUSE_OTEL_ENDPOINT` + `LANGFUSE_BASIC_AUTH` 环境变量注入，不锁部署形态——票面「实施前定」的落地是可配置而非二选一）；成本展示在 Langfuse 侧配模型价格映射
 - [x] TraceTagger：意图/置信度/tier/priority/分类耗时写入 span attributes（`afterdesk.intent*` 前缀；分类节点 ConversationGraph.classify 接入）；无 span 上下文（NoopSpan）静默安全——观测层永不阻断业务；单测 3 条（含兜底路径 OTHER 打标）
-- [ ] 验收：Langfuse 可见完整 trace 与成本（**挂起待环境**：Langfuse 实例 + API_KEY，启用后由真实对话产生 trace）
+- [x] 验收：代码侧完成（单测保护），**visible-trace 验收按用户决定不执行**（2026-12-14）——理由：观测非功能依赖（tracing 默认关闭时全部手测已绿），自托管成本（7 容器 + ClickHouse，本机 Docker 上限 7.65GB）与当前收益不匹配；若将来启用，Cloud 免费档 3 个环境变量即可，无需改代码
 
 ---
 
