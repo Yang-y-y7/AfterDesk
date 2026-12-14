@@ -227,34 +227,34 @@ flowchart TB
 afterdesk/
 ├── afterdesk-springboot/
 │   ├── src/main/java/com/afterdesk/
-│   │   ├── modules/                          # 六域四层结构（业务代码的目标落点）
-│   │   │   ├── conversation/                 # 会话：api / application / domain / adapter
-│   │   │   │   ├── api/                      # ChatController / ChatWebSocketHandler / WorkbenchController
-│   │   │   │   ├── application/              # TurnOrchestrator / SessionSummaryCodec / RollingSummaryService / ReferenceResolver / WsConnectionGate
-│   │   │   │   ├── domain/                   # ConversationState/Event/Transition / MessageRole / ChatFrame / port:FrameSinkPort
-│   │   │   │   └── adapter/ws/               # WsSessionRegistry / WsTurnSink
-│   │   │   ├── agent/                        # AgentReplyEngine / ToolRuntime / tools / approval / TraceTagger / routing（五档图路由）
-│   │   │   ├── aftersale/                    # domain: TicketStatus / application: TicketService
-│   │   │   ├── trade/                        # domain: OrderState / LogisticsTraceStatus
-│   │   │   ├── knowledge/                    # application: ingest 六类归一 + DocumentIndex / LowConfidencePool
-│   │   │   └── identity/                     # 身份域骨架（仅四层包结构；业务仍在 security/user）
-│   │   ├── chat/ / mall/ / order/ ...        # 存量平铺包：尚未迁入六域的历史代码
-│   │   ├── common/ / config/ / security/ / platform/ ... # 尚未迁移的存量平铺包
-│   │   └── AfterDeskApplication.java
+│   │   ├── modules/                          # 六域业务代码：按会话、智能体、售后、交易、知识、身份划分
+│   │   │   ├── conversation/                 # 会话域：连接、消息、编排与上下文
+│   │   │   │   ├── api/                      # 对外入口：会话接口、WebSocket 处理器、工作台接口
+│   │   │   │   ├── application/              # 应用逻辑：轮次编排、会话摘要、滑窗与指代消解
+│   │   │   │   ├── domain/                   # 领域模型：状态机、消息角色、帧协议与输出端口
+│   │   │   │   └── adapter/ws/               # 连接适配：会话注册表与单连接出口
+│   │   │   ├── agent/                        # 智能体域：意图图路由、四专家、工具运行时与审计
+│   │   │   ├── aftersale/                    # 售后域：工单状态机与工单服务
+│   │   │   ├── trade/                        # 交易域：订单状态与物流状态
+│   │   │   ├── knowledge/                    # 知识域：摄取恢复、三存储索引与删除补偿
+│   │   │   └── identity/                     # 身份域：目前仅保留四层包结构
+│   │   ├── aftersale/ / catalog/ / chat/ / knowledge/ / mall/ / order/ ... # 早期按功能平铺的业务代码，仍在运行
+│   │   ├── common/ / config/ / security/ / user/ / platform/ # 公共基础、配置、认证、用户与平台代码
+│   │   └── AfterDeskApplication.java          # 应用启动类
 │   ├── src/test/java/com/afterdesk/
-│   │   ├── architecture/                     # ArchUnit 五规则 + 负向演练
-│   │   ├── integration/                      # Testcontainers（MySQL/Redis/RabbitMQ，无 Docker 自动 skip）
-│   │   └── modules/                          # 序列化 / 状态机 / Codec / Resolver / ToolContext / 离线评测 / 低置信池用例
+│   │   ├── architecture/                     # 架构规则测试（ArchUnit）
+│   │   ├── integration/                      # 真容器集成测试（无 Docker 自动跳过）
+│   │   └── modules/                          # 领域逻辑与单元用例：序列化、状态机、编解码、审计等
 │   └── src/main/resources/
-│       ├── application.yml                   # 主配置（中间件地址默认走 localhost）
-│       ├── application-local.example.yml     # 私有配置模板（API Key / OSS）
-│       ├── prompts/                          # 提示词（四专家 + 指代改写，带版本号）
+│       ├── application.yml                   # 主配置（中间件默认连接本机）
+│       ├── application-local.example.yml     # 私有配置模板（密钥与对象存储）
+│       ├── prompts/                          # 提示词（四个专家与指代改写）
 │       ├── policies/                         # 演示用售后政策文档
 │       └── picture/                          # 演示商品图
-├── docker-compose.yml                        # 本地中间件：MySQL / Redis / RabbitMQ / ES / Milvus
+├── docker-compose.yml                        # 本地中间件：MySQL、Redis、RabbitMQ、ES、Milvus
 ├── afterdesk-vue/                            # 前端（Vue 3 + Vite）
 ├── sql/
-│   ├── init.sql                              # 建库建表 + 初始管理员
+│   ├── init.sql                              # 建库建表与初始管理员
 │   └── demo-data.sql                         # 可选演示数据
 ├── docs/screenshots/                         # 项目真实运行截图
 ├── README.md
@@ -280,18 +280,9 @@ afterdesk/
 | DashScope API Key | - | ✅（对话 / 向量 / 精排都走它） |
 | 阿里云 OSS | - | ⬜ 可选，不配也能跑，只是图片不落公网 |
 
-> **本地中间件已 compose 项目化（推荐）**：项目根 `docker-compose.yml` 一键起全部五个中间件（Docker Desktop 显示为 `afterdesk` 分组）：`docker compose up -d`，然后建库导入两把脚本：
-> ```bash
-> docker exec -i ad-mysql mysql -uroot -pafterdesk123 --default-character-set=utf8mb4 < sql/init.sql
-> docker exec -i ad-mysql mysql -uroot -pafterdesk123 --default-character-set=utf8mb4 afterdesk < sql/demo-data.sql
-> ```
-> 实际凭据与 compose 一致：MySQL `root/afterdesk123`、RabbitMQ `admin/admin123`（管理台 http://localhost:15672）、Redis 无密码、ES/Milvus 无认证。镜像 tag 与 ReadVerse 复用（mysql:8.4 / redis:7.2 / rabbitmq:3.13-management），不重复占盘；Milvus standalone 未挂卷（Windows 上挂卷会使嵌入式 etcd 崩溃），数据随容器生命周期、删除后重新摄取即可。
+项目根目录的 `docker-compose.yml` 一键启动 MySQL、Redis、RabbitMQ、Elasticsearch、Milvus 五个中间件：`docker compose up -d`（Docker Desktop 中显示为 `afterdesk` 分组）。compose 凭据为 MySQL `root/afterdesk123`、RabbitMQ `admin/admin123`（管理台 <http://localhost:15672>），Redis、ES、Milvus 无认证。Milvus 未挂数据卷，容器重建后需重新摄取知识库。
 
-> **构建用 JDK 的锁定方式**：Maven 通过项目内 `.mvn/toolchains.xml`（`.mvn/maven.config` 指向它）固定用 JDK 21 编译，**与终端的 `JAVA_HOME` 解耦**——即使 JAVA_HOME 指向 JDK 17，`mvn compile` 也会用 toolchain 声明的 JDK 21 的 javac。当前 toolchains 指向 `D:\jdk21`；换机器或升级 JDK 时改这一个文件即可。`.mvn/jvm.config` 的 `-Dfile.encoding=UTF-8` 让 Maven 进程与 forked javac 的 argfile 编码一致（Windows GBK 平台下不设会出现「读编译参数文件」的解码崩溃）。
-
-> **测试与架构卡点**：`mvn verify` = surefire 单测（ArchUnit 五规则 + 序列化 / 状态机 / Codec / Resolver / ToolContext 用例）+ failsafe 集成用例；无 Docker 时 IT 走 disabled / skip（**跳过而不是失败**），真容器用例覆盖 MySQL schema 与种子、RabbitMQ 连接、并发接管。ArchUnit 五规则：domain 无框架依赖 / api 不依赖 adapter+mapper / modules 六域无环 / platform 不依赖 modules / 分层方向；按 `modules.<域>.<层>` 包前缀渐进生效，旧平铺包不误伤。**验证卡点真实性**：往 `..domain..` 临时放一个 import Spring 的类，或让 `conversation/api` 注入 adapter，`mvn verify` 应 BUILD FAILURE，删除后恢复绿。Windows 会话若注入超长 `CODEBUDDY_MCP_CONFIG`，forked JVM 可能因 32KB 环境块崩溃，跑 verify 前先 `unset CODEBUDDY_MCP_CONFIG`。
-
-> **观测启用（默认不启用）**：发送侧已接好（micrometer-tracing + OTLP exporter + TraceTagger 写入 `afterdesk.intent*` attributes），但 tracing **默认关闭**、接收端未部署——对业务零影响。将来若需 Langfuse（云或自托管都兼容 OTel 端点），设三个环境变量即可，**无需改代码**：`TRACING_ENABLED=true`、`LANGFUSE_OTEL_ENDPOINT=https://<实例>/api/public/otel/v1/traces`、`LANGFUSE_BASIC_AUTH=<public-key>:<secret-key> 的 Base64`。注意 Langfuse v4 还要求 OTLP header 带 `x-langfuse-ingestion-version: 4` 才能实时入库。成本展示在 Langfuse 侧配模型价格映射。
+项目用 `.mvn/toolchains.xml` 固定 JDK 21 编译，与终端 `JAVA_HOME` 无关；换机器改这一个文件即可。
 
 ### 2. 初始化数据库
 
@@ -300,14 +291,12 @@ afterdesk/
 docker exec -i ad-mysql mysql -uroot -pafterdesk123 --default-character-set=utf8mb4 < sql/init.sql
 docker exec -i ad-mysql mysql -uroot -pafterdesk123 --default-character-set=utf8mb4 afterdesk < sql/demo-data.sql
 
-# 方式二：本机自带 MySQL 客户端（把密码换成你自己的）
+# 方式二：本机自带 MySQL 客户端（按实际密码输入；导入务必带 utf8mb4 参数，否则中文乱码）
 mysql -h127.0.0.1 -uroot -p --default-character-set=utf8mb4 < sql/init.sql
 mysql -h127.0.0.1 -uroot -p --default-character-set=utf8mb4 afterdesk < sql/demo-data.sql
 ```
 
-> `--default-character-set=utf8mb4` 别省，Windows 下用 mysql 客户端导入中文很容易变乱码。
-> `init.sql` 开头已经写了 `SET NAMES utf8mb4`，加上参数是双保险。
-> 后端默认账号是 `root/root`——若用 compose（密码 `afterdesk123`），启动服务时注入 `MYSQL_PASSWORD=afterdesk123`（或在 `application-local.yml` 覆盖），否则 HikariPool 会报 `Access denied`。
+用 compose 的 MySQL 时，后端启动需注入 `MYSQL_PASSWORD=afterdesk123`（默认账号是 `root/root`）。
 
 ### 3. 配置密钥
 
@@ -325,7 +314,7 @@ export AI_CHAT_MODEL=qwen4-max              # 默认
 export AI_EMBEDDING_MODEL=qwen3.7-text-embedding   # 默认（1024 维）
 ```
 
-> **百炼模型选择实践（2026-12 实测）**：`qwen4-max` 对话、`qwen3.7-text-embedding` 向量、`qwen3.7-text-rerank` 精排——三者共用同一个百炼 Key。原先默认的 `qwen3.8-max` 与 `qwen3.7-text-embedding-flash` 免费额度已耗尽（报错 `AllocationQuota.FreeTierOnly`），已切换为上述仍有额度的组合；embedding 同为 1024 维，**已有 Milvus 索引无需重建**。若你的账号开了「仅用免费额度」模式且额度耗尽，需在控制台关闭该模式或充值。
+三者共用同一个百炼 Key；embedding 保持 1024 维，已有 Milvus 索引无需重建。免费额度耗尽时可换模型或关闭「仅用免费额度」模式，详见「常见问题」。
 
 ### 4. 启动后端
 
@@ -361,7 +350,7 @@ npm run dev        # http://localhost:5175
 | `lijing` | `123456` | 客服 | 工作台排队、接管会话、回复、处理工单（`demo-data.sql` 提供） |
 | `admin` | `admin123` | 管理员 | 全部后台 + 工作台（`init.sql` 提供） |
 
-> 顾客也可以直接注册；**客服与管理员账号只能在「管理 → 用户管理」里创建**。
+顾客也可以直接注册；客服与管理员账号只能在「管理 → 用户管理」里创建。
 
 ### 7. 让 AI 有知识
 
@@ -389,8 +378,10 @@ npm run dev        # http://localhost:5175
 | `AI_CHAT_MODEL` | `qwen4-max` | 对话模型（qwen3.8-max 免费额度已用尽） |
 | `AI_EMBEDDING_MODEL` | `qwen3.7-text-embedding` | 向量模型，1024 维（flash 版额度已用尽） |
 | `AI_RERANK_ENABLED` / `afterdesk.rag.rerank.model` | `true` / `qwen3.7-text-rerank` | 精排开关与模型（纯文本分差优于 vl-rerank） |
-| `TRACING_ENABLED` / `LANGFUSE_OTEL_ENDPOINT` / `LANGFUSE_BASIC_AUTH` | `false` / - / - | OTel 观测，默认关闭、接收端未部署（见 \#15 说明） |
+| `TRACING_ENABLED` / `LANGFUSE_OTEL_ENDPOINT` / `LANGFUSE_BASIC_AUTH` | `false` / - / - | OTel 观测，默认关闭、接收端未部署（见下方说明） |
 | `JWT_SECRET` | 内置开发密钥 | 生产必须换 |
+
+观测默认关闭，对业务零影响。需要 Langfuse 时设 `TRACING_ENABLED=true`、`LANGFUSE_OTEL_ENDPOINT=https://<实例>/api/public/otel/v1/traces`、`LANGFUSE_BASIC_AUTH=<public-key>:<secret-key> 的 Base64`，无需改代码；Langfuse v4 还要求 OTLP 请求头带 `x-langfuse-ingestion-version: 4` 才能实时入库。成本展示在 Langfuse 侧配模型价格映射。
 
 ### 业务参数（`application.yml` 的 `afterdesk.*`）
 
@@ -627,7 +618,7 @@ compose 里的 Milvus standalone **故意没挂卷**（Windows 上挂 named volu
 - [ ] 知识库支持增量更新与文档版本
 - [ ] 若需观测：启用 Langfuse Cloud 免费档或自托管，配 3 个环境变量即可（零代码改动）
 - [ ] 库存并发压测、生产级密钥托管与审计合规
-- [ ] 存量平铺包（`chat` / `mall` / `order` / `knowledge` / `user`）继续迁入 `modules/` 六域
+- [ ] 统一代码目录：把早期按功能划分的包逐步收拢到六域结构
 
 ---
 
