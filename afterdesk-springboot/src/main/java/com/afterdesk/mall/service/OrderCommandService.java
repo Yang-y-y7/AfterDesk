@@ -16,6 +16,8 @@ import com.afterdesk.order.mapper.LogisticsTraceMapper;
 import com.afterdesk.order.mapper.OrderItemMapper;
 import com.afterdesk.order.mapper.OrderMainMapper;
 import com.afterdesk.order.service.OrderQueryService;
+import com.afterdesk.modules.trade.domain.LogisticsTraceStatus;
+import com.afterdesk.modules.trade.domain.OrderState;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -108,7 +110,7 @@ public class OrderCommandService {
         order.setUserId(userId);
         order.setTotalAmount(total);
         order.setPayAmount(total);
-        order.setStatus(0);
+        order.setStatus(OrderState.PENDING_PAYMENT.code());
         order.setReceiverName(addr.getReceiverName());
         order.setReceiverPhone(addr.getReceiverPhone());
         order.setReceiverAddress(addr.fullAddress());
@@ -131,15 +133,16 @@ public class OrderCommandService {
     @Transactional
     public OrderMain cancel(Long userId, String orderNo) {
         OrderMain o = requireOwned(userId, orderNo);
-        if (o.getStatus() != 0 && o.getStatus() != 1 && o.getStatus() != 4) {
+        OrderState current = OrderState.fromCode(o.getStatus());
+        if (current == null || !current.cancellable()) {
             throw BizException.conflict("已发货的订单请走售后，不能直接取消");
         }
 
         int changed = orderMapper.update(null, Wrappers.<OrderMain>lambdaUpdate()
-                .set(OrderMain::getStatus, 4)
+                .set(OrderMain::getStatus, OrderState.CANCELLED.code())
                 .eq(OrderMain::getId, o.getId())
-                .in(OrderMain::getStatus, 0, 1));
-        // 条件更新抢占状态：并发点两次取消，只有一个能把 0/1 改成 4
+                .in(OrderMain::getStatus, OrderState.CANCEL_CAS.stream().map(OrderState::code).toList()));
+        // 条件更新抢占状态：并发点两次取消，只有一个能改成「已取消」
         // 抢不到的直接报错，避免库存被重复回补
         if (changed == 0) {
             throw BizException.conflict("订单状态已变更，请刷新后重试");
@@ -147,24 +150,24 @@ public class OrderCommandService {
         restoreStock(o.getId());
 
         // 取消的是已付款订单，钱要原路退回；未付款订单不涉及退款
-        if (o.getStatus() == 1) {
+        if (current.refundOnCancel()) {
             java.math.BigDecimal refunded = paymentService.refundOnCancel(userId, orderNo);
             log.info("order {} canceled, refund={}", orderNo, refunded);
         }
         return orderMapper.selectById(o.getId());
     }
 
-    /** 确认收货：售后中/已退款会被拒绝 */
+    /** 确认收货：售后中/已退款会被拒绝（各自有明确文案，不并成一个泛化提示） */
     @Transactional
     public OrderMain receive(Long userId, String orderNo) {
         OrderMain o = requireOwned(userId, orderNo);
-        // 售后中/已退款都不允许确认收货，否则会和退款流程打架
-        if (o.getStatus() == 5) throw BizException.conflict("该订单正在售后处理中，不能确认收货");
-        if (o.getStatus() == 6) throw BizException.conflict("该订单已退款，无需确认收货");
-        if (o.getStatus() != 2) throw BizException.conflict("只有已发货订单可以确认收货");
+        OrderState current = OrderState.fromCode(o.getStatus());
+        if (current == OrderState.IN_AFTER_SALE) throw BizException.conflict("该订单正在售后处理中，不能确认收货");
+        if (current == OrderState.REFUNDED) throw BizException.conflict("该订单已退款，无需确认收货");
+        if (current == null || !current.receivable()) throw BizException.conflict("只有已发货订单可以确认收货");
         OrderMain patch = new OrderMain();
         patch.setId(o.getId());
-        patch.setStatus(3);
+        patch.setStatus(OrderState.COMPLETED.code());
         patch.setReceiveTime(LocalDateTime.now());
         orderMapper.updateById(patch);
         return orderMapper.selectById(o.getId());
@@ -174,29 +177,34 @@ public class OrderCommandService {
     @Transactional
     public void markAfterSale(String orderNo) {
         orderMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaUpdate()
-                .set(OrderMain::getStatus, 5)
+                .set(OrderMain::getStatus, OrderState.IN_AFTER_SALE.code())
                 .eq(OrderMain::getOrderNo, orderNo)
-                .in(OrderMain::getStatus, java.util.List.of(1, 2, 3)));
+                .in(OrderMain::getStatus, OrderState.AFTER_SALE_ELIGIBLE.stream().map(OrderState::code).toList()));
     }
 
     /**
      * 售后被拒或关闭：把订单还原到售后前的状态。
-     * 用发货、收货时间反推：没发货 → 待发货(1)，发了没收回 → 已发货(2)，收了 → 已完成(3)。
+     * 时间反推在守卫层表达（restoreTarget）：没发货 → 待发货，发了没收回 → 已发货，收了 → 已完成。
+     * eq(status=5) 保证还原只对「售后中」生效，且售后中订单不会被并发发货/收货，快照无变化窗口。
      */
     @Transactional
     public void restoreAfterSale(String orderNo) {
-        orderMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaUpdate()
-                .setSql("status = CASE WHEN receive_time IS NOT NULL THEN 3 " +
-                        "WHEN ship_time IS NOT NULL THEN 2 ELSE 1 END")
+        OrderMain o = orderMapper.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaQuery()
                 .eq(OrderMain::getOrderNo, orderNo)
-                .eq(OrderMain::getStatus, 5));
+                .eq(OrderMain::getStatus, OrderState.IN_AFTER_SALE.code()));
+        if (o == null) return;
+        OrderState target = OrderState.restoreTarget(o.getReceiveTime(), o.getShipTime());
+        orderMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaUpdate()
+                .set(OrderMain::getStatus, target.code())
+                .eq(OrderMain::getOrderNo, orderNo)
+                .eq(OrderMain::getStatus, OrderState.IN_AFTER_SALE.code()));
     }
 
     /** 退款成功：订单置为「已退款」 */
     @Transactional
     public void markRefunded(String orderNo) {
         orderMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaUpdate()
-                .set(OrderMain::getStatus, 6)
+                .set(OrderMain::getStatus, OrderState.REFUNDED.code())
                 .eq(OrderMain::getOrderNo, orderNo));
     }
 
@@ -205,15 +213,15 @@ public class OrderCommandService {
     public OrderMain ship(String orderNo, ShipRequest req) {
         OrderMain o = orderMapper.selectOne(Wrappers.<OrderMain>lambdaQuery().eq(OrderMain::getOrderNo, orderNo));
         if (o == null) throw BizException.notFound("订单不存在");
-        if (o.getStatus() != 1) {
-            String[] names = {"待付款", "待发货", "已发货", "已完成", "已取消", "售后中", "已退款"};
-            String current = o.getStatus() >= 0 && o.getStatus() < names.length ? names[o.getStatus()] : String.valueOf(o.getStatus());
-            throw BizException.conflict("只有待发货订单可以发货，该订单当前是「" + current + "」");
+        OrderState current = OrderState.fromCode(o.getStatus());
+        if (current == null || !current.shippable()) {
+            throw BizException.conflict("只有待发货订单可以发货，该订单当前是「"
+                    + OrderState.label(o.getStatus()) + "」");
         }
 
         OrderMain patch = new OrderMain();
         patch.setId(o.getId());
-        patch.setStatus(2);
+        patch.setStatus(OrderState.SHIPPED.code());
         patch.setShipTime(LocalDateTime.now());
         orderMapper.updateById(patch);
 
@@ -221,7 +229,7 @@ public class OrderCommandService {
         t.setOrderNo(o.getOrderNo());
         t.setCarrier(req == null || req.getCarrier() == null ? "顺丰速运" : req.getCarrier());
         t.setTrackingNo(req == null || req.getTrackingNo() == null ? "SF" + System.currentTimeMillis() : req.getTrackingNo());
-        t.setStatus(1);
+        t.setStatus(LogisticsTraceStatus.SHIPPED.code());
         t.setCurrentInfo("商家已发货，等待揽收");
         t.setTraces("[]");
         logisticsMapper.insert(t);

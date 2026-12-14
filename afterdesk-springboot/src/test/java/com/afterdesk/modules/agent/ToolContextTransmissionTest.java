@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 /**
  * ToolContext 透传通道的可执行证明（ticket #10 / T5.1，D16）。
  *
- * 期望：TurnOrchestrator 每轮构建的 ToolRuntime 经
+ * 期望：回复引擎每轮构建的 ToolRuntime 经
  * {@code RunnableConfig.builder().addMetadata("runtime", rt)} 挂载 →
  * agent-framework 构造 ToolContext 时注入本轮 RunnableConfig →
  * 工具方法以 ToolContext 参数拿到 runtime（{@code ToolContextHelper.getMetadata}）。

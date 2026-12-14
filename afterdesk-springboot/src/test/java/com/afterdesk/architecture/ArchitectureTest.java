@@ -10,7 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 /**
- * 架构卡点（PRD D22 四条硬规则，T1.2 起生效；规则按包前缀天然渐进——
+ * 架构卡点（PRD D22 五条规则，T1.2 起生效；规则按包前缀天然渐进——
  * 旧平铺包不含 .domain./.api./modules. 前缀，不会误伤未迁移代码）。
  *
  * 对应 PRD 规则编号：
