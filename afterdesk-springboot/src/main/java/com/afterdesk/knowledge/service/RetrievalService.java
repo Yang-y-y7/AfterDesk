@@ -47,10 +47,14 @@ public class RetrievalService {
     public record Citation(long chunkId, long docId, String docTitle, String titlePath,
                            String snippet, String parentText, double score) {}
 
-    public record Result(List<Citation> citations, String context, boolean weak, String debug) {
+    public record Result(List<Citation> citations, String context, boolean weak, String debug, double topScore) {
 
         public static Result empty(String debug) {
-            return new Result(List.of(), "", true, debug);
+            return new Result(List.of(), "", true, debug, 0.0);
+        }
+
+        public static Result empty(String debug, double topScore) {
+            return new Result(List.of(), "", true, debug, topScore);
         }
     }
 
@@ -160,7 +164,7 @@ public class RetrievalService {
 
         if (kept.isEmpty()) {
             return Result.empty(String.format("最高分 %.3f 低于阈值 %.2f（向量=%d 关键词=%d 融合=%d 精排=%d 改写=%s）",
-                    topScore, props.getScoreThreshold(), vecHits.size(), kwHits.size(), fused.size(), scored.size(), rewriteNote));
+                    topScore, props.getScoreThreshold(), vecHits.size(), kwHits.size(), fused.size(), scored.size(), rewriteNote), topScore);
         }
 
         Set<Long> docIds = kept.stream().map(i -> i.chunk().getDocumentId()).collect(Collectors.toSet());
@@ -200,7 +204,7 @@ public class RetrievalService {
 
         log.info("retrieve done: {} citations, topScore={} ({}ms)", citations.size(), topScore,
                 System.currentTimeMillis() - start);
-        return new Result(citations, context.toString(), false, debug);
+        return new Result(citations, context.toString(), false, debug, topScore);
     }
 
     private String snippet(String s) {

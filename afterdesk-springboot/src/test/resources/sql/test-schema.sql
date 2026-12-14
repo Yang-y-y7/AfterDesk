@@ -278,10 +278,12 @@ CREATE TABLE agent_tool_log (
   result     JSON                DEFAULT NULL,
   success    TINYINT     NOT NULL DEFAULT 1,
   cost_ms    INT                  DEFAULT NULL,
+  trace_id   VARCHAR(64)          DEFAULT NULL,
   created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_session (session_id),
-  KEY idx_tool (tool_name)
+  KEY idx_tool (tool_name),
+  KEY idx_trace (trace_id)
 ) ENGINE=InnoDB COMMENT='工具调用审计';
 
 -- 15. 收货地址
@@ -404,3 +406,26 @@ INSERT INTO catalog_category (id, name, parent_id, sort) VALUES
 -- 唯一初始账号：admin / admin123（顾客请自行注册，客服账号由管理员创建）
 INSERT INTO sys_user (id, username, password, nickname, role, phone, status, agent_status, max_concurrent) VALUES
  (1, 'admin', '$2a$10$ByZmV3itP9k.EhuWFNTWq.t6ODVqqZiHJi1pnBQfxLrV90umG5p3i', '系统管理员', 'ADMIN', '13800000001', 1, 'OFFLINE', 5);
+-- 16. 低置信问题池（ticket #14）：知识库弱证据问题 → 人工审核 → 补录知识库
+CREATE TABLE low_confidence_question (
+  id          BIGINT        NOT NULL AUTO_INCREMENT,
+  question    VARCHAR(500)  NOT NULL COMMENT '用户原话',
+  user_id     BIGINT                 DEFAULT NULL,
+  session_id  BIGINT                 DEFAULT NULL,
+  source      VARCHAR(32)   NOT NULL DEFAULT 'KNOWLEDGE_TOOL' COMMENT 'KNOWLEDGE_TOOL/...',
+  top_score   DECIMAL(5,4)           DEFAULT NULL COMMENT '命中证据最高分',
+  signal_kind VARCHAR(32)   NOT NULL COMMENT 'WEAK_EVIDENCE/NO_HIT',
+  debug       VARCHAR(500)           DEFAULT NULL COMMENT '检索调试串',
+  snapshot    VARCHAR(2000)          DEFAULT NULL COMMENT '命中条款快照',
+  status      VARCHAR(16)   NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/APPROVED/REJECTED',
+  seen_count  INT           NOT NULL DEFAULT 1 COMMENT '同一问题重复出现次数',
+  last_seen_at DATETIME              DEFAULT NULL,
+  doc_id      BIGINT                 DEFAULT NULL COMMENT '审核通过后生成的知识文档',
+  reviewed_by BIGINT                 DEFAULT NULL,
+  reviewed_at DATETIME               DEFAULT NULL,
+  created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_status_seen (status, seen_count),
+  KEY idx_session (session_id)
+) ENGINE=InnoDB COMMENT='低置信问题池';

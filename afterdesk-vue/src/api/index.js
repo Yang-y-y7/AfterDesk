@@ -212,3 +212,8 @@ export const kbApi = {
   reindex: () => http.post('/admin/kb/reindex'),
   upload: (formData) => http.post('/admin/kb/documents', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 }
+export const lcqApi = {
+  list: (params) => http.get('/admin/lcq', { params }),
+  approve: (id) => http.post('/admin/lcq/' + id + '/approve'),
+  reject: (id) => http.post('/admin/lcq/' + id + '/reject'),
+}
