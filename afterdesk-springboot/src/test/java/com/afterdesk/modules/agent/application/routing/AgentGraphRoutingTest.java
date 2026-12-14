@@ -89,7 +89,7 @@ class AgentGraphRoutingTest {
         AgentProperties properties = new AgentProperties();
         ExpertAgents experts = new ExpertAgents(expertModel, registry,
                 new OrderTools(null), new TicketTools(null, null, null),
-                new PolicyTools(null), new TransferTools(null), properties);
+                new PolicyTools(null, com.afterdesk.knowledge.application.LowConfidencePoolService.class.cast(Mockito.mock(com.afterdesk.knowledge.application.LowConfidencePoolService.class))), new TransferTools(null), properties);
         experts.build();
 
         graph = new ConversationGraph(classifier, experts, transferService);

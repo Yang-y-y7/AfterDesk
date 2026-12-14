@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -50,16 +51,17 @@ class TradeConcurrencyIT extends AbstractIntegrationTest {
         CountDownLatch go = new CountDownLatch(1);
         AtomicInteger wins = new AtomicInteger();
         AtomicInteger conflicts = new AtomicInteger();
+        List<String> errors = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
         ExecutorService pool = Executors.newFixedThreadPool(2);
-        Future<?> fa = pool.submit(() -> runCancel(orderCommandService, 999903L, "IT-ORD-CANCEL", go, wins, conflicts));
-        Future<?> fb = pool.submit(() -> runCancel(orderCommandService, 999903L, "IT-ORD-CANCEL", go, wins, conflicts));
+        Future<?> fa = pool.submit(() -> runCancel(orderCommandService, 999903L, "IT-ORD-CANCEL", go, wins, conflicts, errors));
+        Future<?> fb = pool.submit(() -> runCancel(orderCommandService, 999903L, "IT-ORD-CANCEL", go, wins, conflicts, errors));
         go.countDown();
         fa.get(15, TimeUnit.SECONDS);
         fb.get(15, TimeUnit.SECONDS);
         pool.shutdownNow();
 
-        // 断言：单赢家 + 明确冲突
-        assertThat(wins.get()).isEqualTo(1);
+        // 断言：单赢家 + 明确冲突（落败方的异常消息随断言输出，便于诊断）
+        assertThat(wins.get()).as("取消成功数；errors=%s", errors).isEqualTo(1);
         assertThat(conflicts.get()).isEqualTo(1);
 
         // 终态：订单已取消；库存只回补一次（5 + 3 = 8，双回补会是 11）
@@ -113,15 +115,17 @@ class TradeConcurrencyIT extends AbstractIntegrationTest {
     }
 
     private void runCancel(OrderCommandService service, Long userId, String orderNo,
-                           CountDownLatch go, AtomicInteger wins, AtomicInteger conflicts) {
+                           CountDownLatch go, AtomicInteger wins, AtomicInteger conflicts, List<String> errors) {
         try {
             go.await(10, TimeUnit.SECONDS);
             service.cancel(userId, orderNo);
             wins.incrementAndGet();
         } catch (Exception e) {
-            // 冲突（BizException）与死锁回滚（DataAccessException）都视为「未成功取消」
+            // 冲突（BizException）与死锁回滚（DataAccessException）都视为「未成功取消」；消息留痕供诊断
+            errors.add(e.getClass().getSimpleName() + ":" + e.getMessage());
             conflicts.incrementAndGet();
         } catch (Error e) {
+            errors.add(e.getClass().getSimpleName() + ":" + e.getMessage());
             conflicts.incrementAndGet();
         }
     }

@@ -7,6 +7,7 @@
         <button :class="{ on: tab === 'user' }" @click="tab = 'user'">用户管理</button>
         <button :class="{ on: tab === 'ticket' }" @click="tab = 'ticket'">售后工单</button>
         <button :class="{ on: tab === 'order' }" @click="tab = 'order'">商城订单</button>
+        <button :class="{ on: tab === 'lcq' }" @click="tab = 'lcq'">低置信池</button>
       </div>
     </header>
 
@@ -15,6 +16,7 @@
     <UserPanel v-else-if="tab === 'user'" />
     <TicketPanel v-else-if="tab === 'ticket'" />
     <OrderPanel v-else-if="tab === 'order'" />
+    <LowConfidencePanel v-else-if="tab === 'lcq'" />
   </div>
 </template>
 
@@ -25,6 +27,7 @@ import ProductPanel from './admin/ProductPanel.vue'
 import UserPanel from './admin/UserPanel.vue'
 import TicketPanel from './admin/TicketPanel.vue'
 import OrderPanel from './admin/OrderPanel.vue'
+import LowConfidencePanel from './admin/LowConfidencePanel.vue'
 import '../styles/admin.css'
 
 const tab = ref('kb')

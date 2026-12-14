@@ -288,12 +288,15 @@
 
 **Blocked by:** 13b（依赖知识档）
 
-**Status:** ready-for-agent
+**Status:** 代码完成（2026-12-14）——`mvn verify` 81 单测绿（含 PoolServiceTest 6）+ **真容器 IT 9 条全部转绿**（含挂起的 02/05/08/09 并发用例）；前端 lint + build 绿；**真 LLM 全链路手测挂起**（需 DASHSCOPE_API_KEY：答不上来 → 落池 → 审核补录 → 再问命中）
 
-- [ ] 新表低置信问题池（问题、来源、证据置信度、信号、快照、会话）；弱证据落池
-- [ ] 审核 API + 管理页（复用既有知识库管理风格）
-- [ ] 审核通过 → 生成知识文档 → 走既有摄取管道回写
-- [ ] 验收：一条弱证据问题从落池到回写全链路走通
+- [x] 新表 low_confidence_question（问题/来源/最高分/信号/快照/会话/状态/次数/doc_id；init.sql + test-schema 同步，22 表；**signal 列改名 signal_kind——MySQL 8.0 保留字**）
+- [x] 弱证据落池：PolicyTools 的 weak/无召回分支 → LowConfidencePoolService.record（**同问题 PENDING 去重只累加次数**）；RetrievalService.Result 增加 topScore 字段
+- [x] 审核 API：/api/admin/lcq（list 按次数优先 / approve / reject）
+- [x] 管理页：LowConfidencePanel.vue（状态筛选/表格/通过并补录/拒绝）+ AdminView 挂「低置信池」tab + lcqApi
+- [x] 审核通过 → 生成 Markdown 知识文档 → **走既有摄取管道回写**：KbService 抽 ingestBytes 公共管道 + uploadText 文本直传重载（不做第二条回写路径）
+- [x] 单测：LowConfidencePoolServiceTest 6 条（去重落池计数 / 通过走管道断言 uploadText / 拒绝不碰知识库 / 重复审核拒绝 / 快照截断）
+- [ ] 全链路真环境手测（**挂起待 LLM 环境**：弱证据问题 → 落池 → 通过补录 → 同类问题命中）
 
 ## 15: 观测 OTel + Langfuse（T10，可插队）
 

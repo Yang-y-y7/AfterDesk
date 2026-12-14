@@ -100,10 +100,26 @@ public class KbService {
     @Transactional
     public UploadResult upload(MultipartFile file, String title, String category, Long userId) throws Exception {
         byte[] bytes = file.getBytes();
+        String original = file.getOriginalFilename() == null ? "doc.txt" : file.getOriginalFilename();
+        return ingestBytes(bytes, original, title, category, userId);
+    }
+
+    /**
+     * 文本直传（ticket #14 低置信池回写入口）：审核通过的知识文本走与文件上传完全相同的
+     * 既有摄取管道（哈希去重、落盘、OSS、解析派发），不做第二条回写路径。
+     */
+    @Transactional
+    public UploadResult uploadText(String title, String category, Long userId, String content) throws Exception {
+        byte[] bytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        String fileName = title.endsWith(".md") ? title : title + ".md";
+        return ingestBytes(bytes, fileName, title, category, userId);
+    }
+
+    /** 上传公共管道：哈希去重 → 落盘 → OSS → 文档落库（PENDING）→ 事务提交后派发解析 */
+    private UploadResult ingestBytes(byte[] bytes, String original, String title, String category, Long userId) throws Exception {
         // 去重靠内容哈希，不靠文件名：同一份文件改名再传也会命中已有文档（走覆盖）
         String hash = sha256(bytes);
 
-        String original = file.getOriginalFilename() == null ? "doc.txt" : file.getOriginalFilename();
         String ext = original.contains(".") ? original.substring(original.lastIndexOf('.')).toLowerCase() : ".txt";
         // 只接受能被 Tika 稳定解析的格式，避免用户传二进制文件后只看到一句解析失败
         if (!ALLOWED_EXT.contains(ext)) {

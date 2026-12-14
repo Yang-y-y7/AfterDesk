@@ -19,7 +19,7 @@ import org.testcontainers.containers.RabbitMQContainer;
  *  - schema 由 src/test/resources/sql/test-schema.sql 重建（无库级语句的派生版，21 表）。
  */
 @ExtendWith(DockerAvailabilityCondition.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 public abstract class AbstractIntegrationTest {
 
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0.36")
@@ -27,10 +27,15 @@ public abstract class AbstractIntegrationTest {
 
     static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:3.12-alpine");
 
+    /** cancel/restoreStock 的 ProductCache.evict 走 Redis——测试容器必须提供（ticket #14 实测补齐） */
+    static final org.testcontainers.containers.GenericContainer<?> REDIS =
+            new org.testcontainers.containers.GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+
     @BeforeAll
     static void startContainers() {
         MYSQL.start();
         RABBIT.start();
+        REDIS.start();
     }
 
     @DynamicPropertySource
@@ -42,5 +47,7 @@ public abstract class AbstractIntegrationTest {
         registry.add("spring.rabbitmq.port", RABBIT::getAmqpPort);
         registry.add("spring.rabbitmq.username", RABBIT::getAdminUsername);
         registry.add("spring.rabbitmq.password", RABBIT::getAdminPassword);
+        registry.add("spring.data.redis.host", REDIS::getHost);
+        registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
     }
 }
