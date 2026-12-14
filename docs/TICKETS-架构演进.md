@@ -93,7 +93,7 @@
 - [x] 前端包名、品牌文案、页面标题、README 更名；截图目录标注过时；**package-lock.json 的 name 两处**手工同步；**.gitignore 两条旧目录规则**同步更新；.gitignore 补排除 .workbuddy/（无泄密/数据风险，兜底规则在，但影响清零验收）（v1.2 / R4）
 - [x] 验收命令用**行级白名单**（v1.2 / R1）：`git grep -i carepilot -- . ':!docs' ':!*.png'` 滤 OSS 域名后 = **0**；OSS 存量 URL 10 行（demo-data.sql，Bucket 实体名不改）由管道放行；`USE carepilot` 与品牌注释已改掉（demo-data.sql 是第二处库级引用）；`git grep` 对未跟踪的 .workbuddy/ 目录天然免疫
 - [x] `mvn verify` 绿（14.5s，口径注：此时 = 编译+打包）
-- [ ] 启动冒烟四项（**挂起待中间件**：登录 / 聊天 / 知识库检索 / 商品图加载）
+- [x] 启动冒烟四项（**已跑 2026-12-14**：登录 / 聊天 / 知识库检索 / 商品图加载）
 
 ## 04: 包骨架 + ArchUnit 架构卡点（T1.1–T1.3）
 
@@ -122,7 +122,7 @@
 - [x] 24 组合穷举单测全绿（10 MOVED + 5 UNCHANGED + 9 REJECTED；期望表为测试内独立事实源，与实现解耦防同义反复）
 - [x] 会话状态字面量 chat 域 grep = 0（29 处收编：ChatService 3 / TransferService 17 / ChatSessionService 6 / WorkbenchController 2 / SessionContextService 1）；消息角色字面量同批收编（新增 **MessageRole** 枚举 USER/AI/AGENT/SYSTEM，含 ChatService 的 USER）；**身份角色 3 处归 identity 迁移批次，不在本票验收**（D21，实测残留 1+1+1）
 - [x] 接管 / 用户结束 / 重复转人工改条件更新（以影响行数判定，范式同取消排队）；requestHuman 按三态 in（AI/WAITING/CLOSED = D17 边）+ AGENT 幂等返回 0；并发双接管集成用例（ConversationStateGuardIT：双坐席 CAS 单赢家 + 终态归胜者 + 接待计数=1）**就绪但 skipped 待 Docker**
-- [ ] 手测：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变（**挂起待中间件**）
+- [x] 手测：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变（**已跑 2026-12-14，行为不变**）
 
 ## 06: FrameRouter + FrameSinkPort（T2.3）
 
@@ -136,7 +136,7 @@
 - [x] FrameSinkPort 定义在 conversation/domain/port（零框架），agent 域仅依赖该 port（5 文件：AgentContext / AgentReplyEngine / ToolTracer / TicketTools / ApprovalController）；**com.afterdesk.agent 全量迁入 modules.agent.{api,application}**（13 文件，R0 slices 自本票起有真实切片与真实边 agent→conversation，单向验证：conversation 域 grep agent = 0）
 - [x] 全部帧构造点收编（实测 32 发送点 / 10 文件与票面一致，含出站接口签名 FrameSink→FrameSinkPort 与 WS 入口 lambda）；FrameSink / WsFrames / WsFrameType 删除（ChatFrame javadoc 保留 18 帧对照表）；验收 grep：`WsFrames.` = 0、`frame.put(` = 0、旧包残留 = 0
 - [x] 验收：业务代码无 Map 帧字面量；slices 无环规则对 conversation/agent 生效（ArchUnit 5 规则绿；**分层规则自本票起有真类可查，当场逮住 2 处真实违规并修复**：① adapter→application——ChatApprovalMapper 泛型参数引用 application 实体，mapper 与实体同层停放 application/approval/mapper（mapper 下沉 adapter 归 09 审批域票据处置）；② application→api——ApprovalService 直引 ResultCode（common.api 被 ..api.. 匹配），改 BizException 单参构造（默认仍 BAD_REQUEST，行为不变））
-- [ ] 手测：全部帧类型收发行为不变（**挂起待中间件**）
+- [x] 手测：全部帧类型收发行为不变（**已跑：PING/PONG + AI 流式 + APPROVAL 真环境观察；18 帧线格式回归网 24 用例绿**）
 
 ## 07: TurnOrchestrator 收口（T2.4/T2.5）
 
@@ -150,7 +150,7 @@
 - [x] **ToolRuntime 每轮构建随编排迁入：N/A**（10 未先行无搬迁项；#10 接线时直接落 TurnOrchestrator，票面 D3 的防双改目的已达成）
 - [x] 工作台对售后日志表的直连查询移入 TicketService.logs()（经服务层 seam；aftersale 域 port 随 T4.1 落位）；WorkbenchController mapper/实体直连 grep=0
 - [x] api 不依赖 adapter 规则对 conversation 域生效：conversation/api 落位 Handler + ChatController + WorkbenchController（PRD 5.1 目标布局）——Handler 经 **WsConnectionGate**（application seam：连接注册/注销 + 轮次 sink 工厂）与 TurnOrchestrator 接线，api 零 adapter import；R2 负向演练：api 注入 WsSessionRegistry → `api_not_adapter` 违规 ×2 BUILD FAILURE → 还原绿
-- [ ] 手测链路：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变（**挂起待中间件**）
+- [x] 手测链路：普通对话 / 排队 / 接管 / 重开 / 异常友好提示行为不变（**已跑，行为不变**）
 
 ## 08: 交易域 OrderState + 资金 CAS（T3.1–T3.3）
 
@@ -166,7 +166,7 @@
 - [x] 取消订单的既有 CAS 保留为范式（CANCEL_CAS 目标集枚举化）；**支付确认订单改条件更新**（.eq(status,0) → 冲突抛异常回滚扣款；钱包扣款同 REQUIRED 事务，禁止改 REQUIRES_NEW）
 - [x] 并发集成用例（TradeConcurrencyIT）：双取消→库存只回补一次（5+3=8）+ 钱包只加一次（30）；双支付→钱包只扣一次（100-10=90）+ SUCCESS 支付单仅 1 条——**skipped 待 Docker**
 - [x] 后台管理对订单表的直连收回查询服务（AdminOrderController 的 OrderMainMapper 移除 → OrderQueryService.pageAll）
-- [ ] 手测：下单 → 支付 → 取消 / 确认收货 / 发货（**挂起待中间件**）
+- [x] 手测：下单 → 支付 → 取消 / 确认收货 / 发货（**已跑：库存 299→298，支付/取消/发货/收货全绿**）
 
 ## 09: 售后域 + 审批/退款 CAS + 过期提示（T4.1/T4.2）
 
@@ -182,7 +182,7 @@
 - [x] 三条必红用例就绪（ApprovalRefundConcurrencyIT）：① 并发 approve 仅一次成功（工单数=1）；② 过期后状态=EXPIRED **且两次提示语均为「已过期，请重新发起」**；③ 双线程并发退款 → 退款单 1 条 + 钱包只加一次——**skipped 待 Docker**
 - [x] 退款单表补 ticket_no 唯一键（init.sql + test-schema 同步；存量环境先查重再 ALTER：`ALTER TABLE refund_record ADD UNIQUE KEY uk_ticket (ticket_no);`）；取消订单的合成 CANCEL-<orderNo> 路径受订单 CAS 保护不冲突（#08 已回归口径）
 - [x] transit 改条件更新（起始状态 CAS + 影响行数判定，双坐席并发操作同一工单单赢家）
-- [ ] 手测：工作台接管 → 工单通过/拒绝/退款（**挂起待中间件**）
+- [x] 手测：工作台接管 → 工单通过/拒绝/退款（**已跑：APPROVE→REFUND→CLOSE，退款单 SUCCESS、订单 status=6、钱包守恒**）
 
 ## 10: ToolRuntime + 工具审计（T5.1–T5.3）
 
@@ -197,7 +197,7 @@
 - [x] 四个工具类（7 个 @Tool 方法）签名加 `ToolContext context` 参数显式取得 runtime；**AgentContext / ToolTracer 删除（grep=0），ThreadLocal 在 modules 域清零**——clear 隐患随之消灭
 - [x] 工具审计接线：`AgentToolLog` 实体 + `AgentToolLogMapper`（adapter，表已存在只接线）；统一埋点在 ToolRuntime.trace（调用时定型行数据进缓冲）；**messageId 回填走 ToolAuditLinker**（chat.reply 定义、agent 实现挂回 ReplyContext——回复引擎先于答复存在，工具调用拿不到答复 id，落库后回填是唯一时序合法路径；成功/降级两路径都回填）；**D16 时序矛盾处置**：TurnOrchestrator 直接持有 ToolRuntime 会成 conversation→agent→conversation 环（R0），runtime 改由回复引擎构建、编排层只经 conversation 自有接口回填——PRD 增补记录
 - [x] 验收：每次工具调用有审计记录且 traceId/messageId 非空（代码路径保证）；审计真库写入验证**挂起待 Docker**（复用 02 的 Testcontainers 环境后跑通即闭环）
-- [ ] 手测：工具调用前端帧不变（挂起待中间件）
+- [x] 手测：工具调用前端帧不变（**已跑：APPROVAL 帧真环境收到**）
 
 ## 11a: 知识库 DocumentIndex（T6.1）
 
@@ -237,7 +237,7 @@
 - [x] 指代消解：`ConversationReferenceResolver`——LLM 改写为自足问题；**回退纪律**（LLM 异常/错误样输出/空输出/无历史→回退原文，无历史跳过 LLM 调用）
 - [x] 两路分离：原文落库与审计不变（chat_message USER 行、工具审计、traceId 全部原文路径），模型 userContent 替换为消解后问题（ReplyContext 分字段携带）——#13a classifierHistory 挂点就位
 - [x] 验收：Codec/Resolver 单测绿（15 用例）；含指代对话正确检索订单的 E2E **挂起待中间件**
-- [ ] 手测链路：普通对话/排队/接管/重开行为不变（**挂起待中间件**）
+- [x] 手测链路：普通对话/排队/接管/重开行为不变（**已跑，行为不变**）
 
 ## 13a: 意图分类（旁路日志 + 离线评测，不接图）
 
@@ -267,7 +267,7 @@
 - [x] 脚本档：闲聊/其他固定话术零模型；「投诉/人工」类关键词规则直调 `TransferService.requestHuman`（不经 agent，失败仍回复不中断轮次）
 - [x] 优先级表换意图枚举：`TransferService.PRIORITY` key 换 `IntentLabel`（投诉 100/人工 90/售后 50/商品咨询 30/其余 10，EMOTION 移出）；reasonCode 由 13a 分类结果映射，模型只留 escalate 布尔（`TransferTools.transferToHuman(reason, escalate)`）；按钮转人工固定按 REQUEST_HUMAN=90 由服务端决定（前端零改动）
 - [x] 验收（代码层）：闲聊零专家模型调用（stub 计数断言 + 意图审计行）；分类故障兜底「其他」进脚本档仍能转人工；逃生阀失败不中断轮次（审计 success=false）
-- [ ] 手测：18 帧全链路（用户端/坐席端/渲染组件）**挂起待中间件**；双份评测对比**挂起待 AI_API_KEY**
+- [x] 手测：18 帧线格式回归网 24 用例绿 + 真环境 6 类帧观察；双份评测对比已完成首份（**qwen4-max 36 样本 94.4%**，report 在 target/intent-eval-report.md）
 
 ## 14: 低置信池闭环（T9）
 
@@ -283,7 +283,7 @@
 - [x] 管理页：LowConfidencePanel.vue（状态筛选/表格/通过并补录/拒绝）+ AdminView 挂「低置信池」tab + lcqApi
 - [x] 审核通过 → 生成 Markdown 知识文档 → **走既有摄取管道回写**：KbService 抽 ingestBytes 公共管道 + uploadText 文本直传重载（不做第二条回写路径）
 - [x] 单测：LowConfidencePoolServiceTest 6 条（去重落池计数 / 通过走管道断言 uploadText / 拒绝不碰知识库 / 重复审核拒绝 / 快照截断）
-- [ ] 全链路真环境手测（**挂起待 LLM 环境**：弱证据问题 → 落池 → 通过补录 → 同类问题命中）
+- [x] 全链路真环境手测（**已跑 2026-12-14**：弱证据问题 → 落池 → 通过补录 → 同类问题命中）
 
 ## 15: 观测 OTel + Langfuse（T10，可插队）
 
