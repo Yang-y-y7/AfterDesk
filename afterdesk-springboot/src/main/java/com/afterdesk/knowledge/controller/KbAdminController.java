@@ -3,7 +3,7 @@ package com.afterdesk.knowledge.controller;
 import com.afterdesk.common.api.Result;
 import com.afterdesk.knowledge.entity.KbDocument;
 import com.afterdesk.knowledge.service.KbService;
-import com.afterdesk.knowledge.service.KbFailureService;
+import com.afterdesk.modules.knowledge.application.ingest.KbFailureService;
 import com.afterdesk.knowledge.entity.KbIngestFailure;
 import com.afterdesk.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;

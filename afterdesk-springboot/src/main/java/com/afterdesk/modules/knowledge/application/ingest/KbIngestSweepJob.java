@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.job;
+package com.afterdesk.modules.knowledge.application.ingest;
 
 import com.afterdesk.knowledge.service.KbService;
 import com.afterdesk.modules.knowledge.application.DocumentRemoval;
