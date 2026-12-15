@@ -82,6 +82,19 @@ public final class ConversationTransition {
         throw new IllegalConversationTransitionException(current, event);
     }
 
+    /**
+     * 不抛异常的查询变体：非法组合返回 null，MOVED/UNCHANGED 照常返回。
+     * 供存量服务把「合法性 + 目标态」判定收敛到本表（票 05 双事实源收口）——
+     * 状态机只管边与目标态，业务化的冲突文案仍由调用方按语境给出。
+     */
+    public static TransitionResult find(ConversationState current, ConversationEvent event) {
+        try {
+            return transition(current, event);
+        } catch (IllegalConversationTransitionException e) {
+            return null;
+        }
+    }
+
     /** 组合键：枚举 EnumMap 键对 */
     private record TransitionKey(ConversationState state, ConversationEvent event) {
     }
