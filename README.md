@@ -91,7 +91,7 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | --- | --- |
 | **AI 客服** | 7 个工具（查订单、查物流、翻我的订单、查售后政策、查我的工单、申请售后、转人工）；WebSocket 流式输出；工具调用过程实时可见；回答带知识库引用与精排分数 |
 | **Human-in-the-loop** | 涉及「退款/退货/换货」的工具只生成审批单（15 分钟有效），用户点确认才落工单，模型无法自作主张退款 |
-| **RAG 知识库** | 上传 md/txt/pdf/doc/docx/pptx/xlsx/html/csv，Tika 解析 → 父子块切分 → DashScope 向量化 → Milvus + Elasticsearch 双路召回 → RRF 融合 → 精排 → 阈值拒答 |
+| **RAG 知识库** | 上传 md/markdown/txt/pdf/doc/docx/ppt/pptx/xls/xlsx/html/htm/csv/rtf，Tika 解析 → 父子块切分 → DashScope 向量化 → Milvus + Elasticsearch 双路召回 → RRF 融合 → 精排 → 阈值拒答 |
 | **转人工** | 按意图分级排队（投诉 100 > 明确要求人工 90 > 退款退货 50 > 商品咨询 30 > 其它 10；情绪升级用 escalate 表达，优先级由服务端按意图映射，模型不自由填码），坐席心跳与最大接待数校验，接管时用大模型自动生成交接摘要 |
 | **售后工单** | 状态机 `PENDING → APPROVED → REFUNDING → DONE`，另有 `REJECTED`/`CLOSED`；非法流转直接拒绝；超时未处理自动关闭并回滚订单状态 |
 | **商城** | 商品/分类/搜索、购物车、收货地址、下单（库存扣减 + 幂等键）、余额支付、发货、确认收货、取消退款回补库存 |
@@ -102,7 +102,7 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | **异步与补偿** | 知识库解析走 RabbitMQ，失败重试进死信队列落库，后台可重试；定时任务兜底「卡住」和「超时」的文档/工单 |
 | **低置信池** | AI 答不上来的问题自动落池（同问题去重计次），管理页审核通过后生成知识文档、走原摄取管道回写，再问即命中 |
 
-代码规模（按当前已跟踪文件统计）：后端 **202 个 Java 文件 / 约 10.9k 行**（13 个 Controller），测试 **24 个 Java 文件 / 约 2.3k 行**，前端 **28 个源文件 / 约 4.3k 行**，数据库 **22 张表**。
+代码规模（按当前已跟踪文件统计）：后端 **213 个 Java 文件 / 约 11.4k 行**（13 个 Controller），测试 **25 个 Java 文件 / 约 2.4k 行**，前端 **28 个源文件 / 约 4.3k 行**，数据库 **22 张表**。
 
 ---
 
@@ -115,7 +115,7 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | 存储 | MySQL 8（业务数据）、Redis（缓存、幂等键、坐席在线状态）、Aliyun OSS（商品图、知识库原件，可选） |
 | 检索 | Milvus 2.5（向量）、Elasticsearch 9 + IK 分词（关键词）、DashScope `qwen3.7-text-embedding` / `qwen3.7-text-rerank` |
 | 消息 | RabbitMQ（知识库解析异步化 + 死信队列 + 恢复器） |
-| 可观测 | Actuator、Micrometer、Prometheus、Grafana；OTel trace 打标（默认关闭，接收端未部署） |
+| 可观测 | Actuator、Micrometer、Prometheus（Grafana 可按需接入）；OTel trace 打标（默认关闭，接收端未部署） |
 | 文档解析 | Apache Tika 3.2.3 |
 | 本地编排 | Docker Compose（项目根 `docker-compose.yml`，5 个中间件统一 `afterdesk` 分组） |
 
@@ -240,7 +240,7 @@ afterdesk/
 │   │   │   │   ├── domain/                   # 工单状态机与状态转移表
 │   │   │   │   └── adapter/                  # 工单/日志实体与 Mapper（api 层暂为占位，工单接口在工作台）
 │   │   │   ├── trade/                        # 交易域：商品/订单/支付/钱包/购物车/地址 + 订单状态机与资金 CAS
-│   │   │   │   ├── api/                      # 商城/订单/钱包/地址/商品管理接口（请求 DTO 在 api.dto）
+│   │   │   │   ├── api/                      # 商城/订单/钱包/地址/商品管理接口（请求 DTO 统一在 application）
 │   │   │   │   ├── application/              # 商品/购物车/订单/支付/钱包/地址服务与订单查询
 │   │   │   │   ├── domain/                   # 订单状态机（OrderState）、物流轨迹状态
 │   │   │   │   └── adapter/                  # 商品/订单/支付/钱包/退款单实体与 Mapper
@@ -250,7 +250,7 @@ afterdesk/
 │   │   │   │   ├── domain/                   # DocumentIndex 三存储索引 Port
 │   │   │   │   └── adapter/                  # Milvus/ES/嵌入/重排/改写/OSS/MQ/RAG 配置、实体与 Mapper
 │   │   │   └── identity/                     # 身份域：认证登录、注册、用户管理
-│   │   │       ├── api/                      # 登录/注册/用户管理接口（请求 DTO 在 api.dto）
+│   │   │       ├── api/                      # 登录/注册/用户管理接口（请求 DTO 在 application，Service 签名直接引用）
 │   │   │       ├── application/              # 认证与用户管理服务、请求 DTO 与 VO
 │   │   │       ├── domain/                   # 预留占位（package-info）
 │   │   │       └── adapter/                  # 用户实体与 Mapper
@@ -321,13 +321,13 @@ mysql -h127.0.0.1 -uroot -p --default-character-set=utf8mb4 afterdesk < sql/demo
 ```bash
 cd afterdesk-springboot/src/main/resources
 cp application-local.example.yml application-local.yml
-# 推荐：把 api-key 写成 ${ALIYUN_API_KEY}，密钥只放用户级环境变量（application-local.yml 已被 gitignore）
+# 推荐：把 api-key 写成 ${DASHSCOPE_API_KEY}，密钥只放用户级环境变量（application-local.yml 已被 gitignore）
 ```
 
-也可以完全不改文件，直接用环境变量注入（**注意变量名是 `ALIYUN_API_KEY`**）：
+也可以完全不改文件，直接用环境变量注入（**注意变量名是 `DASHSCOPE_API_KEY`**）：
 
 ```bash
-export ALIYUN_API_KEY=sk-你的百炼key
+export DASHSCOPE_API_KEY=sk-你的百炼key
 export AI_CHAT_MODEL=qwen4-max              # 默认
 export AI_EMBEDDING_MODEL=qwen3.7-text-embedding   # 默认（1024 维）
 ```
@@ -391,11 +391,11 @@ npm run dev        # http://localhost:5175
 | `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD` | `admin` / `admin123` | MQ 账号 |
 | `MILVUS_HOST` / `MILVUS_PORT` | `localhost` / `19530` | 向量库 |
 | `ES_URL` | `http://localhost:9200` | 关键词索引 |
-| `ALIYUN_API_KEY` | 空 | 必填，百炼 Key（对话 + 向量 + 精排共用；`application-local.yml` 从它注入） |
+| `DASHSCOPE_API_KEY` | 空 | 必填，百炼 Key（对话 + 向量 + 精排共用；`application-local.yml` 从它注入） |
 | `AI_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode` | OpenAI 兼容端点，可换其它厂商 |
 | `AI_CHAT_MODEL` | `qwen4-max` | 对话模型（qwen3.8-max 免费额度已用尽） |
 | `AI_EMBEDDING_MODEL` | `qwen3.7-text-embedding` | 向量模型，1024 维（flash 版额度已用尽） |
-| `AI_RERANK_ENABLED` / `afterdesk.rag.rerank.model` | `true` / `qwen3.7-text-rerank` | 精排开关与模型（纯文本分差优于 vl-rerank） |
+| `AFTERDESK_RAG_RERANK_ENABLED` / `afterdesk.rag.rerank.model` | `true` / `qwen3.7-text-rerank` | 精排开关与模型（纯文本分差优于 vl-rerank） |
 | `TRACING_ENABLED` / `LANGFUSE_OTEL_ENDPOINT` / `LANGFUSE_BASIC_AUTH` | `false` / - / - | OTel 观测，默认关闭、接收端未部署（见下方说明） |
 | `JWT_SECRET` | 内置开发密钥 | 生产必须换 |
 
@@ -619,7 +619,7 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 compose 里的 Milvus standalone **故意没挂卷**（Windows 上挂 named volume 会让嵌入式 etcd 空指针崩溃、容器 Exit 134）。数据随容器生命周期，重建后重新上传文档即可；MySQL 数据是挂在 volume 上的，不受影响。
 
 **Q：前端白屏 / 401 循环？**
-先确认后端 8082 起来了、`vite.config.js` 的代理没错；再清一次 localStorage（`cp_token` / `cp_refresh_token`）。
+先确认后端 8082 起来了、`vite.config.js` 的代理没错；再清一次 localStorage（`cp_token` / `cp_refresh` / `cp_user`）。
 
 **Q：想换别的模型厂商？**
 改 `AI_BASE_URL`、`AI_CHAT_MODEL`、`AI_EMBEDDING_MODEL` 即可，代码里用的是 OpenAI 兼容协议。
@@ -631,12 +631,11 @@ compose 里的 Milvus standalone **故意没挂卷**（Windows 上挂 named volu
 
 核心链路（会话状态机、CAS 并发守卫、意图图路由、知识库闭环、上下文管线）与工程质量（ArchUnit 卡点、真容器用例）已全部落地并有测试覆盖。接下来可做的事：
 
-- [ ] 支付接入真实渠道（现在是余额支付，在线支付通道留了 `ONLINE` 枚举但未实现）
+- [ ] 支付接入真实渠道（目前只有余额支付，尚未接微信/支付宝等在线通道）
 - [ ] 多租户与店铺维度（当前是单店铺模型）
 - [ ] 知识库支持增量更新与文档版本
 - [ ] 若需观测：启用 Langfuse Cloud 免费档或自托管，配 3 个环境变量即可（零代码改动）
 - [ ] 库存并发压测、生产级密钥托管与审计合规
-- [ ] 统一代码目录：把早期按功能划分的包逐步收拢到六域结构
 
 ---
 
