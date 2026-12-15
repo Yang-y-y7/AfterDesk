@@ -1,10 +1,11 @@
 package com.afterdesk.modules.agent.application.tools;
 
 import com.afterdesk.modules.agent.application.ToolRuntime;
-import com.afterdesk.order.entity.LogisticsTrace;
-import com.afterdesk.order.entity.OrderItem;
-import com.afterdesk.order.entity.OrderMain;
-import com.afterdesk.order.service.OrderQueryService;
+import com.afterdesk.modules.trade.adapter.persistence.LogisticsTrace;
+import com.afterdesk.modules.trade.adapter.persistence.OrderItem;
+import com.afterdesk.modules.trade.adapter.persistence.OrderMain;
+import com.afterdesk.modules.trade.application.OrderVO;
+import com.afterdesk.modules.trade.application.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
@@ -32,7 +33,7 @@ public class OrderTools {
                              ToolContext context) {
         ToolRuntime rt = ToolRuntime.from(context);
         return rt.trace("queryOrder", Map.of("orderNo", String.valueOf(orderNo)), () -> {
-            OrderMain o = orderQueryService.findOwned(rt.userId(), orderNo);
+            OrderVO o = orderQueryService.findOwned(rt.userId(), orderNo);
             if (o == null) {
                 return "未查询到订单 " + orderNo + "。请向用户确认订单号是否正确，不要猜测";
             }
@@ -78,7 +79,7 @@ public class OrderTools {
                                  ToolContext context) {
         ToolRuntime rt = ToolRuntime.from(context);
         return rt.trace("queryLogistics", Map.of("orderNo", String.valueOf(orderNo)), () -> {
-            OrderMain o = orderQueryService.findOwned(rt.userId(), orderNo);
+            OrderVO o = orderQueryService.findOwned(rt.userId(), orderNo);
             if (o == null) return "未查询到订单 " + orderNo;
             LogisticsTrace t = orderQueryService.logistics(o.getOrderNo());
             if (t == null) return "订单 " + orderNo + " 暂无物流信息（可能还未发货）";

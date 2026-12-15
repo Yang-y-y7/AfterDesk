@@ -7,7 +7,7 @@ import com.afterdesk.modules.agent.application.approval.ApprovalService;
 import com.afterdesk.modules.agent.adapter.persistence.ChatApproval;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
-import com.afterdesk.order.service.OrderQueryService;
+import com.afterdesk.modules.trade.application.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
