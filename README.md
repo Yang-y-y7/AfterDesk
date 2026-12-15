@@ -7,7 +7,7 @@
 从「商品下单」到「AI 查订单、查政策、生成退款申请」，再到「转人工排队、坐席接管、工单审核退款」，
 全部代码都在这个仓库里，克隆下来就能跑。
 
-> **当前状态**：核心链路全部完成——84 个单元测试 + 10 条真容器集成用例全绿，真实中间件下整条链路端到端验证通过
+> **当前状态**：核心链路全部完成——88 个单元测试 + 10 条真容器集成用例全绿，真实中间件下整条链路端到端验证通过
 > （含退款资金闭环、并发 CAS、低置信池落池 → 补录 → 命中）。观测（Langfuse）默认不启用，开关保留在配置里，随时可开。
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
@@ -95,7 +95,7 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | **AI 客服** | 7 个工具（查订单、查物流、翻我的订单、查售后政策、查我的工单、申请售后、转人工）；WebSocket 流式输出；工具调用过程实时可见；回答带知识库引用与精排分数 |
 | **Human-in-the-loop** | 涉及「退款/退货/换货」的工具只生成审批单（15 分钟有效），用户点确认才落工单，模型无法自作主张退款 |
 | **RAG 知识库** | 上传 md/txt/pdf/doc/docx/pptx/xlsx/html/csv，Tika 解析 → 父子块切分 → DashScope 向量化 → Milvus + Elasticsearch 双路召回 → RRF 融合 → 精排 → 阈值拒答 |
-| **转人工** | 按原因分级排队（投诉 100 > 情绪 80 > 退款 50 > 政策 30 > 其它 10），坐席心跳与最大接待数校验，接管时用大模型自动生成交接摘要 |
+| **转人工** | 按意图分级排队（投诉 100 > 明确要求人工 90 > 退款退货 50 > 商品咨询 30 > 其它 10；情绪升级用 escalate 表达，优先级由服务端按意图映射，模型不自由填码），坐席心跳与最大接待数校验，接管时用大模型自动生成交接摘要 |
 | **售后工单** | 状态机 `PENDING → APPROVED → REFUNDING → DONE`，另有 `REJECTED`/`CLOSED`；非法流转直接拒绝；超时未处理自动关闭并回滚订单状态 |
 | **商城** | 商品/分类/搜索、购物车、收货地址、下单（库存扣减 + 幂等键）、余额支付、发货、确认收货、取消退款回补库存 |
 | **钱包** | 余额账户 + 只追加的流水账（充值 / 支付 / 退款），余额快照可对账 |
@@ -105,7 +105,7 @@ AfterDesk 把这套流程做成了一个闭环：**AI 先扛住 80% 的重复咨
 | **异步与补偿** | 知识库解析走 RabbitMQ，失败重试进死信队列落库，后台可重试；定时任务兜底「卡住」和「超时」的文档/工单 |
 | **低置信池** | AI 答不上来的问题自动落池（同问题去重计次），管理页审核通过后生成知识文档、走原摄取管道回写，再问即命中 |
 
-代码规模（按当前已跟踪文件统计）：后端 **199 个 Java 文件 / 约 10.6k 行**（13 个 Controller），测试 **23 个 Java 文件 / 约 2.2k 行**，前端 **28 个源文件 / 约 4.3k 行**，数据库 **22 张表**。
+代码规模（按当前已跟踪文件统计）：后端 **202 个 Java 文件 / 约 10.9k 行**（13 个 Controller），测试 **24 个 Java 文件 / 约 2.3k 行**，前端 **28 个源文件 / 约 4.3k 行**，数据库 **22 张表**。
 
 ---
 
@@ -227,24 +227,32 @@ flowchart TB
 afterdesk/
 ├── afterdesk-springboot/
 │   ├── src/main/java/com/afterdesk/
-│   │   ├── modules/                          # 六域业务代码：按会话、智能体、售后、交易、知识、身份划分
+│   │   ├── modules/                          # 六域业务代码：api 入口 / application 编排 / domain 领域 / adapter 实现
 │   │   │   ├── conversation/                 # 会话域：连接、消息、编排与上下文
-│   │   │   │   ├── api/                      # 对外入口：会话接口、WebSocket 处理器、工作台接口
-│   │   │   │   ├── application/              # 应用逻辑：轮次编排、会话摘要、滑窗与指代消解
-│   │   │   │   ├── domain/                   # 领域模型：状态机、消息角色、帧协议与输出端口
-│   │   │   │   └── adapter/ws/               # 连接适配：会话注册表与单连接出口
-│   │   │   ├── agent/                        # 智能体域：意图图路由、四专家、工具运行时与审计
-│   │   │   ├── aftersale/                    # 售后域：工单状态机与工单服务
-│   │   │   ├── trade/                        # 交易域：订单状态与物流状态
-│   │   │   ├── knowledge/                    # 知识域：摄取恢复、三存储索引与删除补偿
+│   │   │   │   ├── api/                      # 会话接口、WebSocket 处理器、工作台接口
+│   │   │   │   ├── application/              # 轮次编排、会话摘要、滑窗与指代消解
+│   │   │   │   ├── domain/                   # 状态机转移表、消息角色、18 帧协议与 FrameSinkPort
+│   │   │   │   └── adapter/ws/               # 连接注册表与单连接出口
+│   │   │   ├── agent/                        # 智能体域：意图图路由、四专家、工具运行时、审批
+│   │   │   │   ├── api/                      # 审批确认/取消接口（Human-in-the-loop）
+│   │   │   │   ├── application/              # 意图九类、图路由、四专家、7 工具、审批服务、提示词
+│   │   │   │   ├── domain/                   # 审批单状态机（ApprovalStatus 四态 + 裁决守卫）
+│   │   │   │   └── adapter/                  # 审批单/工具日志的实体与 Mapper
+│   │   │   ├── aftersale/                    # 售后域：工单状态机（TicketStatus）与工单服务（CAS）
+│   │   │   ├── trade/                        # 交易域：订单状态机 + 支付/取消资金 CAS
+│   │   │   ├── knowledge/                    # 知识域：摄取管道与低置信池闭环
+│   │   │   │   ├── api/                      # 低置信池审核接口
+│   │   │   │   ├── application/              # 摄取消费/DLQ/自愈清扫/失败恢复、可补偿删除、低置信池
+│   │   │   │   ├── domain/                   # DocumentIndex 三存储索引 Port
+│   │   │   │   └── adapter/                  # Milvus+ES 复合索引、低置信池实体与 Mapper
 │   │   │   └── identity/                     # 身份域：目前仅保留四层包结构
 │   │   ├── aftersale/ / catalog/ / chat/ / knowledge/ / mall/ / order/ ... # 早期按功能平铺的业务代码，仍在运行
 │   │   ├── common/ / config/ / security/ / user/ / platform/ # 公共基础、配置、认证、用户与平台代码
 │   │   └── AfterDeskApplication.java          # 应用启动类
 │   ├── src/test/java/com/afterdesk/
-│   │   ├── architecture/                     # 架构规则测试（ArchUnit）
+│   │   ├── architecture/                     # 架构规则测试（ArchUnit，R0 六域无环按一级域归片）
 │   │   ├── integration/                      # 真容器集成测试（无 Docker 自动跳过）
-│   │   └── modules/                          # 领域逻辑与单元用例：序列化、状态机、编解码、审计等
+│   │   └── modules/                          # 领域逻辑与单元用例：状态机守卫、序列化、编解码、审计等
 │   └── src/main/resources/
 │       ├── application.yml                   # 主配置（中间件默认连接本机）
 │       ├── application-local.example.yml     # 私有配置模板（密钥与对象存储）
@@ -424,7 +432,7 @@ npm run dev        # http://localhost:5175
 | `queryAfterSalePolicy` | 检索售后政策知识库，返回带编号的条款 | 只读 |
 | `listMyTickets` | 查当前用户的售后工单 | 只读 |
 | `submitAfterSaleRequest` | 申请退款/退货/换货 | **只生成审批单** |
-| `transferToHuman` | 转人工（带优先级） | 改会话状态 |
+| `transferToHuman` | 转人工（模型只传 escalate 布尔，优先级由服务端按意图映射） | 改会话状态 |
 
 工具方法显式接收 `ToolContext`，经 `ToolRuntime.from(context)` 取回本轮 `userId / sessionId / sink / citations / traceId`；旧 `AgentContext` ThreadLocal 已删除。**越权查询一律按「不存在」返回**，模型拿到的数据永远是当前顾客自己的。每次调用经 `ToolRuntime.trace` 推 `TOOL_CALL` 帧并写入审计缓冲，答复落库后再由回填器补 `message_id`。
 
@@ -511,7 +519,7 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 一次请求穿过 Controller → RAG → MQ 时可以整条捞出来。
 
 **8. 会话状态机是三值转移表**
-`ConversationTransition.transition(current, event)` 返回 `MOVED` / `UNCHANGED`，非法组合抛异常；6 事件 / 10 合法边 / 5 幂等组 / 9 真非法，24 组合有独立期望表，避免业务代码里散落 if。
+`ConversationTransition.transition(current, event)` 返回 `MOVED` / `UNCHANGED`，非法组合抛异常；6 事件 / 10 合法边 / 5 幂等组 / 9 真非法，24 组合有独立期望表。TransferService 与 ChatSessionService 的全部状态写入（排队 / 取消 / 接管 / 结束 / 关闭 / 重开）都经这张表取合法性与目标态，CAS 条件更新保留，业务代码里不再有第二份状态规则。
 
 **9. 出站帧不再手拼 Map**
 18 种下行帧全部是 `ChatFrame` 的具名 record，`FrameSinkPort` 是 conversation 定义的单向 seam；`WsSessionRegistry` 退到 adapter/ws，`@JsonInclude(NON_NULL)` 保持旧线格式，前端零改动。
@@ -523,7 +531,7 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 `ToolRuntime` 随每轮构建，经 `RunnableConfig.addMetadata` → `ToolContext` 透传，替代 ThreadLocal；工具审计行调用时定型，`message_id` 在答复落库后回填，成功 / 降级两条路径都回填。
 
 **12. ArchUnit 是会亮的红灯**
-五条规则跑在 `mvn verify` 里；按 `modules/` 包前缀渐进生效，不误伤存量包。负向演练（往 domain 里塞 `@Service`，或让 api 注入 adapter）会真实 BUILD FAILURE，删掉后恢复绿。
+五条规则跑在 `mvn verify` 里。R0「六域无环」按一级域归片（api/application/domain/adapter 子包与所属域同片）——早期规则模式匹配不到子包曾空转恒绿，修复后负向演练验证：往 domain 里塞 `@Service`、api 注入 adapter、或 conversation 反向 import agent，都会真实 BUILD FAILURE，删掉后恢复绿。
 
 **13. 资金写入点全部 CAS 化**
 订单状态与工单流转都用「条件更新 + 影响行数判定」：`OrderState`（7 态 + 守卫 + restoreTarget 时间反推）、`TicketStatus.TRANSITIONS`。双支付只扣一次款（钱包与订单同事务回滚）、双取消只回补一次库存、双 approve 只建一张工单、双击退款只有一条退款单——并发用例在真容器里验证过。
