@@ -1,4 +1,4 @@
-package com.afterdesk.security;
+package com.afterdesk.platform.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

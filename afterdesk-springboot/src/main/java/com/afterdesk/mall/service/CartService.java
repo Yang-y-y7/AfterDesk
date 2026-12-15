@@ -3,7 +3,7 @@ package com.afterdesk.mall.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.catalog.entity.Product;
 import com.afterdesk.catalog.mapper.ProductMapper;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.mall.entity.CartItem;
 import com.afterdesk.mall.mapper.CartItemMapper;
 import lombok.RequiredArgsConstructor;

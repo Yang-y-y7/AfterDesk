@@ -49,7 +49,7 @@ public class OrderQueryService {
 
     /** 我的订单分页 */
     public com.baomidou.mybatisplus.core.metadata.IPage<OrderMain> pageMine(Long userId, Integer page, Integer size) {
-        return orderMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
+        return orderMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<OrderMain>lambdaQuery()
                         .eq(OrderMain::getUserId, userId)
                         .orderByDesc(OrderMain::getId));
@@ -65,7 +65,7 @@ public class OrderQueryService {
 
     /** 后台订单分页（ticket #08：AdminOrderController 的直连 Mapper 收回查询服务，status 为空表示全部） */
     public com.baomidou.mybatisplus.core.metadata.IPage<OrderMain> pageAll(Integer status, Integer page, Integer size) {
-        return orderMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
+        return orderMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<OrderMain>lambdaQuery()
                         .eq(status != null, OrderMain::getStatus, status)
                         .orderByDesc(OrderMain::getId));

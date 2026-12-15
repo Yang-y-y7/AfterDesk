@@ -1,6 +1,6 @@
-package com.afterdesk.common.trace;
+package com.afterdesk.platform.trace;
 
-import com.afterdesk.common.util.Ids;
+import com.afterdesk.platform.util.Ids;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

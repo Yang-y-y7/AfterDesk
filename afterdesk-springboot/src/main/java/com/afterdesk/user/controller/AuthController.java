@@ -1,9 +1,9 @@
 package com.afterdesk.user.controller;
 
-import com.afterdesk.common.api.Result;
+import com.afterdesk.platform.api.Result;
 
-import com.afterdesk.common.api.ResultCode;
-import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.platform.api.ResultCode;
+import com.afterdesk.platform.security.SecurityUtils;
 import com.afterdesk.user.dto.LoginRequest;
 import com.afterdesk.user.dto.RegisterRequest;
 import com.afterdesk.user.service.AuthService;

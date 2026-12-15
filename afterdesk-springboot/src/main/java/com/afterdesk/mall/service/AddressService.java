@@ -1,7 +1,7 @@
 package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.mall.dto.AddressRequest;
 import com.afterdesk.mall.entity.MallAddress;
 import com.afterdesk.mall.mapper.MallAddressMapper;

@@ -1,4 +1,4 @@
-package com.afterdesk.common.api;
+package com.afterdesk.platform.api;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 

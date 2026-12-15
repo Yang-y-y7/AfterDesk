@@ -2,8 +2,8 @@ package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.common.api.Pages;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.api.Pages;
+import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.mall.entity.Wallet;
 import com.afterdesk.mall.entity.WalletLedger;
 import com.afterdesk.mall.mapper.WalletLedgerMapper;

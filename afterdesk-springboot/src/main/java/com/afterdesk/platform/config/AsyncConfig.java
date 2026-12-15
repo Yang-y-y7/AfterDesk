@@ -1,4 +1,4 @@
-package com.afterdesk.config;
+package com.afterdesk.platform.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

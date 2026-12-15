@@ -1,14 +1,14 @@
 package com.afterdesk.mall.controller;
 
-import com.afterdesk.common.api.Result;
-import com.afterdesk.common.idempotency.IdempotencyService;
+import com.afterdesk.platform.api.Result;
+import com.afterdesk.platform.idempotency.IdempotencyService;
 import com.afterdesk.mall.entity.PayRecord;
 import com.afterdesk.mall.service.PaymentService;
 import com.afterdesk.mall.dto.OrderCreateRequest;
 import com.afterdesk.mall.service.OrderCommandService;
 import com.afterdesk.order.entity.OrderMain;
 import com.afterdesk.order.service.OrderQueryService;
-import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.platform.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -56,10 +56,10 @@ public class OrderController {
     /** 我的订单分页列表 */
     @Operation(summary = "我的订单")
     @GetMapping
-    public Result<com.afterdesk.common.api.PageResult<OrderMain>> list(
+    public Result<com.afterdesk.platform.api.PageResult<OrderMain>> list(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.afterdesk.common.api.PageResult.of(
+        return Result.ok(com.afterdesk.platform.api.PageResult.of(
                 orderQueryService.pageMine(SecurityUtils.userId(), page, size)));
     }
 

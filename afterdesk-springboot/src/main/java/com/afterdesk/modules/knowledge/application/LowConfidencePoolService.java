@@ -1,6 +1,6 @@
 package com.afterdesk.modules.knowledge.application;
 
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.knowledge.service.KbService;
 import com.afterdesk.modules.knowledge.adapter.mapper.LowConfidenceQuestionMapper;
 import com.afterdesk.modules.knowledge.adapter.persistence.LowConfidenceQuestion;
@@ -69,7 +69,7 @@ public class LowConfidencePoolService {
 
     /** 审核分页，status 为空表示全部；默认按出现次数优先展示 */
     public IPage<LowConfidenceQuestionVO> page(String status, Integer page, Integer size) {
-        return poolMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
+        return poolMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                         Wrappers.<LowConfidenceQuestion>lambdaQuery()
                                 .eq(status != null && !status.isBlank(), LowConfidenceQuestion::getStatus, status)
                                 .orderByDesc(LowConfidenceQuestion::getSeenCount)

@@ -3,7 +3,7 @@ package com.afterdesk.catalog.controller;
 import com.afterdesk.catalog.dto.ProductForm;
 import com.afterdesk.catalog.entity.Product;
 import com.afterdesk.catalog.service.ProductAdminService;
-import com.afterdesk.common.api.Result;
+import com.afterdesk.platform.api.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -28,11 +28,11 @@ public class AdminProductController {
     /** 商品分页列表，支持标题搜索和状态筛选 */
     @Operation(summary = "商品列表（含下架）")
     @GetMapping
-    public Result<com.afterdesk.common.api.PageResult<Product>> list(
+    public Result<com.afterdesk.platform.api.PageResult<Product>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.afterdesk.common.api.PageResult.of(productAdminService.list(keyword, page, size)));
+        return Result.ok(com.afterdesk.platform.api.PageResult.of(productAdminService.list(keyword, page, size)));
     }
 
     /** 新建商品 */

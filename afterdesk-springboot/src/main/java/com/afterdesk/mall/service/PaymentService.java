@@ -1,8 +1,8 @@
 package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.common.exception.BizException;
-import com.afterdesk.common.util.Ids;
+import com.afterdesk.platform.exception.BizException;
+import com.afterdesk.platform.util.Ids;
 import com.afterdesk.order.entity.OrderMain;
 import com.afterdesk.mall.entity.PayRecord;
 import com.afterdesk.mall.entity.RefundRecord;
@@ -61,7 +61,7 @@ public class PaymentService {
         walletService.refund(userId, payRecord.getAmount(), payRecord.getPayNo(), "取消订单退款 " + orderNo);
 
         RefundRecord refund = new RefundRecord();
-        refund.setRefundNo(com.afterdesk.common.util.Ids.refund());
+        refund.setRefundNo(com.afterdesk.platform.util.Ids.refund());
         refund.setTicketNo("CANCEL-" + orderNo);
         refund.setOrderNo(orderNo);
         refund.setPayNo(payRecord.getPayNo());

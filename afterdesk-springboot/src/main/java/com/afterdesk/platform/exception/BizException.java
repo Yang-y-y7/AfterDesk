@@ -1,6 +1,6 @@
-package com.afterdesk.common.exception;
+package com.afterdesk.platform.exception;
 
-import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.platform.api.ResultCode;
 import lombok.Getter;
 
 /**

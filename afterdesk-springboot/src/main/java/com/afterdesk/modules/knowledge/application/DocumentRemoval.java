@@ -43,7 +43,7 @@ public class DocumentRemoval {
     @Transactional
     public void remove(Long id) {
         KbDocument doc = documentMapper.selectById(id);
-        if (doc == null) throw com.afterdesk.common.exception.BizException.notFound("文档不存在");
+        if (doc == null) throw com.afterdesk.platform.exception.BizException.notFound("文档不存在");
 
         // 第一步（R5 可补偿语义）：标记不参与检索——chunk 行先消失，检索召回的孤儿 chunkId
         // 在 RetrievalService 补元数据时按存在性过滤，窗口期内不会把已删内容返回给用户

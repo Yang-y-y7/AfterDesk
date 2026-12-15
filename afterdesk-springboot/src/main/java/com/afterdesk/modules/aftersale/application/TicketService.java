@@ -6,9 +6,9 @@ import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
 import com.afterdesk.aftersale.mapper.AfterSaleTicketLogMapper;
 import com.afterdesk.aftersale.mapper.AfterSaleTicketMapper;
 import com.afterdesk.modules.aftersale.domain.TicketStatus;
-import com.afterdesk.common.api.ResultCode;
-import com.afterdesk.common.exception.BizException;
-import com.afterdesk.common.util.Ids;
+import com.afterdesk.platform.api.ResultCode;
+import com.afterdesk.platform.exception.BizException;
+import com.afterdesk.platform.util.Ids;
 import com.afterdesk.mall.service.RefundService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -104,7 +104,7 @@ public class TicketService {
     /** 按状态分页查询 */
     public com.baomidou.mybatisplus.core.metadata.IPage<AfterSaleTicket> listByStatus(
             String status, Integer page, Integer size) {
-        return ticketMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
+        return ticketMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<AfterSaleTicket>lambdaQuery()
                         .eq(status != null && !status.isBlank(), AfterSaleTicket::getStatus, status)
                         .orderByDesc(AfterSaleTicket::getId));

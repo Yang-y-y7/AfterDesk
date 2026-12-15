@@ -1,10 +1,10 @@
 package com.afterdesk.mall.controller;
 
-import com.afterdesk.common.api.Result;
+import com.afterdesk.platform.api.Result;
 import com.afterdesk.mall.dto.AddressRequest;
 import com.afterdesk.mall.entity.MallAddress;
 import com.afterdesk.mall.service.AddressService;
-import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.platform.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

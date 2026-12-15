@@ -1,4 +1,4 @@
-package com.afterdesk.common.storage;
+package com.afterdesk.platform.storage;
 
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;

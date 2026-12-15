@@ -1,7 +1,7 @@
 package com.afterdesk.chat.ws;
 
-import com.afterdesk.security.JwtService;
-import com.afterdesk.security.LoginUser;
+import com.afterdesk.platform.security.JwtService;
+import com.afterdesk.platform.security.LoginUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
