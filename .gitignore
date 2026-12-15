@@ -50,5 +50,7 @@ desktop.ini
 # ---------- 本地 agent / 设计说明（不提交） ----------
 AGENTS.md
 DESIGN.md
-docs/design-direction/
+# docs 下只保留 screenshots，其余架构文档全部留在本地
+docs/*
+!docs/screenshots/
 .hallmark/
