@@ -63,7 +63,7 @@ public class RefundService {
         PayRecord pay = paymentService.findSuccess(ticket.getOrderNo());
         BigDecimal amount = ticket.getAmount() != null && ticket.getAmount().compareTo(BigDecimal.ZERO) > 0
                 ? ticket.getAmount()
-                : (pay != null ? pay.getAmount() : BigDecimal.ZERO);
+                : pay != null ? pay.getAmount() : BigDecimal.ZERO;
         // 渠道只做记录：目前支付只有余额一种，退款一律加回钱包
         String channel = pay != null ? pay.getChannel() : PaymentService.CHANNEL_BALANCE;
 

@@ -114,93 +114,93 @@ public sealed interface ChatFrame {
 
     // ---------- 工厂方法：type 串与 ts 在此钉死，业务侧不接触协议字面量 ----------
 
-    public static Ready ready(Long userId, String role) {
+    static Ready ready(Long userId, String role) {
         return new Ready("READY", System.currentTimeMillis(), userId, role);
     }
 
-    public static Ack ack(String clientMsgId, Long sessionId) {
+    static Ack ack(String clientMsgId, Long sessionId) {
         return new Ack("ACK", System.currentTimeMillis(), clientMsgId, sessionId);
     }
 
-    public static AiDelta aiDelta(String delta) {
+    static AiDelta aiDelta(String delta) {
         return new AiDelta("AI_DELTA", System.currentTimeMillis(), delta);
     }
 
-    public static AiDone aiDone(Long messageId, Long sessionId, String content,
+    static AiDone aiDone(Long messageId, Long sessionId, String content,
                                 List<Map<String, Object>> citations, Integer latencyMs, Boolean degraded) {
         return new AiDone("AI_DONE", System.currentTimeMillis(), messageId, sessionId,
                 content, citations, latencyMs, degraded);
     }
 
-    public static ToolCall toolCallRunning(String tool, Map<String, Object> args) {
+    static ToolCall toolCallRunning(String tool, Map<String, Object> args) {
         return new ToolCall("TOOL_CALL", System.currentTimeMillis(), tool, "running", args, null, null);
     }
 
-    public static ToolCall toolCallDone(String tool, Long costMs, String result) {
+    static ToolCall toolCallDone(String tool, Long costMs, String result) {
         return new ToolCall("TOOL_CALL", System.currentTimeMillis(), tool, "done", null, costMs, result);
     }
 
-    public static Approval approval(String approvalNo, String tool, Map<String, Object> args, String expireAt) {
+    static Approval approval(String approvalNo, String tool, Map<String, Object> args, String expireAt) {
         return new Approval("APPROVAL", System.currentTimeMillis(), approvalNo, tool, args, expireAt);
     }
 
-    public static ApprovalResult approvalResult(String approvalNo, String status,
+    static ApprovalResult approvalResult(String approvalNo, String status,
                                                 String notice, Map<String, Object> result) {
         return new ApprovalResult("APPROVAL_RESULT", System.currentTimeMillis(), approvalNo, status, notice, result);
     }
 
-    public static QueueStatus queueStatus(int position, String reason, Integer priority) {
+    static QueueStatus queueStatus(int position, String reason, Integer priority) {
         return new QueueStatus("QUEUE_STATUS", System.currentTimeMillis(), position, reason, priority);
     }
 
-    public static QueueCanceled queueCanceled() {
+    static QueueCanceled queueCanceled() {
         return new QueueCanceled("QUEUE_CANCELED", System.currentTimeMillis());
     }
 
-    public static AgentJoined agentJoined(Long agentId, String agentName) {
+    static AgentJoined agentJoined(Long agentId, String agentName) {
         return new AgentJoined("AGENT_JOINED", System.currentTimeMillis(), agentId, agentName);
     }
 
     /** 消息中转给坐席（带会话与来源） */
-    public static AgentMessage agentMessage(Long sessionId, String from, String content, Long userId) {
+    static AgentMessage agentMessage(Long sessionId, String from, String content, Long userId) {
         return new AgentMessage("AGENT_MESSAGE", System.currentTimeMillis(), sessionId, from, content, userId);
     }
 
     /** 坐席快回复推给用户（仅 content，旧行为保留） */
-    public static AgentMessage agentMessage(String content) {
+    static AgentMessage agentMessage(String content) {
         return new AgentMessage("AGENT_MESSAGE", System.currentTimeMillis(), null, null, content, null);
     }
 
-    public static SessionClosed sessionClosed(Long sessionId, String by) {
+    static SessionClosed sessionClosed(Long sessionId, String by) {
         return new SessionClosed("SESSION_CLOSED", System.currentTimeMillis(), sessionId, by);
     }
 
     /** 用户发消息触发的自动重开（不带 sessionId，旧行为保留） */
-    public static SessionReopened sessionReopened() {
+    static SessionReopened sessionReopened() {
         return new SessionReopened("SESSION_REOPENED", System.currentTimeMillis(), null);
     }
 
-    public static SessionReopened sessionReopened(Long sessionId) {
+    static SessionReopened sessionReopened(Long sessionId) {
         return new SessionReopened("SESSION_REOPENED", System.currentTimeMillis(), sessionId);
     }
 
-    public static SessionSummary sessionSummary(Long sessionId, String summary) {
+    static SessionSummary sessionSummary(Long sessionId, String summary) {
         return new SessionSummary("SESSION_SUMMARY", System.currentTimeMillis(), sessionId, summary);
     }
 
-    public static QueueChanged queueChanged(String at) {
+    static QueueChanged queueChanged(String at) {
         return new QueueChanged("QUEUE_CHANGED", System.currentTimeMillis(), at);
     }
 
-    public static AgentLeft agentLeft(Long sessionId, String by) {
+    static AgentLeft agentLeft(Long sessionId, String by) {
         return new AgentLeft("AGENT_LEFT", System.currentTimeMillis(), sessionId, by);
     }
 
-    public static Pong pong() {
+    static Pong pong() {
         return new Pong("PONG", System.currentTimeMillis());
     }
 
-    public static Error error(int code, String message) {
+    static Error error(int code, String message) {
         return new Error("ERROR", System.currentTimeMillis(), code, message);
     }
 }

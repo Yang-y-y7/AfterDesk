@@ -2,7 +2,6 @@ package com.afterdesk.modules.trade.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.platform.exception.BizException;
-import com.afterdesk.modules.trade.application.AddressRequest;
 import com.afterdesk.modules.trade.adapter.persistence.MallAddress;
 import com.afterdesk.modules.trade.adapter.mapper.MallAddressMapper;
 import lombok.RequiredArgsConstructor;

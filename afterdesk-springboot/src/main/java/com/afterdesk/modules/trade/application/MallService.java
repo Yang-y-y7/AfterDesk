@@ -20,7 +20,7 @@ import java.util.List;
 public class MallService {
 
     private final ProductMapper productMapper;
-    private final com.afterdesk.modules.trade.application.ProductCache productCache;
+    private final ProductCache productCache;
     private final CategoryMapper categoryMapper;
 
     /** 关键词 + 类目搜索，只返回上架商品 */

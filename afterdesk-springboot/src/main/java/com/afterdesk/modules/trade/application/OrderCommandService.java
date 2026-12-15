@@ -5,8 +5,6 @@ import com.afterdesk.modules.trade.adapter.persistence.Product;
 import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.util.Ids;
-import com.afterdesk.modules.trade.application.OrderCreateRequest;
-import com.afterdesk.modules.trade.application.ShipRequest;
 import com.afterdesk.modules.trade.adapter.persistence.CartItem;
 import com.afterdesk.modules.trade.adapter.persistence.MallAddress;
 import com.afterdesk.modules.trade.adapter.persistence.LogisticsTrace;
@@ -15,7 +13,6 @@ import com.afterdesk.modules.trade.adapter.persistence.OrderMain;
 import com.afterdesk.modules.trade.adapter.mapper.LogisticsTraceMapper;
 import com.afterdesk.modules.trade.adapter.mapper.OrderItemMapper;
 import com.afterdesk.modules.trade.adapter.mapper.OrderMainMapper;
-import com.afterdesk.modules.trade.application.OrderQueryService;
 import com.afterdesk.modules.trade.domain.LogisticsTraceStatus;
 import com.afterdesk.modules.trade.domain.OrderState;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +42,7 @@ public class OrderCommandService {
     private final CartService cartService;
     private final AddressService addressService;
     private final OrderQueryService orderQueryService;
-    private final com.afterdesk.modules.trade.application.ProductCache productCache;
+    private final ProductCache productCache;
 
     public record OrderDetail(OrderVO order, List<OrderItem> items, LogisticsTrace logistics, String statusName) {}
 
@@ -151,7 +148,7 @@ public class OrderCommandService {
 
         // 取消的是已付款订单，钱要原路退回；未付款订单不涉及退款
         if (current.refundOnCancel()) {
-            java.math.BigDecimal refunded = paymentService.refundOnCancel(userId, orderNo);
+            BigDecimal refunded = paymentService.refundOnCancel(userId, orderNo);
             log.info("order {} canceled, refund={}", orderNo, refunded);
         }
         return OrderVO.of(orderMapper.selectById(o.getId()));
@@ -176,7 +173,7 @@ public class OrderCommandService {
     /** 售后建单：订单进入「售后中」，待发货/已发货/已完成都适用 */
     @Transactional
     public void markAfterSale(String orderNo) {
-        orderMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaUpdate()
+        orderMapper.update(null, Wrappers.<OrderMain>lambdaUpdate()
                 .set(OrderMain::getStatus, OrderState.IN_AFTER_SALE.code())
                 .eq(OrderMain::getOrderNo, orderNo)
                 .in(OrderMain::getStatus, OrderState.AFTER_SALE_ELIGIBLE.stream().map(OrderState::code).toList()));
@@ -189,12 +186,12 @@ public class OrderCommandService {
      */
     @Transactional
     public void restoreAfterSale(String orderNo) {
-        OrderMain o = orderMapper.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaQuery()
+        OrderMain o = orderMapper.selectOne(Wrappers.<OrderMain>lambdaQuery()
                 .eq(OrderMain::getOrderNo, orderNo)
                 .eq(OrderMain::getStatus, OrderState.IN_AFTER_SALE.code()));
         if (o == null) return;
         OrderState target = OrderState.restoreTarget(o.getReceiveTime(), o.getShipTime());
-        orderMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaUpdate()
+        orderMapper.update(null, Wrappers.<OrderMain>lambdaUpdate()
                 .set(OrderMain::getStatus, target.code())
                 .eq(OrderMain::getOrderNo, orderNo)
                 .eq(OrderMain::getStatus, OrderState.IN_AFTER_SALE.code()));
@@ -203,7 +200,7 @@ public class OrderCommandService {
     /** 退款成功：订单置为「已退款」 */
     @Transactional
     public void markRefunded(String orderNo) {
-        orderMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<OrderMain>lambdaUpdate()
+        orderMapper.update(null, Wrappers.<OrderMain>lambdaUpdate()
                 .set(OrderMain::getStatus, OrderState.REFUNDED.code())
                 .eq(OrderMain::getOrderNo, orderNo));
     }

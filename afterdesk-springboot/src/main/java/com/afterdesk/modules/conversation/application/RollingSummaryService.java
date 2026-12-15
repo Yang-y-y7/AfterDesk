@@ -2,7 +2,6 @@ package com.afterdesk.modules.conversation.application;
 
 import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
 import com.afterdesk.modules.conversation.adapter.mapper.ChatSessionMapper;
-import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.modules.conversation.application.reply.LlmErrors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +51,6 @@ public class RollingSummaryService {
     private void regenerate(Long sessionId) {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null) return;
-        String previous = SessionSummaryCodec.readRolling(s.getAiSummary());
         List<com.afterdesk.modules.conversation.adapter.persistence.ChatMessage> history = messageService.history(sessionId, 20);
         if (history.isEmpty()) return;
 

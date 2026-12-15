@@ -1,7 +1,5 @@
 package com.afterdesk.platform.security;
 
-import com.afterdesk.platform.security.JwtService;
-import com.afterdesk.platform.security.LoginUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

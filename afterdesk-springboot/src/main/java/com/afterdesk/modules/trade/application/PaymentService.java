@@ -63,7 +63,7 @@ public class PaymentService {
         walletService.refund(userId, payRecord.getAmount(), payRecord.getPayNo(), "取消订单退款 " + orderNo);
 
         RefundRecord refund = new RefundRecord();
-        refund.setRefundNo(com.afterdesk.platform.util.Ids.refund());
+        refund.setRefundNo(Ids.refund());
         refund.setTicketNo("CANCEL-" + orderNo);
         refund.setOrderNo(orderNo);
         refund.setPayNo(payRecord.getPayNo());
@@ -71,7 +71,7 @@ public class PaymentService {
         refund.setChannel(payRecord.getChannel());
         refund.setAmount(payRecord.getAmount());
         refund.setStatus("SUCCESS");
-        refund.setRefundedAt(java.time.LocalDateTime.now());
+        refund.setRefundedAt(LocalDateTime.now());
         refundMapper.insert(refund);
 
         log.info("cancel refund done order={} amount={} channel={}", orderNo, payRecord.getAmount(), payRecord.getChannel());

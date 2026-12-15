@@ -5,9 +5,7 @@ import com.afterdesk.modules.aftersale.application.TicketVO;
 import com.afterdesk.modules.aftersale.application.TicketLogVO;
 import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.modules.conversation.application.ChatSessionService;
-import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
-import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.modules.conversation.application.TransferService;
@@ -122,7 +120,7 @@ public class WorkbenchController {
     /** 工单分页列表，带退款进度 */
     @Operation(summary = "工单列表")
     @GetMapping("/tickets")
-    public Result<com.afterdesk.platform.api.PageResult<com.afterdesk.modules.aftersale.application.TicketVO>> tickets(
+    public Result<com.afterdesk.platform.api.PageResult<TicketVO>> tickets(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {

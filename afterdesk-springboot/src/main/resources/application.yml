@@ -110,6 +110,9 @@ afterdesk:
       REFUND: ""
       KNOWLEDGE: ""
       HUMAN: ""
+  reply:
+    # agent=大模型 Agent（默认）；echo=回声引擎（没有 API Key 时跑通链路）
+    engine: agent
   aftersale:
     # 待审工单超过这个分钟数没处理就自动关闭，并把订单还原（见 TicketTimeoutJob）
     pending-timeout-minutes: 120

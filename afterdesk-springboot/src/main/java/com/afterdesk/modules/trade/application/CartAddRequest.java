@@ -1,4 +1,4 @@
-package com.afterdesk.modules.trade.api.dto;
+package com.afterdesk.modules.trade.application;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

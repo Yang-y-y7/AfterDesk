@@ -41,12 +41,12 @@ public class KbService {
     private final ElasticKeywordIndex keywordIndex;
     private final RabbitTemplate rabbitTemplate;
     /** 删除编排（ticket #11a）：三存储清理单点收口在 DocumentIndex，事务边界归编排类 */
-    private final com.afterdesk.modules.knowledge.application.DocumentRemoval documentRemoval;
+    private final DocumentRemoval documentRemoval;
 
-    @org.springframework.beans.factory.annotation.Value("${afterdesk.rag.mq.exchange:afterdesk.kb.exchange}")
+    @Value("${afterdesk.rag.mq.exchange:afterdesk.kb.exchange}")
     private String kbExchange;
 
-    @org.springframework.beans.factory.annotation.Value("${afterdesk.rag.mq.enabled:true}")
+    @Value("${afterdesk.rag.mq.enabled:true}")
     private boolean mqEnabled;
 
     @Value("${afterdesk.upload-dir:data/uploads}")
@@ -265,7 +265,7 @@ public class KbService {
     public int resweepStuck(int timeoutMinutes, int maxBatch) {
         java.time.LocalDateTime deadline = java.time.LocalDateTime.now().minusMinutes(Math.max(1, timeoutMinutes));
         List<KbDocument> stuck = documentMapper.selectList(
-                com.baomidou.mybatisplus.core.toolkit.Wrappers.<KbDocument>lambdaQuery()
+                Wrappers.<KbDocument>lambdaQuery()
                         .in(KbDocument::getStatus, List.of("PENDING", "PARSING", "EMBEDDING"))
                         .lt(KbDocument::getUpdatedAt, deadline)
                         .orderByAsc(KbDocument::getId)
@@ -304,8 +304,8 @@ public class KbService {
         long docs = documentMapper.selectCount(Wrappers.<KbDocument>lambdaQuery());
         long chunks = chunkMapper.selectCount(Wrappers.<KbChunk>lambdaQuery());
         long failed = failureMapper == null ? 0
-                : failureMapper.selectCount(Wrappers.<com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure>lambdaQuery()
-                        .eq(com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure::getResolved, 0));
+                : failureMapper.selectCount(Wrappers.<KbIngestFailure>lambdaQuery()
+                        .eq(KbIngestFailure::getResolved, 0));
         return Map.of("documents", docs, "chunks", chunks, "failures", failed);
     }
 }

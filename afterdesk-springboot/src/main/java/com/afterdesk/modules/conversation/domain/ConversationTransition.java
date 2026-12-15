@@ -1,6 +1,5 @@
 package com.afterdesk.modules.conversation.domain;
 
-import java.util.EnumMap;
 import java.util.Map;
 
 /**

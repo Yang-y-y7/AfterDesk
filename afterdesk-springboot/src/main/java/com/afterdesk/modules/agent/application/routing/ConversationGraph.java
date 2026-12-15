@@ -1,7 +1,6 @@
 package com.afterdesk.modules.agent.application.routing;
 
 import com.afterdesk.modules.conversation.application.TransferService;
-import com.afterdesk.modules.agent.application.AgentTier;
 import com.afterdesk.modules.agent.application.IntentClassifier;
 import com.afterdesk.modules.agent.application.IntentDecision;
 import com.afterdesk.modules.agent.application.IntentLabel;
@@ -21,7 +20,6 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
