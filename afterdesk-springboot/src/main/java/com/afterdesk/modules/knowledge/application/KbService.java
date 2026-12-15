@@ -52,13 +52,6 @@ public class KbService {
     @Value("${afterdesk.upload-dir:data/uploads}")
     private String uploadDir;
 
-    /** 按 id 取文档 */
-    public KbDocumentVO get(Long id) {
-        KbDocument doc = documentMapper.selectById(id);
-        if (doc == null) throw BizException.notFound("文档不存在");
-        return KbDocumentVO.of(doc);
-    }
-
     /**
      * 文档下载所需的磁盘路径与原始文件名（票 06 收口）：一次查库取齐；
      * Content-Type 等 HTTP 协议细节留在 api 层，application 不依赖 Spring MVC 类型。

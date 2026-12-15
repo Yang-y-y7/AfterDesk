@@ -7,9 +7,6 @@
 从「商品下单」到「AI 查订单、查政策、生成退款申请」，再到「转人工排队、坐席接管、工单审核退款」，
 全部代码都在这个仓库里，克隆下来就能跑。
 
-> **当前状态**：核心链路全部完成——88 个单元测试 + 10 条真容器集成用例全绿，真实中间件下整条链路端到端验证通过
-> （含退款资金闭环、并发 CAS、低置信池落池 → 补录 → 命中）。观测（Langfuse）默认不启用，开关保留在配置里，随时可开。
-
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white)
 ![Spring AI](https://img.shields.io/badge/Spring%20AI-1.1.2-6DB33F)
@@ -227,36 +224,49 @@ flowchart TB
 afterdesk/
 ├── afterdesk-springboot/
 │   ├── src/main/java/com/afterdesk/
-│   │   ├── modules/                          # 六域业务代码：api 入口 / application 编排 / domain 领域 / adapter 实现
+│   │   ├── modules/                          # 六域业务代码：每域四层 api / application / domain / adapter
 │   │   │   ├── conversation/                 # 会话域：连接、消息、编排与上下文
 │   │   │   │   ├── api/                      # 会话接口、WebSocket 处理器与装配、工作台接口
-│   │   │   │   ├── application/              # 轮次编排、转人工排队、会话摘要、滑窗与指代消解
-│   │   │   │   ├── domain/                   # 状态机转移表、消息角色、18 帧协议与 FrameSinkPort/ToolAuditLinker
-│   │   │   │   ├── adapter/ws/               # 单连接出口、帧路由、会话注册表
-│   │   │   │   └── adapter/persistence/      # 会话/消息实体与 Mapper
+│   │   │   │   ├── application/              # 轮次编排、reply 回复引擎、转人工排队、会话摘要、滑窗与指代消解
+│   │   │   │   ├── domain/                   # 状态机转移表、消息角色、18 帧协议、domain.port（FrameSinkPort/ToolAuditLinker）
+│   │   │   │   └── adapter/                  # ws 出站通道、会话/消息实体与 Mapper
 │   │   │   ├── agent/                        # 智能体域：意图图路由、四专家、工具运行时、审批
 │   │   │   │   ├── api/                      # 审批确认/取消接口（Human-in-the-loop）
-│   │   │   │   ├── application/              # 意图九类、图路由、四专家、7 工具、审批服务
+│   │   │   │   ├── application/              # 意图九类、routing 图路由、四专家、tools 7 工具、审批服务
 │   │   │   │   ├── domain/                   # 审批单状态机（ApprovalStatus 四态 + 裁决守卫）
 │   │   │   │   └── adapter/                  # 审批单/工具日志的实体与 Mapper
 │   │   │   ├── aftersale/                    # 售后域：工单状态机（TicketStatus）、退款执行器（CAS）与超时巡检
+│   │   │   │   ├── application/              # 工单流转、退款执行、超时巡检与工单 VO
+│   │   │   │   ├── domain/                   # 工单状态机与状态转移表
+│   │   │   │   └── adapter/                  # 工单/日志实体与 Mapper（api 层暂为占位，工单接口在工作台）
 │   │   │   ├── trade/                        # 交易域：商品/订单/支付/钱包/购物车/地址 + 订单状态机与资金 CAS
+│   │   │   │   ├── api/                      # 商城/订单/钱包/地址/商品管理接口（请求 DTO 在 api.dto）
+│   │   │   │   ├── application/              # 商品/购物车/订单/支付/钱包/地址服务与订单查询
+│   │   │   │   ├── domain/                   # 订单状态机（OrderState）、物流轨迹状态
+│   │   │   │   └── adapter/                  # 商品/订单/支付/钱包/退款单实体与 Mapper
 │   │   │   ├── knowledge/                    # 知识域：摄取管道与低置信池闭环
 │   │   │   │   ├── api/                      # 知识库管理、低置信池审核接口
-│   │   │   │   ├── application/              # 摄取消费/DLQ/自愈清扫/失败恢复、可补偿删除、低置信池、检索编排
+│   │   │   │   ├── application/              # ingest 摄取消费/DLQ/自愈、rag 切块检索、可补偿删除、低置信池
 │   │   │   │   ├── domain/                   # DocumentIndex 三存储索引 Port
-│   │   │   │   └── adapter/                  # Milvus+ES 复合索引、向量/关键词/嵌入/重排/改写、实体与 Mapper
+│   │   │   │   └── adapter/                  # Milvus/ES/嵌入/重排/改写/OSS/MQ/RAG 配置、实体与 Mapper
 │   │   │   └── identity/                     # 身份域：认证登录、注册、用户管理
-│   │   ├── platform/                         # 公共设施：统一响应/异常/幂等/OSS/TraceId/工具、JWT 安全、基础装配、提示词注册
+│   │   │       ├── api/                      # 登录/注册/用户管理接口（请求 DTO 在 api.dto）
+│   │   │       ├── application/              # 认证与用户管理服务、请求 DTO 与 VO
+│   │   │       ├── domain/                   # 预留占位（package-info）
+│   │   │       └── adapter/                  # 用户实体与 Mapper
+│   │   ├── platform/                         # 公共设施（不依赖任何业务域）
+│   │   │   ├── api、exception、idempotency    # 统一响应、异常、幂等
+│   │   │   ├── security、config               # JWT 安全全家、基础装配
+│   │   │   └── prompt、storage、trace、util   # 提示词注册、OSS、TraceId、工具
 │   │   └── AfterDeskApplication.java          # 应用启动类
 │   ├── src/test/java/com/afterdesk/
 │   │   ├── architecture/                     # 架构规则测试（ArchUnit，R0 六域无环按一级域归片）
 │   │   ├── integration/                      # 真容器集成测试（无 Docker 自动跳过）
-│   │   └── modules/                          # 领域逻辑与单元用例：状态机守卫、序列化、编解码、审计等
+│   │   └── modules/                          # 各域单测与共享夹具（support）：状态机守卫、序列化、编解码、审计
 │   └── src/main/resources/
 │       ├── application.yml                   # 主配置（中间件默认连接本机）
 │       ├── application-local.example.yml     # 私有配置模板（密钥与对象存储）
-│       ├── prompts/                          # 提示词（四个专家与指代改写）
+│       ├── prompts/                          # 提示词（四个专家与查询改写）
 │       ├── policies/                         # 演示用售后政策文档
 │       └── picture/                          # 演示商品图
 ├── docker-compose.yml                        # 本地中间件：MySQL、Redis、RabbitMQ、ES、Milvus
