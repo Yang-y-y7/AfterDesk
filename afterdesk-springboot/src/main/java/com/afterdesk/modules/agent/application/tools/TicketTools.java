@@ -1,6 +1,6 @@
 package com.afterdesk.modules.agent.application.tools;
 
-import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.modules.aftersale.adapter.persistence.AfterSaleTicket;
 import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.modules.agent.application.approval.ApprovalService;

@@ -1,4 +1,4 @@
-package com.afterdesk.aftersale.job;
+package com.afterdesk.modules.aftersale.application;
 
 import com.afterdesk.modules.aftersale.application.TicketService;
 import lombok.RequiredArgsConstructor;

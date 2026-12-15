@@ -1,8 +1,8 @@
 package com.afterdesk.modules.conversation.api;
 
-import com.afterdesk.aftersale.entity.AfterSaleTicket;
-import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
 import com.afterdesk.modules.aftersale.application.TicketService;
+import com.afterdesk.modules.aftersale.application.TicketVO;
+import com.afterdesk.modules.aftersale.application.TicketLogVO;
 import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.modules.conversation.application.ChatSessionService;
 import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
@@ -122,26 +122,26 @@ public class WorkbenchController {
     /** 工单分页列表，带退款进度 */
     @Operation(summary = "工单列表")
     @GetMapping("/tickets")
-    public Result<com.afterdesk.platform.api.PageResult<com.afterdesk.aftersale.vo.TicketVO>> tickets(
+    public Result<com.afterdesk.platform.api.PageResult<com.afterdesk.modules.aftersale.application.TicketVO>> tickets(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return Result.ok(com.afterdesk.platform.api.PageResult.of(ticketService.listWithRefund(status, page, size)));
     }
 
-    /** 工单流转：APPROVE / REJECT / REFUND / FINISH / CLOSE */
+    /** 工单流转：APPROVE / REJECT / REFUND / FINISH / CLOSE（票 07：响应改 TicketVO，前端 await 后刷新列表不消费响应体） */
     @Operation(summary = "工单流转：APPROVE/REJECT/REFUND/FINISH/CLOSE")
     @PostMapping("/tickets/{id}/{action}")
-    public Result<AfterSaleTicket> transit(@PathVariable Long id, @PathVariable String action,
+    public Result<TicketVO> transit(@PathVariable Long id, @PathVariable String action,
                                            @RequestParam(required = false) String remark) {
         return Result.ok(ticketService.transit(id, action.toUpperCase(),
                 SecurityUtils.userId(), SecurityUtils.current().getRole(), remark));
     }
 
-    /** 工单流转日志（T2.5：查询移入工单服务，控制器不再直连 mapper） */
+    /** 工单流转日志（T2.5：查询移入工单服务，控制器不再直连 mapper；票 07 返回 TicketLogVO） */
     @Operation(summary = "工单流转日志")
     @GetMapping("/tickets/{id}/logs")
-    public Result<List<AfterSaleTicketLog>> logs(@PathVariable Long id) {
+    public Result<List<TicketLogVO>> logs(@PathVariable Long id) {
         return Result.ok(ticketService.logs(id));
     }
 }
