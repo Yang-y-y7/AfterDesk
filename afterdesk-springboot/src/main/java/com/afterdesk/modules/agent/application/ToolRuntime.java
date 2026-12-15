@@ -40,7 +40,7 @@ public final class ToolRuntime {
     private final String traceId;
     private final List<Map<String, Object>> citations = new ArrayList<>();
     private final List<PendingToolAudit> auditBuffer = new ArrayList<>();
-    /** 本轮 shadow 分类决策（13a：供转人工工具映射 reasonCode；shadow 关闭时为 null） */
+    /** 本轮意图分类决策（图路由依据；分类失败或未执行时为 null，走脚本档逃生阀兜底） */
     private IntentDecision intentDecision;
 
     private ToolRuntime(Long userId, Long sessionId, FrameSinkPort sink, String traceId) {
@@ -74,7 +74,7 @@ public final class ToolRuntime {
 
     public List<PendingToolAudit> auditBuffer() { return List.copyOf(auditBuffer); }
 
-    /** 本轮意图决策（可能为 null：shadow 关闭或分类失败前） */
+    /** 本轮意图决策（可能为 null：分类失败或未执行时） */
     public IntentDecision intentDecision() { return intentDecision; }
 
     public void setIntentDecision(IntentDecision intentDecision) { this.intentDecision = intentDecision; }
@@ -122,8 +122,8 @@ public final class ToolRuntime {
     }
 
     /**
-     * shadow 意图分类的审计行（ticket #13a / T8.1）：tool_name=intent_classifier，
-     * 与工具审计同一缓冲、同一回填链路（message_id 串联到本轮答复）。
+     * 意图分类的审计行（T8.1 落地；13b 起分类结果正式驱动图路由，不再是 shadow 旁路）：
+     * tool_name=intent_classifier，与工具审计同一缓冲、同一回填链路（message_id 串联到本轮答复）。
      * arguments 记录分类实际读取的文本（消解后问题）。
      */
     public void recordIntentAudit(String classifiedQuestion, IntentDecision decision, long costMs) {

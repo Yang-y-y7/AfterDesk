@@ -49,11 +49,11 @@ public class TicketService {
                 .last("limit 1"));
     }
 
-    /** 是否已有处理中的工单（完成/关闭/拒绝都不算） */
+    /** 是否已有处理中的工单（终态 DONE/CLOSED 与已拒绝都不算；REJECTED 不在 TERMINAL 是因为它还能被 CLOSE） */
     public boolean hasActive(Long userId, String orderNo) {
         AfterSaleTicket t = findByOrderNo(userId, orderNo);
-        return t != null && !"DONE".equals(t.getStatus()) && !"CLOSED".equals(t.getStatus())
-                && !"REJECTED".equals(t.getStatus());
+        return t != null && !TicketStatus.TERMINAL.contains(t.getStatus())
+                && !TicketStatus.REJECTED.equals(t.getStatus());
     }
 
     /** 按主键取 */
@@ -74,12 +74,12 @@ public class TicketService {
         // 模型给的原因可能是一整句，按列宽截断，避免 Data too long
         t.setReason(truncate(reason, 60));
         t.setDescription(truncate(reason, 480));
-        t.setStatus("PENDING");
+        t.setStatus(TicketStatus.PENDING);
         t.setSource(source);
         t.setAmount(amount);
         t.setVersion(0);
         ticketMapper.insert(t);
-        appendLog(t.getId(), null, "PENDING", "CREATE", userId, "USER", "用户确认后提交");
+        appendLog(t.getId(), null, TicketStatus.PENDING, "CREATE", userId, "USER", "用户确认后提交");
 
         orderCommandService.markAfterSale(orderNo);
         log.info("ticket created no={} order={} type={}", t.getTicketNo(), orderNo, type);
@@ -140,7 +140,7 @@ public class TicketService {
         }
 
         // 工单被拒或关闭要还原订单状态，否则订单永远停在「售后中」
-        if ("REJECTED".equals(to) || "CLOSED".equals(to)) {
+        if (TicketStatus.REJECTED.equals(to) || TicketStatus.CLOSED.equals(to)) {
             orderCommandService.restoreAfterSale(t.getOrderNo());
         }
         return ticketMapper.selectById(ticketId);
@@ -152,7 +152,7 @@ public class TicketService {
         java.time.LocalDateTime deadline = java.time.LocalDateTime.now().minusMinutes(Math.max(1, timeoutMinutes));
         java.util.List<AfterSaleTicket> stale = ticketMapper.selectList(
                 Wrappers.<AfterSaleTicket>lambdaQuery()
-                        .eq(AfterSaleTicket::getStatus, "PENDING")
+                        .eq(AfterSaleTicket::getStatus, TicketStatus.PENDING)
                         .lt(AfterSaleTicket::getCreatedAt, deadline)
                         .orderByAsc(AfterSaleTicket::getId)
                         .last("limit 100"));

@@ -48,17 +48,4 @@ public class KbIngestRecoverer implements MessageRecoverer {
             return null;
         }
     }
-
-    private String rootMessage(Throwable e) {
-        Throwable root = e;
-        while (root.getCause() != null && root.getCause() != root) {
-            root = root.getCause();
-        }
-        return root.getMessage() == null ? root.getClass().getSimpleName() : root.getMessage();
-    }
-
-    private String trim(String s) {
-        if (s == null) return null;
-        return s.length() > 480 ? s.substring(0, 480) : s;
-    }
 }
