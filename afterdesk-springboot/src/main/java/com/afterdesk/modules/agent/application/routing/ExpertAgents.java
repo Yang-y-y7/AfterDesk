@@ -1,7 +1,7 @@
 package com.afterdesk.modules.agent.application.routing;
 
 import com.afterdesk.modules.agent.application.AgentProperties;
-import com.afterdesk.modules.agent.application.prompt.PromptRegistry;
+import com.afterdesk.platform.prompt.PromptRegistry;
 import com.afterdesk.modules.agent.application.tools.OrderTools;
 import com.afterdesk.modules.agent.application.tools.PolicyTools;
 import com.afterdesk.modules.agent.application.tools.TicketTools;
