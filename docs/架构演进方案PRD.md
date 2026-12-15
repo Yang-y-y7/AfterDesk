@@ -1,4 +1,4 @@
-# CarePilot Agent 架构演进需求文档
+# AfterDesk Agent 架构演进需求文档
 
 | 项 | 值 |
 | --- | --- |
@@ -75,7 +75,7 @@ CarePilot 当前是单引擎直通式 Agent：所有用户消息（含闲聊）�
 | D19 | 会话摘要字段 | 复用已有 `chat_session.ai_summary JSON`（init.sql:143，现存交接摘要 `{summary, at}`），约定内部结构 `{handoff:{...}, rolling:{...}}` 双 key；T7.1 **不新增** summary 列 | 避免两个语义相近字段长期并存；JSON 列天然可扩展（2026-12-11 确认） |
 | D20 | 转人工优先级 | `TransferService.PRIORITY`（:48-53 五码）key 换成 `IntentLabel`：投诉 100 / 人工 90 / 退款退货+售后 50 / 商品咨询 30 / 物流+订单+闲聊+其他 10；`reasonCode` 由意图分类结果映射写入，模型不再自由填；`TransferTools.transfer_human` 参数改 `escalate` 布尔（安抚后判断情绪激动 → 升 100），EMOTION 移出 PRIORITY | 九类意图与五码是两套枚举；模型自由填会把投诉静默降到 OTHER=10，投诉排队最久且日志看不出（2026-12-11 确认） |
 | D21 | 状态字面量三层拆分 | 原「33 处」混计三种枚举：`ConversationState`（会话状态 29 处）当期收编；`MessageRole`（USER/AI/AGENT/SYSTEM，4 处：ChatService:103/120、ChatMessageService:33、WorkbenchController:131）同批收编（T8 多 agent 依赖）；`SysRole`（USER/AGENT/ADMIN，3 处：SecurityConfig:54、SecurityUtils:30、UserAdminService:25）归 identity 域迁移时处理，**不进 T2 验收**。验收 grep 按枚举分域计数 | 概念混合会让验收永远报红，或诱人把消息角色硬塞进会话状态机（2026-12-11 确认） |
-| D22 | ArchUnit 落地版 | pom 补 `com.tngtech.archunit:archunit-junit5`（≥1.3，原清单漏依赖）；规则集落地为四条硬规则：R1 domain 无框架 / R2 api 不依赖 adapter+mapper / R0 `slices().should().beFreeOfCycles()` 模块无环 / R4 platform 不依赖 modules；原 R3「仅经 application/port 调用」降级为注释约定（难以精确表达，硬写会长期被跳过）。T1.2 验收含**负向演练**：故意在 domain import Spring，`mvn verify` 必须红再还原 | 无依赖时规则是摆设；T1 阶段 0 个 domain 类时 R1 恒真，只有演练能证明卡点真实存在（2026-12-11 确认） |
+| D22 | ArchUnit 落地版 | pom 补 `com.tngtech.archunit:archunit-junit5`（≥1.3，原清单漏依赖）；规则集落地为五条：R1 domain 无框架 / R2 api 不依赖 adapter+mapper / R0 `slices().should().beFreeOfCycles()` 模块无环 / R4 platform 不依赖 modules / 分层方向（api 唯一入口、application 只被 api/application 调用、domain 只访问 domain、adapter 可被 api/application/adapter 装配）；原 R3「仅经 application/port 调用」的精确约束仍作为注释约定，由分层规则与代码评审兜底。T1.2 验收含**负向演练**：故意在 domain import Spring，`mvn verify` 必须红再还原 | 无依赖时规则是摆设；T1 阶段 0 个 domain 类时 R1 恒真，只有演练能证明卡点真实存在（2026-12-11 确认） |
 | D23 | 出站 seam 落位 | `ChatFrame` + `FrameSinkPort` 定义在 `modules/conversation/domain/port`（零框架接口）；`agent` 只依赖该 port，方向固定 agent→conversation 单向；`FrameRouter` 是 conversation 内部组件，实现留 `conversation/adapter/ws`；slices 无环兜底 | 否则 TurnOrchestrator(conversation)→ReplyEngine(agent) 与 ToolRuntime(agent)→FrameSink(conversation) 构成双向环，R3 反而会放行它（2026-12-11 确认） |
 | D24 | 转移表三值语义 | `transition()` 返回 `MOVED(newState) / UNCHANGED / REJECTED` 三值（仅 REJECTED 抛 domain 异常），不是二值——5 组现状「幂等无操作」（CLOSED+SESSION_CLOSED、AGENT+TRANSFER_REQUESTED、AI/WAITING/AGENT+SESSION_REOPENED）必须映射为 UNCHANGED 而非异常 | 二值语义会把双击关闭、重复转人工、重复重开这 5 组幂等用户操作变成 409 报错，且被测试绿灯固化（审查 N1，P0 级）；T2.2 口径 24 组合 = 10 合法 + 5 幂等 + 9 真非法（2026-12-12 确认） |
 | D25 | 转人工逃生阀 | `TransferTools` 作**基座工具**挂到**所有 LLM 档**（转人工/知识/退款/业务四档），档间只差业务工具子集；脚本档不经 agent——**关键词规则直调 `TransferService.requestHuman`**（零模型、无 tool calling，「挂工具」对零模型档是空转，v1.8 精化表述）；脚本档保留确定性关键词兜底（「人工/客服/投诉/转人工」→ 直调转人工） | 脚本档零工具 + 兜底"其他"会让分类器故障时全站失去转人工能力（审查 N3）；审查附带建议「兜底改落知识档」**不采纳**——兜底场景多为分类故障，知识档同为 LLM 路径同样可能不可用，脚本档+关键词已覆盖逃生需求（2026-12-12 确认；表述按 Spec 评审修-6 精化） |
@@ -255,7 +255,7 @@ GitHub 仓库已更名 `Yang-y-y7/AfterDesk`，代码内标识仍为 carepilot�
 
 **T5.1 ToolRuntime**（v1.2：R1 已验证关闭，主路径敲定）
 - `modules/agent/application/ToolRuntime.java`：userId / sessionId / **messageId**（v1.3 采纳审查建议：AI 消息落库后传入，`agent_tool_log.message_id` 列已有，把工具调用与具体答复串起来）/ FrameSinkPort（D23）/ citations 收集 / tracer
-- 通道（D16）：TurnOrchestrator 每轮构建 `RunnableConfig`（metadata 携带 ToolRuntime）→ `agent.call(input, config)`；工具方法签名加 `ToolContext` 参数，经 `ToolContextHelper.getMetadata(toolContext, "runtime", ToolRuntime.class)` 读取
+- 通道（D16 v1.11）：回复引擎每轮构建 `RunnableConfig`（metadata 携带 ToolRuntime）→ `agent.call(input, config)`；编排层不持有 ToolRuntime，只经 conversation 自有接口回填，避免 conversation→agent→conversation 环。工具方法签名加 `ToolContext` 参数，经 `ToolContextHelper.getMetadata(toolContext, "runtime", ToolRuntime.class)` 读取；`messageId` 由 `ToolAuditLinker` 在 AI 答复落库后回填（成功/降级两路径）。
 - 已验证事实：agent-framework 1.1.2.0 的 AgentToolNode 构造 ToolContext 时注入 `_AGENT_STATE_` / `_AGENT_CONFIG_` / `_AGENT_STATE_FOR_UPDATE_`；Spring AI 只自动填充 `ToolContext` 类型参数（不暴露给 LLM），**不支持纯 `Map<String,Object>` 参数**；citations 收集器按引用传递可变对象，天然线程安全
 - 原 v1.1 退路 A（wrapper agent）/ 退路 B（ThreadLocal 保底）作废，仅作决策记录保留
 **T5.2 四个 Tools 类改显式注入；删除 `AgentContext`**
@@ -322,7 +322,7 @@ GitHub 仓库已更名 `Yang-y-y7/AfterDesk`，代码内标识仍为 carepilot�
 
 | 里程碑 | 内容 | 总验收 |
 | --- | --- | --- |
-| M1 一期完成 | T0–T6 | 基名统一（白名单外 grep 清零，D18）；会话状态机 10 边/6 事件三值语义 + 三层枚举拆分（D17/D21/D24）；accept/endByUser/requestHuman/approve/transit/pay CAS 化（R15/T3.2/T4.2/R17）；ThreadLocal 清零；ArchUnit 四条硬规则 + 负向演练红过一次（D22）；首批测试 ≥4 套；全站手测通过 |
+| M1 一期完成 | T0–T6 | 基名统一（白名单外 grep 清零，D18）；会话状态机 10 边/6 事件三值语义 + 三层枚举拆分（D17/D21/D24）；accept/endByUser/requestHuman/approve/transit/pay CAS 化（R15/T3.2/T4.2/R17）；ThreadLocal 清零；ArchUnit 五条规则 + 负向演练红过一次（D22）；首批测试 ≥4 套；全站手测通过 |
 | M2 二期完成 | T7–T10 | 图路由上线；闲聊零模型；弱证据闭环走通；Langfuse 可观测 |
 
 ## 9. 风险清单

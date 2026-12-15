@@ -46,3 +46,9 @@ desktop.ini
 # ---------- 其他 ----------
 *.tmp
 *.bak
+
+# ---------- 本地 agent / 设计说明（不提交） ----------
+AGENTS.md
+DESIGN.md
+docs/design-direction/
+.hallmark/
