@@ -1,6 +1,5 @@
 package com.afterdesk.modules.aftersale.application;
 
-import com.afterdesk.modules.aftersale.application.TicketService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

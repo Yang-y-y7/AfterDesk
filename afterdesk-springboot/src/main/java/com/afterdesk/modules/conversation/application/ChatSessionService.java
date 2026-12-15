@@ -97,7 +97,7 @@ public class ChatSessionService {
         if (tr.outcome() == ConversationTransition.TransitionResult.Outcome.UNCHANGED) {
             return SessionVO.of(s);
         }
-        sessionMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<ChatSession>lambdaUpdate()
+        sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
                 .set(ChatSession::getStatus, tr.target().name())
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
@@ -149,7 +149,7 @@ public class ChatSessionService {
         if (s.getAgentId() != null) {
             frames.toUser(s.getAgentId(), ChatFrame.sessionClosed(sessionId, "user"));
         }
-        frames.broadcast(ChatFrame.queueChanged(java.time.LocalDateTime.now().toString()));
+        frames.broadcast(ChatFrame.queueChanged(LocalDateTime.now().toString()));
     }
 
     private String truncate(String s, int max) {

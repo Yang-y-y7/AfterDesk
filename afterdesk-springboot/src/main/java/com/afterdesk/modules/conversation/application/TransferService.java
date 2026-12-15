@@ -2,7 +2,6 @@ package com.afterdesk.modules.conversation.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
-import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.ConversationEvent;
@@ -11,7 +10,6 @@ import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
 import com.afterdesk.modules.conversation.adapter.mapper.ChatSessionMapper;
-import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.identity.adapter.persistence.SysUser;
@@ -325,6 +323,6 @@ public class TransferService {
     }
 
     private void notifyQueueChanged() {
-        frames.broadcast(ChatFrame.queueChanged(java.time.LocalDateTime.now().toString()));
+        frames.broadcast(ChatFrame.queueChanged(LocalDateTime.now().toString()));
     }
 }

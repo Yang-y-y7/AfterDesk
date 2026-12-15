@@ -1,7 +1,6 @@
 package com.afterdesk.modules.knowledge.application;
 
 import com.afterdesk.platform.exception.BizException;
-import com.afterdesk.modules.knowledge.application.KbService;
 import com.afterdesk.modules.knowledge.adapter.mapper.LowConfidenceQuestionMapper;
 import com.afterdesk.modules.knowledge.adapter.persistence.LowConfidenceQuestion;
 import com.baomidou.mybatisplus.core.metadata.IPage;

@@ -1,6 +1,6 @@
 package com.afterdesk.modules.trade.api;
 
-import com.afterdesk.modules.trade.api.dto.CartAddRequest;
+import com.afterdesk.modules.trade.application.CartAddRequest;
 import com.afterdesk.modules.trade.application.CartService;
 import com.afterdesk.modules.trade.application.MallService;
 import com.afterdesk.modules.trade.application.CategoryVO;

@@ -108,15 +108,15 @@ public class ApprovalService {
         approveResult(a, Map.of("reason", "用户取消"));
     }
 
-    public java.util.List<java.util.Map<String, Object>> pendingBySession(Long userId, Long sessionId) {
+    public java.util.List<Map<String, Object>> pendingBySession(Long userId, Long sessionId) {
         java.util.List<ChatApproval> rows = approvalMapper.selectList(Wrappers.<ChatApproval>lambdaQuery()
                 .eq(ChatApproval::getUserId, userId)
                 .eq(ChatApproval::getSessionId, sessionId)
                 .eq(ChatApproval::getStatus, ApprovalStatus.PENDING)
                 .orderByAsc(ChatApproval::getId));
-        java.util.List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
+        java.util.List<Map<String, Object>> out = new java.util.ArrayList<>();
         for (ChatApproval a : rows) {
-            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            Map<String, Object> m = new LinkedHashMap<>();
             m.put("approvalNo", a.getApprovalNo());
             m.put("tool", a.getToolName());
             m.put("args", readJson(a.getToolArgs()));

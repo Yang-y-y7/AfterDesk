@@ -1,7 +1,6 @@
 package com.afterdesk.modules.knowledge.adapter.index;
 
 import com.afterdesk.modules.knowledge.adapter.persistence.KbChunk;
-import com.afterdesk.modules.knowledge.adapter.index.ElasticKeywordIndex;
 import com.afterdesk.modules.knowledge.adapter.mapper.KbChunkMapper;
 import com.afterdesk.modules.knowledge.adapter.vector.MilvusVectorStore;
 import com.afterdesk.modules.knowledge.domain.port.DocumentIndex;

@@ -1,7 +1,6 @@
 package com.afterdesk.modules.trade.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.modules.trade.application.ProductForm;
 import com.afterdesk.modules.trade.adapter.persistence.Product;
 import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.afterdesk.platform.exception.BizException;

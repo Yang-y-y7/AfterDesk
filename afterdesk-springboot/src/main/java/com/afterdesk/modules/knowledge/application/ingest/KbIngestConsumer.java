@@ -22,7 +22,7 @@ public class KbIngestConsumer {
      * 收到消息就解析；异常抛出交给重试/死信机制，由补偿任务记录失败原因。
      */
     @RabbitListener(queues = "${afterdesk.rag.mq.queue:afterdesk.kb.ingest.queue}",
-            containerFactory = com.afterdesk.modules.knowledge.adapter.mq.KbRabbitConfig.LISTENER_FACTORY)
+            containerFactory = KbRabbitConfig.LISTENER_FACTORY)
     public void onMessage(Map<String, Object> payload) {
         Object id = payload == null ? null : payload.get("documentId");
         if (id == null) return;

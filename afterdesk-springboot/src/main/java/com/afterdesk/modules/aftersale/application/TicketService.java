@@ -9,7 +9,6 @@ import com.afterdesk.modules.aftersale.domain.TicketStatus;
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.util.Ids;
-import com.afterdesk.modules.aftersale.application.RefundService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -87,16 +86,16 @@ public class TicketService {
     }
 
     /** 工单分页列表，拼上退款单展示退款进度 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<com.afterdesk.modules.aftersale.application.TicketVO> listWithRefund(
+    public com.baomidou.mybatisplus.core.metadata.IPage<TicketVO> listWithRefund(
             String status, Integer page, Integer size) {
         com.baomidou.mybatisplus.core.metadata.IPage<AfterSaleTicket> p = listByStatus(status, page, size);
-        java.util.List<String> nos = p.getRecords().stream().map(AfterSaleTicket::getTicketNo).toList();
+        List<String> nos = p.getRecords().stream().map(AfterSaleTicket::getTicketNo).toList();
         java.util.Map<String, com.afterdesk.modules.trade.adapter.persistence.RefundRecord> refunds = refundService.byTicketNos(nos);
 
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<com.afterdesk.modules.aftersale.application.TicketVO> out =
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<TicketVO> out =
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(p.getCurrent(), p.getSize(), p.getTotal());
         out.setRecords(p.getRecords().stream()
-                .map(t -> com.afterdesk.modules.aftersale.application.TicketVO.of(t, refunds.get(t.getTicketNo())))
+                .map(t -> TicketVO.of(t, refunds.get(t.getTicketNo())))
                 .toList());
         return out;
     }
@@ -152,7 +151,7 @@ public class TicketService {
     @Transactional
     public int expirePending(int timeoutMinutes) {
         java.time.LocalDateTime deadline = java.time.LocalDateTime.now().minusMinutes(Math.max(1, timeoutMinutes));
-        java.util.List<AfterSaleTicket> stale = ticketMapper.selectList(
+        List<AfterSaleTicket> stale = ticketMapper.selectList(
                 Wrappers.<AfterSaleTicket>lambdaQuery()
                         .eq(AfterSaleTicket::getStatus, TicketStatus.PENDING)
                         .lt(AfterSaleTicket::getCreatedAt, deadline)
@@ -195,7 +194,7 @@ public class TicketService {
 
     /** 工单流转日志，按 id 升序（工作台侧展示用；T2.5 自 WorkbenchController 直连查询收编；票 07 返回 VO） */
     public List<TicketLogVO> logs(Long ticketId) {
-        return logMapper.selectList(com.baomidou.mybatisplus.core.toolkit.Wrappers.<AfterSaleTicketLog>lambdaQuery()
+        return logMapper.selectList(Wrappers.<AfterSaleTicketLog>lambdaQuery()
                 .eq(AfterSaleTicketLog::getTicketId, ticketId)
                 .orderByAsc(AfterSaleTicketLog::getId))
                 .stream().map(TicketLogVO::of).toList();

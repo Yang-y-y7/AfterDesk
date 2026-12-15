@@ -10,9 +10,6 @@ import com.afterdesk.modules.conversation.application.reply.ReplyContext;
 import com.afterdesk.modules.conversation.application.reply.ReplyEngine;
 import com.afterdesk.modules.conversation.application.reply.ReplyResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.afterdesk.modules.conversation.application.TransferService;
-import com.afterdesk.modules.conversation.application.ChatSessionService;
-import com.afterdesk.modules.conversation.application.ChatMessageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -129,7 +126,7 @@ public class TurnOrchestrator {
             try {
                 ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null, null);
                 sink.toSession(ChatFrame.aiDone(ai.getId(), sessionId, friendly,
-                        java.util.List.of(), null, true));
+                        List.of(), null, true));
             } catch (Exception inner) {
                 log.error("failed to persist friendly error message", inner);
                 sink.toSession(ChatFrame.error(50000, "AI 服务暂时不可用，请稍后重试或转人工"));
