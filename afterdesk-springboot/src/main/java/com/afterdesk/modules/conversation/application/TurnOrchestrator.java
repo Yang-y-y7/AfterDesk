@@ -1,18 +1,18 @@
 package com.afterdesk.modules.conversation.application;
 
-import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
-import com.afterdesk.chat.entity.ChatSession;
-import com.afterdesk.chat.reply.ReplyContext;
-import com.afterdesk.chat.reply.ReplyEngine;
-import com.afterdesk.chat.reply.ReplyResult;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
+import com.afterdesk.modules.conversation.application.reply.ReplyContext;
+import com.afterdesk.modules.conversation.application.reply.ReplyEngine;
+import com.afterdesk.modules.conversation.application.reply.ReplyResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.afterdesk.chat.transfer.TransferService;
-import com.afterdesk.chat.service.ChatSessionService;
-import com.afterdesk.chat.service.ChatMessageService;
+import com.afterdesk.modules.conversation.application.TransferService;
+import com.afterdesk.modules.conversation.application.ChatSessionService;
+import com.afterdesk.modules.conversation.application.ChatMessageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -52,8 +52,9 @@ public class TurnOrchestrator {
         try {
             ChatSession session = sessionService.getOwned(userId, sessionId);
             // 已结束的会话再发消息：自动重开，历史不变，相当于「继续上次的对话」
+            // （票 05b：reopen 返回 SessionVO 视图，此处无需回填实体——重开后确定回到 AI 态，后续分支行为不变）
             if (ConversationState.CLOSED.name().equals(session.getStatus())) {
-                session = sessionService.reopen(userId, sessionId);
+                sessionService.reopen(userId, sessionId);
                 sink.toSession(ChatFrame.sessionReopened());
             }
 
@@ -122,7 +123,7 @@ public class TurnOrchestrator {
             log.error("handleSend failed session={}", sessionId, e);
 
             // 模型调用失败不要把原始异常抛给用户：翻成中文提示，并作为一条 AI 消息落库
-            String friendly = com.afterdesk.chat.reply.LlmErrors.friendly(e);
+            String friendly = com.afterdesk.modules.conversation.application.reply.LlmErrors.friendly(e);
             ChatMessage ai = null;
             try {
                 ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null);

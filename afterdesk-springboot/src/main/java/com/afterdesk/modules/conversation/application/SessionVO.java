@@ -1,6 +1,6 @@
-package com.afterdesk.chat.vo;
+package com.afterdesk.modules.conversation.application;
 
-import com.afterdesk.chat.entity.ChatSession;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
 import lombok.Builder;
 import lombok.Data;
 

@@ -1,4 +1,4 @@
-package com.afterdesk.chat.reply;
+package com.afterdesk.modules.conversation.application.reply;
 
 /**
  * 工具审计回填器（ticket #10 / T5.3）：AI 答复消息落库后由编排层调用，

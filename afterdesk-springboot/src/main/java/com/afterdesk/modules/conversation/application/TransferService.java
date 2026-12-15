@@ -1,7 +1,7 @@
-package com.afterdesk.chat.transfer;
+package com.afterdesk.modules.conversation.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
 import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
@@ -9,9 +9,9 @@ import com.afterdesk.modules.conversation.domain.ConversationEvent;
 import com.afterdesk.modules.conversation.domain.ConversationTransition;
 import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
-import com.afterdesk.chat.entity.ChatSession;
-import com.afterdesk.chat.mapper.ChatSessionMapper;
-import com.afterdesk.chat.service.ChatMessageService;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
+import com.afterdesk.modules.conversation.adapter.mapper.ChatSessionMapper;
+import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.identity.adapter.persistence.SysUser;
@@ -132,24 +132,27 @@ public class TransferService {
         return ahead == null ? 1 : ahead.intValue() + 1;
     }
 
-    public List<ChatSession> waiting() {
+    /** 排队中的会话，按优先级和时间排序 */
+    public List<SessionVO> waiting() {
         return sessionMapper.selectList(Wrappers.<ChatSession>lambdaQuery()
                 .eq(ChatSession::getStatus, ConversationState.WAITING.name())
                 .orderByDesc(ChatSession::getPriority)
                 .orderByAsc(ChatSession::getId)
-                .last("limit 50"));
+                .last("limit 50"))
+                .stream().map(SessionVO::of).toList();
     }
 
-    public List<ChatSession> mySessions(Long agentId) {
+    public List<SessionVO> mySessions(Long agentId) {
         return sessionMapper.selectList(Wrappers.<ChatSession>lambdaQuery()
                 .eq(ChatSession::getAgentId, agentId)
                 .eq(ChatSession::getStatus, ConversationState.AGENT.name())
                 .orderByDesc(ChatSession::getUpdatedAt)
-                .last("limit 20"));
+                .last("limit 20"))
+                .stream().map(SessionVO::of).toList();
     }
 
     @Transactional
-    public ChatSession accept(Long agentId, Long sessionId) {
+    public java.util.Map<String, Object> accept(Long agentId, Long sessionId) {
         SysUser agent = userMapper.selectById(agentId);
         if (agent == null) throw BizException.notFound("坐席不存在");
 
@@ -213,7 +216,10 @@ public class TransferService {
             }
         });
 
-        return sessionMapper.selectById(sessionId);
+        ChatSession result = sessionMapper.selectById(sessionId);
+        return java.util.Map.of("sessionId", result.getId(),
+                "status", result.getStatus(),
+                "summary", result.getAiSummary() == null ? "" : result.getAiSummary());
     }
 
     public String buildHandoffSummary(Long sessionId) {
@@ -242,6 +248,12 @@ public class TransferService {
 
     public ChatSession summaryOf(Long sessionId) {
         return sessionMapper.selectById(sessionId);
+    }
+
+    /** 接管后拉取交接摘要（票 05b：从 WorkbenchController 下移，读 handoff 双 key 归一） */
+    public String handoffRaw(Long sessionId) {
+        ChatSession s = summaryOf(sessionId);
+        return s == null ? null : SessionSummaryCodec.readHandoff(s.getAiSummary());
     }
 
     public void heartbeat(Long agentId) {

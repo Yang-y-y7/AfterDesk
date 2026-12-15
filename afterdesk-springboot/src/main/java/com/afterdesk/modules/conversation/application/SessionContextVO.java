@@ -1,4 +1,4 @@
-package com.afterdesk.chat.vo;
+package com.afterdesk.modules.conversation.application;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

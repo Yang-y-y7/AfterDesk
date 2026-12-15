@@ -3,7 +3,7 @@ package com.afterdesk.modules.agent.application.tools;
 import com.afterdesk.modules.agent.application.IntentDecision;
 import com.afterdesk.modules.agent.application.IntentLabel;
 import com.afterdesk.modules.agent.application.ToolRuntime;
-import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.modules.conversation.application.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;

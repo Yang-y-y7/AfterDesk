@@ -1,6 +1,6 @@
 package com.afterdesk.modules.conversation.application;
 
-import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;

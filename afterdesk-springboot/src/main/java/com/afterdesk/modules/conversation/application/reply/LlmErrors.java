@@ -1,4 +1,4 @@
-package com.afterdesk.chat.reply;
+package com.afterdesk.modules.conversation.application.reply;
 
 /**
  * 大模型报错翻译：把额度不足、限流、超时、鉴权失败这类异常翻成用户能看懂的中文。

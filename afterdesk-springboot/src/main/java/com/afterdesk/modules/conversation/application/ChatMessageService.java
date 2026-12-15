@@ -1,9 +1,9 @@
-package com.afterdesk.chat.service;
+package com.afterdesk.modules.conversation.application;
 import com.afterdesk.modules.conversation.domain.MessageRole;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.chat.entity.ChatMessage;
-import com.afterdesk.chat.mapper.ChatMessageMapper;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
+import com.afterdesk.modules.conversation.adapter.mapper.ChatMessageMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -20,6 +20,7 @@ public class ChatMessageService {
 
     private final ChatMessageMapper messageMapper;
     private final com.afterdesk.platform.prompt.PromptRegistry promptRegistry;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     /** 追加一条消息，返回落库后的实体 */
     public ChatMessage append(Long sessionId, String role, String content,
@@ -65,5 +66,16 @@ public class ChatMessageService {
                 .last("limit " + Math.min(limit, 200)));
         Collections.reverse(list);
         return list;
+    }
+
+    /** 最近 N 条历史的视图映射（票 05b：api 层不触碰持久化实体，R2） */
+    public List<MessageVO> historyVO(Long sessionId, int limit) {
+        return history(sessionId, limit).stream().map(m -> MessageVO.of(m, objectMapper)).toList();
+    }
+
+    /** 追加一条消息并映射为视图（坐席回复用，票 05b） */
+    public MessageVO appendVO(Long sessionId, String role, String content,
+                              String clientMsgId, String toolCalls, String citations) {
+        return MessageVO.of(append(sessionId, role, content, clientMsgId, toolCalls, citations), objectMapper);
     }
 }

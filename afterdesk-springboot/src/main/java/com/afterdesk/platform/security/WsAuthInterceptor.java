@@ -1,4 +1,4 @@
-package com.afterdesk.chat.ws;
+package com.afterdesk.platform.security;
 
 import com.afterdesk.platform.security.JwtService;
 import com.afterdesk.platform.security.LoginUser;
