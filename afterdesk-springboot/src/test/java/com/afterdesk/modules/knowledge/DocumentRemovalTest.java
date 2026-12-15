@@ -1,8 +1,8 @@
 package com.afterdesk.modules.knowledge;
 
-import com.afterdesk.knowledge.entity.KbDocument;
-import com.afterdesk.knowledge.mapper.KbChunkMapper;
-import com.afterdesk.knowledge.mapper.KbDocumentMapper;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbDocument;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbChunkMapper;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbDocumentMapper;
 import com.afterdesk.modules.knowledge.application.DocumentRemoval;
 import com.afterdesk.modules.knowledge.domain.port.DocumentIndex;
 import com.afterdesk.modules.knowledge.support.InMemoryDocumentIndex;

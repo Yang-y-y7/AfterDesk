@@ -1,7 +1,7 @@
 package com.afterdesk.integration;
 
 import com.afterdesk.modules.knowledge.application.ingest.KbFailureService;
-import com.afterdesk.knowledge.service.KbService;
+import com.afterdesk.modules.knowledge.application.KbService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;

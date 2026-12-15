@@ -1,6 +1,6 @@
-package com.afterdesk.knowledge.chunk;
+package com.afterdesk.modules.knowledge.application.rag;
 
-import com.afterdesk.knowledge.RagProperties;
+import com.afterdesk.modules.knowledge.adapter.config.RagProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

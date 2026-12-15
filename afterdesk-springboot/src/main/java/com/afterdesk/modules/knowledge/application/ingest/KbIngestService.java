@@ -1,10 +1,10 @@
 package com.afterdesk.modules.knowledge.application.ingest;
 
-import com.afterdesk.knowledge.RagProperties;
-import com.afterdesk.knowledge.chunk.MarkdownChunker;
-import com.afterdesk.knowledge.embed.EmbeddingService;
-import com.afterdesk.knowledge.entity.KbDocument;
-import com.afterdesk.knowledge.mapper.KbDocumentMapper;
+import com.afterdesk.modules.knowledge.adapter.config.RagProperties;
+import com.afterdesk.modules.knowledge.application.rag.MarkdownChunker;
+import com.afterdesk.modules.knowledge.adapter.embedding.EmbeddingService;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbDocument;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbDocumentMapper;
 import com.afterdesk.modules.knowledge.domain.port.DocumentIndex;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

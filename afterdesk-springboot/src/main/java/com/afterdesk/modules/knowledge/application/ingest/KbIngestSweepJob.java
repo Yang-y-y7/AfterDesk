@@ -1,6 +1,6 @@
 package com.afterdesk.modules.knowledge.application.ingest;
 
-import com.afterdesk.knowledge.service.KbService;
+import com.afterdesk.modules.knowledge.application.KbService;
 import com.afterdesk.modules.knowledge.application.DocumentRemoval;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

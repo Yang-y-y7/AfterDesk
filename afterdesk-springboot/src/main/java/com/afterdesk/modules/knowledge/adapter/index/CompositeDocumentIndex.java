@@ -1,9 +1,9 @@
 package com.afterdesk.modules.knowledge.adapter.index;
 
-import com.afterdesk.knowledge.entity.KbChunk;
-import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;
-import com.afterdesk.knowledge.mapper.KbChunkMapper;
-import com.afterdesk.knowledge.vector.MilvusVectorStore;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbChunk;
+import com.afterdesk.modules.knowledge.adapter.index.ElasticKeywordIndex;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbChunkMapper;
+import com.afterdesk.modules.knowledge.adapter.vector.MilvusVectorStore;
 import com.afterdesk.modules.knowledge.domain.port.DocumentIndex;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

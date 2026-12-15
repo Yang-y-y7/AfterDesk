@@ -1,9 +1,9 @@
 package com.afterdesk.modules.knowledge.application;
 
-import com.afterdesk.knowledge.entity.KbDocument;
-import com.afterdesk.knowledge.mapper.KbChunkMapper;
-import com.afterdesk.knowledge.mapper.KbDocumentMapper;
-import com.afterdesk.knowledge.mapper.KbIngestFailureMapper;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbDocument;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbChunkMapper;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbDocumentMapper;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbIngestFailureMapper;
 import com.afterdesk.modules.knowledge.domain.port.DocumentIndex;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
@@ -54,10 +54,10 @@ public class DocumentRemoval {
         documentMapper.deleteById(id);
         // 文档删了，它的失败补偿记录也要收尾，否则后台一直提示「解析失败 N」
         if (failureMapper != null) {
-            failureMapper.update(null, Wrappers.<com.afterdesk.knowledge.entity.KbIngestFailure>lambdaUpdate()
-                    .set(com.afterdesk.knowledge.entity.KbIngestFailure::getResolved, 1)
-                    .set(com.afterdesk.knowledge.entity.KbIngestFailure::getUpdatedAt, java.time.LocalDateTime.now())
-                    .eq(com.afterdesk.knowledge.entity.KbIngestFailure::getDocumentId, id));
+            failureMapper.update(null, Wrappers.<com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure>lambdaUpdate()
+                    .set(com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure::getResolved, 1)
+                    .set(com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure::getUpdatedAt, java.time.LocalDateTime.now())
+                    .eq(com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure::getDocumentId, id));
         }
         log.info("kb document removed: {} ({})", id, doc.getTitle());
 

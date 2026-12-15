@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.rewrite;
+package com.afterdesk.modules.knowledge.adapter.rewrite;
 
 import lombok.extern.slf4j.Slf4j;
 import lombok.extern.slf4j.Slf4j;

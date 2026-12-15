@@ -1,10 +1,10 @@
-package com.afterdesk.knowledge.controller;
+package com.afterdesk.modules.knowledge.api;
 
 import com.afterdesk.platform.api.Result;
-import com.afterdesk.knowledge.entity.KbDocument;
-import com.afterdesk.knowledge.service.KbService;
+import com.afterdesk.modules.knowledge.application.KbDocumentVO;
+import com.afterdesk.modules.knowledge.application.KbIngestFailureVO;
+import com.afterdesk.modules.knowledge.application.KbService;
 import com.afterdesk.modules.knowledge.application.ingest.KbFailureService;
-import com.afterdesk.knowledge.entity.KbIngestFailure;
 import com.afterdesk.platform.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,7 +37,7 @@ public class KbAdminController {
 
     @Operation(summary = "文档列表")
     @GetMapping("/documents")
-    public Result<com.afterdesk.platform.api.PageResult<KbDocument>> list(
+    public Result<com.afterdesk.platform.api.PageResult<KbDocumentVO>> list(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return Result.ok(com.afterdesk.platform.api.PageResult.of(kbService.list(page, size)));
@@ -68,40 +68,26 @@ public class KbAdminController {
     @Operation(summary = "查看原始文件")
     @GetMapping("/documents/{id}/file")
     public ResponseEntity<Resource> file(@PathVariable Long id) {
-        KbDocument doc = kbService.get(id);
-        File f = kbService.resolveFile(doc);
+        KbDocumentVO doc = kbService.get(id);
+        File f = kbService.resolveFilePath(id);
         Resource resource = new FileSystemResource(f);
-        String encoded = URLEncoder.encode(doc.getTitle() + extensionOf(doc), StandardCharsets.UTF_8).replace("+", "%20");
+        String encoded = URLEncoder.encode(doc.getFileName() + extensionOf(doc), StandardCharsets.UTF_8).replace("+", "%20");
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename*=UTF-8''" + encoded)
-                .contentType(mediaTypeOf(doc))
+                .contentType(kbService.contentType(id))
                 .contentLength(f.length())
                 .body(resource);
     }
 
-    private String extensionOf(KbDocument doc) {
+    private String extensionOf(KbDocumentVO doc) {
         String name = doc.getFileName() == null ? "" : doc.getFileName();
         int i = name.lastIndexOf('.');
         return i >= 0 ? name.substring(i) : "";
     }
 
-    private MediaType mediaTypeOf(KbDocument doc) {
-        String ext = extensionOf(doc).toLowerCase();
-        return switch (ext) {
-            case ".pdf" -> MediaType.APPLICATION_PDF;
-            case ".md", ".markdown", ".txt", ".csv" -> new MediaType("text", "plain", StandardCharsets.UTF_8);
-            case ".html", ".htm" -> MediaType.TEXT_HTML;
-            case ".doc" -> MediaType.parseMediaType("application/msword");
-            case ".docx" -> MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-            case ".png" -> MediaType.IMAGE_PNG;
-            case ".jpg", ".jpeg" -> MediaType.IMAGE_JPEG;
-            default -> MediaType.APPLICATION_OCTET_STREAM;
-        };
-    }
-
     @Operation(summary = "解析失败列表（死信补偿）")
     @GetMapping("/failures")
-    public Result<com.afterdesk.platform.api.PageResult<KbIngestFailure>> failures(
+    public Result<com.afterdesk.platform.api.PageResult<KbIngestFailureVO>> failures(
             @RequestParam(required = false) Integer resolved,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
