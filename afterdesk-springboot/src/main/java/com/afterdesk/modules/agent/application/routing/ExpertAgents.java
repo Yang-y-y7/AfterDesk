@@ -49,7 +49,7 @@ public class ExpertAgents {
     /** 启动时装配四个专家子图（编译期发现问题，不让首轮对话才炸） */
     @PostConstruct
     void build() {
-        business = buildExpert("business_agent", "query-expert", List.of(orderTools), "BUSINESS");
+        business = buildExpert("business_agent", "query-expert", List.of(orderTools, transferTools), "BUSINESS");
         // 售后档挂政策检索：含「退货/退款」字眼的政策咨询（运费谁出、几天能退）会被分类到本档
         //（IntentClassifier 边界设计），而知识库内容恰恰全是售后政策——不挂 PolicyTools 这类问题永远到不了 RAG
         refund = buildExpert("refund_agent", "aftersale-expert", List.of(ticketTools, policyTools, transferTools), "REFUND");
