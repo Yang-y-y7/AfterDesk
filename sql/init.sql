@@ -19,6 +19,7 @@ DROP TABLE IF EXISTS order_item;
 DROP TABLE IF EXISTS order_main;
 DROP TABLE IF EXISTS catalog_product;
 DROP TABLE IF EXISTS catalog_category;
+DROP TABLE IF EXISTS low_confidence_question;
 DROP TABLE IF EXISTS sys_user;
 
 -- 1. 用户（顾客 / 客服 / 管理员）

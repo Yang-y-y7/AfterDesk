@@ -1,7 +1,7 @@
 package com.afterdesk.modules.agent.application.tools;
 
 import com.afterdesk.modules.agent.application.ToolRuntime;
-import com.afterdesk.knowledge.application.LowConfidencePoolService;
+import com.afterdesk.modules.knowledge.application.LowConfidencePoolService;
 import com.afterdesk.knowledge.service.RetrievalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.model.ToolContext;
