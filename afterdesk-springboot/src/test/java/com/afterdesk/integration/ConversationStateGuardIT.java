@@ -1,6 +1,6 @@
 package com.afterdesk.integration;
 
-import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.modules.conversation.application.TransferService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;

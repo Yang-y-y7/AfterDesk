@@ -3,10 +3,10 @@ package com.afterdesk.modules.agent.application;
 import com.afterdesk.modules.agent.adapter.mapper.AgentToolLogMapper;
 import com.afterdesk.modules.agent.adapter.persistence.AgentToolLog;
 import com.afterdesk.modules.agent.application.routing.ConversationGraph;
-import com.afterdesk.chat.entity.ChatMessage;
-import com.afterdesk.chat.reply.ReplyContext;
-import com.afterdesk.chat.reply.ReplyEngine;
-import com.afterdesk.chat.reply.ReplyResult;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
+import com.afterdesk.modules.conversation.application.reply.ReplyContext;
+import com.afterdesk.modules.conversation.application.reply.ReplyEngine;
+import com.afterdesk.modules.conversation.application.reply.ReplyResult;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.alibaba.cloud.ai.graph.OverAllState;
@@ -73,10 +73,10 @@ public class AgentReplyEngine implements ReplyEngine {
         sample.stop(meterRegistry.timer("afterdesk.ai.reply", "engine", "agent"));
 
         String text = graph.extractReply(result);
-        if (com.afterdesk.chat.reply.LlmErrors.looksLikeError(text)) {
+        if (com.afterdesk.modules.conversation.application.reply.LlmErrors.looksLikeError(text)) {
             log.warn("agent returned error text (session={}): {}", ctx.getSessionId(),
-                    com.afterdesk.chat.reply.LlmErrors.abbreviate(text));
-            text = com.afterdesk.chat.reply.LlmErrors.friendly(text);
+                    com.afterdesk.modules.conversation.application.reply.LlmErrors.abbreviate(text));
+            text = com.afterdesk.modules.conversation.application.reply.LlmErrors.friendly(text);
             emitChunks(ctx.getSink(), text);
             return new ReplyResult(text, List.of());
         }

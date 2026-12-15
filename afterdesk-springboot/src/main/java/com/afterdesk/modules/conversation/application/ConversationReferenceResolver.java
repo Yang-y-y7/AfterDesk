@@ -1,7 +1,7 @@
 package com.afterdesk.modules.conversation.application;
 
-import com.afterdesk.chat.entity.ChatMessage;
-import com.afterdesk.chat.reply.LlmErrors;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
+import com.afterdesk.modules.conversation.application.reply.LlmErrors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;

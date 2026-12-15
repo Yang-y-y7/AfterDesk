@@ -1,4 +1,4 @@
-package com.afterdesk.chat.entity;
+package com.afterdesk.modules.conversation.adapter.persistence;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;

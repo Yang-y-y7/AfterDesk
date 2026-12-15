@@ -1,4 +1,4 @@
-package com.afterdesk.chat.reply;
+package com.afterdesk.modules.conversation.application.reply;
 
 import java.util.List;
 import java.util.Map;

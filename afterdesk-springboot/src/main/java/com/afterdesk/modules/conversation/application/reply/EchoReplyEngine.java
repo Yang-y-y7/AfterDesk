@@ -1,4 +1,4 @@
-package com.afterdesk.chat.reply;
+package com.afterdesk.modules.conversation.application.reply;
 
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

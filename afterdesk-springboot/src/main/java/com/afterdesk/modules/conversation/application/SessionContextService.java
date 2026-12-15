@@ -1,12 +1,12 @@
-package com.afterdesk.chat.service;
+package com.afterdesk.modules.conversation.application;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 
 import com.afterdesk.modules.aftersale.domain.TicketStatus;
 import com.afterdesk.modules.aftersale.application.TicketService;
-import com.afterdesk.chat.entity.ChatSession;
-import com.afterdesk.chat.vo.SessionContextVO;
-import com.afterdesk.chat.transfer.TransferService;
-import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
+import com.afterdesk.modules.conversation.application.SessionContextVO;
+import com.afterdesk.modules.conversation.application.TransferService;
+import com.afterdesk.modules.conversation.application.SessionVO;
 import com.afterdesk.modules.trade.adapter.persistence.OrderItem;
 import com.afterdesk.modules.trade.application.OrderQueryService;
 import lombok.RequiredArgsConstructor;

@@ -1,6 +1,6 @@
-package com.afterdesk.chat.ws;
+package com.afterdesk.modules.conversation.api;
 
-import com.afterdesk.modules.conversation.api.ChatWebSocketHandler;
+import com.afterdesk.platform.security.WsAuthInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;

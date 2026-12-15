@@ -1,7 +1,7 @@
 package com.afterdesk.modules.agent.api;
 
-import com.afterdesk.chat.service.ChatMessageService;
-import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.modules.conversation.application.ChatMessageService;
+import com.afterdesk.modules.conversation.application.ChatSessionService;
 import com.afterdesk.modules.agent.application.approval.ApprovalService;
 import com.afterdesk.modules.agent.application.approval.ApprovalVO;
 import com.afterdesk.modules.conversation.domain.ChatFrame;

@@ -3,18 +3,16 @@ package com.afterdesk.modules.conversation.api;
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.aftersale.entity.AfterSaleTicketLog;
 import com.afterdesk.modules.aftersale.application.TicketService;
-import com.afterdesk.chat.entity.ChatMessage;
-import com.afterdesk.chat.entity.ChatSession;
-import com.afterdesk.chat.service.ChatMessageService;
-import com.afterdesk.chat.service.ChatSessionService;
+import com.afterdesk.modules.conversation.application.ChatMessageService;
+import com.afterdesk.modules.conversation.application.ChatSessionService;
 import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
-import com.afterdesk.chat.transfer.TransferService;
-import com.afterdesk.chat.vo.MessageVO;
-import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.modules.conversation.application.TransferService;
+import com.afterdesk.modules.conversation.application.MessageVO;
+import com.afterdesk.modules.conversation.application.SessionVO;
 import com.afterdesk.platform.api.Result;
 import com.afterdesk.platform.security.SecurityUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -55,31 +53,28 @@ public class WorkbenchController {
     @Operation(summary = "排队中的会话")
     @GetMapping("/sessions/waiting")
     public Result<List<SessionVO>> waiting() {
-        return Result.ok(transferService.waiting().stream().map(SessionVO::of).toList());
+        return Result.ok(transferService.waiting());
     }
 
     /** 我正在接待的会话 */
     @Operation(summary = "我正在服务的会话")
     @GetMapping("/sessions/mine")
     public Result<List<SessionVO>> mine() {
-        return Result.ok(transferService.mySessions(SecurityUtils.userId()).stream().map(SessionVO::of).toList());
+        return Result.ok(transferService.mySessions(SecurityUtils.userId()));
     }
 
     /** 接管会话：状态置为人工服务，并异步生成交接摘要 */
     @Operation(summary = "接管会话")
     @PostMapping("/sessions/{id}/accept")
     public Result<Map<String, Object>> accept(@PathVariable Long id) {
-        ChatSession s = transferService.accept(SecurityUtils.userId(), id);
-        return Result.ok(Map.of("sessionId", s.getId(), "status", s.getStatus(),
-                "summary", s.getAiSummary() == null ? "" : s.getAiSummary()));
+        return Result.ok(transferService.accept(SecurityUtils.userId(), id));
     }
 
     /** 拉取已生成的交接摘要，刷新页面时用（T7.1 双 key 迁移：服务端读 handoff 并重建前端契约的 legacy 形状） */
     @Operation(summary = "交接摘要（接管后异步生成，刷新页面可重新拉取）")
     @GetMapping("/sessions/{id}/summary")
     public Result<Map<String, Object>> summary(@PathVariable Long id) {
-        ChatSession s = transferService.summaryOf(id);
-        String handoff = s == null ? null : SessionSummaryCodec.readHandoff(s.getAiSummary());
+        String handoff = transferService.handoffRaw(id);
         if (handoff == null) return Result.ok(Map.of());
         // 前端契约：raw 是含 .summary 键的 JSON 串（AgentDesk JSON.parse(r.raw).summary）——保持不变
         return Result.ok(Map.of("raw", writeSummaryJson(handoff)));
@@ -105,16 +100,8 @@ public class WorkbenchController {
     @Operation(summary = "会话消息")
     @GetMapping("/sessions/{id}/messages")
     public Result<List<MessageVO>> messages(@PathVariable Long id) {
-        ChatSession s = sessionService.getById(id);
-        if (s == null) throw com.afterdesk.platform.exception.BizException.notFound("会话不存在");
-        String role = com.afterdesk.platform.security.SecurityUtils.current().getRole();
-        Long me = com.afterdesk.platform.security.SecurityUtils.userId();
-
-        if (!"ADMIN".equals(role) && s.getAgentId() != null && !s.getAgentId().equals(me)) {
-            throw com.afterdesk.platform.exception.BizException.conflict("该会话由其他坐席接待");
-        }
-        List<ChatMessage> list = messageService.history(id, 200);
-        return Result.ok(list.stream().map(m -> MessageVO.of(m, objectMapper)).toList());
+        sessionService.assertMessagesViewable(SecurityUtils.userId(), SecurityUtils.current().getRole(), id);
+        return Result.ok(messageService.historyVO(id, 200));
     }
 
     /** 坐席回复：校验会话状态和归属后落库并推给用户 */
@@ -125,23 +112,11 @@ public class WorkbenchController {
         if (content == null || content.isBlank()) {
             throw new com.afterdesk.platform.exception.BizException(com.afterdesk.platform.api.ResultCode.BAD_REQUEST, "内容不能为空");
         }
-        ChatSession s = sessionService.getById(id);
-        if (s == null) throw com.afterdesk.platform.exception.BizException.notFound("会话不存在");
-        if (ConversationState.CLOSED.name().equals(s.getStatus())) {
-            throw com.afterdesk.platform.exception.BizException.conflict("会话已结束，不能再回复");
-        }
-        if (!ConversationState.AGENT.name().equals(s.getStatus())) {
-            throw com.afterdesk.platform.exception.BizException.conflict("会话不在人工服务中");
-        }
-        Long me = com.afterdesk.platform.security.SecurityUtils.userId();
-        String role = com.afterdesk.platform.security.SecurityUtils.current().getRole();
-        if (s.getAgentId() != null && !s.getAgentId().equals(me) && !"ADMIN".equals(role)) {
-            throw com.afterdesk.platform.exception.BizException.conflict("该会话由其他坐席接待");
-        }
-        ChatMessage m = messageService.append(id, MessageRole.AGENT.name(), content, null, null, null);
+        Long ownerUserId = sessionService.assertReplyable(SecurityUtils.userId(), SecurityUtils.current().getRole(), id);
+        MessageVO m = messageService.appendVO(id, MessageRole.AGENT.name(), content, null, null, null);
         sessionService.touch(id, content);
-        frames.toUser(s.getUserId(), ChatFrame.agentMessage(content));
-        return Result.ok(MessageVO.of(m, objectMapper));
+        frames.toUser(ownerUserId, ChatFrame.agentMessage(content));
+        return Result.ok(m);
     }
 
     /** 工单分页列表，带退款进度 */

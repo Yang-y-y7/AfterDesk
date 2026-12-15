@@ -1,9 +1,9 @@
 package com.afterdesk.modules.conversation.application;
 
-import com.afterdesk.chat.entity.ChatSession;
-import com.afterdesk.chat.mapper.ChatSessionMapper;
-import com.afterdesk.chat.service.ChatMessageService;
-import com.afterdesk.chat.reply.LlmErrors;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
+import com.afterdesk.modules.conversation.adapter.mapper.ChatSessionMapper;
+import com.afterdesk.modules.conversation.application.ChatMessageService;
+import com.afterdesk.modules.conversation.application.reply.LlmErrors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
@@ -53,11 +53,11 @@ public class RollingSummaryService {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null) return;
         String previous = SessionSummaryCodec.readRolling(s.getAiSummary());
-        List<com.afterdesk.chat.entity.ChatMessage> history = messageService.history(sessionId, 20);
+        List<com.afterdesk.modules.conversation.adapter.persistence.ChatMessage> history = messageService.history(sessionId, 20);
         if (history.isEmpty()) return;
 
         StringBuilder dialogue = new StringBuilder();
-        for (com.afterdesk.chat.entity.ChatMessage m : history) {
+        for (com.afterdesk.modules.conversation.adapter.persistence.ChatMessage m : history) {
             dialogue.append(m.getRole()).append("：")
                     .append(LlmErrors.abbreviate(m.getContent())).append('\n');
         }

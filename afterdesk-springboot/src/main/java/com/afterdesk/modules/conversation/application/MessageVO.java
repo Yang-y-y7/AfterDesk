@@ -1,6 +1,6 @@
-package com.afterdesk.chat.vo;
+package com.afterdesk.modules.conversation.application;
 
-import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Builder;
 import lombok.Data;

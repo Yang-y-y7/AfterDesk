@@ -1,19 +1,16 @@
 package com.afterdesk.modules.conversation.api;
 
-import com.afterdesk.chat.entity.ChatMessage;
-import com.afterdesk.chat.entity.ChatSession;
-import com.afterdesk.chat.service.ChatMessageService;
-import com.afterdesk.chat.service.ChatSessionService;
-import com.afterdesk.chat.service.SessionContextService;
-import com.afterdesk.chat.vo.SessionContextVO;
-import com.afterdesk.chat.transfer.TransferService;
-import com.afterdesk.chat.vo.MessageVO;
-import com.afterdesk.chat.vo.SessionVO;
+import com.afterdesk.modules.conversation.application.ChatMessageService;
+import com.afterdesk.modules.conversation.application.ChatSessionService;
+import com.afterdesk.modules.conversation.application.SessionContextService;
+import com.afterdesk.modules.conversation.application.SessionContextVO;
+import com.afterdesk.modules.conversation.application.TransferService;
+import com.afterdesk.modules.conversation.application.MessageVO;
+import com.afterdesk.modules.conversation.application.SessionVO;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.platform.api.Result;
 import com.afterdesk.platform.security.SecurityUtils;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +31,6 @@ public class ChatController {
 
     private final ChatSessionService sessionService;
     private final ChatMessageService messageService;
-    private final ObjectMapper objectMapper;
     private final TransferService transferService;
     private final SessionContextService sessionContextService;
     private final FrameSinkPort frames;
@@ -43,16 +39,14 @@ public class ChatController {
     @Operation(summary = "创建会话")
     @PostMapping("/sessions")
     public Result<SessionVO> create() {
-        ChatSession s = sessionService.create(SecurityUtils.userId());
-        return Result.ok(SessionVO.of(s));
+        return Result.ok(sessionService.create(SecurityUtils.userId()));
     }
 
     /** 我的会话列表，按最近活跃排序 */
     @Operation(summary = "我的会话列表")
     @GetMapping("/sessions")
     public Result<List<SessionVO>> list() {
-        return Result.ok(sessionService.listMine(SecurityUtils.userId())
-                .stream().map(SessionVO::of).toList());
+        return Result.ok(sessionService.listMine(SecurityUtils.userId()));
     }
 
     /** 会话历史消息，含角色、引用来源等 */
@@ -61,8 +55,7 @@ public class ChatController {
     public Result<List<MessageVO>> messages(@PathVariable Long id,
                                             @RequestParam(defaultValue = "50") int limit) {
         sessionService.getOwned(SecurityUtils.userId(), id);
-        List<ChatMessage> list = messageService.history(id, limit);
-        return Result.ok(list.stream().map(m -> MessageVO.of(m, objectMapper)).toList());
+        return Result.ok(messageService.historyVO(id, limit));
     }
 
     /** 会话上下文：当前订单、工单、排队位置，右侧栏用 */
@@ -105,10 +98,10 @@ public class ChatController {
     /** 重新开启已结束的会话：状态回到 AI，历史保留 */
     @Operation(summary = "重新开启已结束的会话")
     @PostMapping("/sessions/{id}/reopen")
-    public Result<com.afterdesk.chat.entity.ChatSession> reopen(@PathVariable Long id) {
-        com.afterdesk.chat.entity.ChatSession s = sessionService.reopen(SecurityUtils.userId(), id);
+    public Result<SessionVO> reopen(@PathVariable Long id) {
+        SessionVO vo = sessionService.reopen(SecurityUtils.userId(), id);
         frames.toUser(SecurityUtils.userId(), ChatFrame.sessionReopened(id));
-        return Result.ok(s);
+        return Result.ok(vo);
     }
 
     /** 用户主动结束人工服务：会话回到 AI，并通知坐席 */

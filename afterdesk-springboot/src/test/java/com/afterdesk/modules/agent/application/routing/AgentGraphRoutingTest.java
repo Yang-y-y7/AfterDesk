@@ -1,6 +1,6 @@
 package com.afterdesk.modules.agent.application.routing;
 
-import com.afterdesk.chat.transfer.TransferService;
+import com.afterdesk.modules.conversation.application.TransferService;
 import com.afterdesk.modules.agent.application.AgentProperties;
 import com.afterdesk.modules.agent.application.IntentClassifier;
 import com.afterdesk.modules.agent.application.IntentDecision;

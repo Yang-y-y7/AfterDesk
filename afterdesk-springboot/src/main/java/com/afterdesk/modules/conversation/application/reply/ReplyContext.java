@@ -1,6 +1,6 @@
-package com.afterdesk.chat.reply;
+package com.afterdesk.modules.conversation.application.reply;
 
-import com.afterdesk.chat.entity.ChatMessage;
+import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import lombok.Builder;
 import lombok.Data;
