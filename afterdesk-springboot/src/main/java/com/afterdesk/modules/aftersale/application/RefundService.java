@@ -1,7 +1,7 @@
 package com.afterdesk.modules.aftersale.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.modules.aftersale.adapter.persistence.AfterSaleTicket;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.util.Ids;
 import com.afterdesk.modules.trade.adapter.persistence.PayRecord;

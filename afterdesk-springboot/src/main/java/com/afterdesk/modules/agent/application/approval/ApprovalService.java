@@ -1,7 +1,7 @@
 package com.afterdesk.modules.agent.application.approval;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.aftersale.entity.AfterSaleTicket;
+import com.afterdesk.modules.aftersale.adapter.persistence.AfterSaleTicket;
 import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.agent.adapter.mapper.ChatApprovalMapper;
 import com.afterdesk.modules.agent.adapter.persistence.ChatApproval;

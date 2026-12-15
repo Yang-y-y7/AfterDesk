@@ -1,4 +1,4 @@
-package com.afterdesk.aftersale.entity;
+package com.afterdesk.modules.aftersale.adapter.persistence;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
