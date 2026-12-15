@@ -54,3 +54,4 @@ DESIGN.md
 docs/*
 !docs/screenshots/
 .hallmark/
+.scratch/
