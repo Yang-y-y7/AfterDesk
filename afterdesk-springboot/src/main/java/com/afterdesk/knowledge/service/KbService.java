@@ -10,7 +10,7 @@ import com.afterdesk.knowledge.mapper.KbDocumentMapper;
 import com.afterdesk.knowledge.config.KbRabbitConfig;
 import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;
 import com.afterdesk.knowledge.vector.MilvusVectorStore;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -75,13 +75,13 @@ public class KbService {
         try {
             return ingestService.extractText(doc);
         } catch (Exception e) {
-            throw new BizException(com.afterdesk.common.api.ResultCode.INTERNAL_ERROR, "文档内容读取失败：" + e.getMessage());
+            throw new BizException(com.afterdesk.platform.api.ResultCode.INTERNAL_ERROR, "文档内容读取失败：" + e.getMessage());
         }
     }
 
     /** 文档分页列表 */
     public com.baomidou.mybatisplus.core.metadata.IPage<KbDocument> list(Integer page, Integer size) {
-        return documentMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
+        return documentMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<KbDocument>lambdaQuery().orderByDesc(KbDocument::getId));
     }
 

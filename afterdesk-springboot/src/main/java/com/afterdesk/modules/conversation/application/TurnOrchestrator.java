@@ -45,7 +45,7 @@ public class TurnOrchestrator {
     /** 处理一条用户消息：幂等去重、分流（AI / 排队 / 人工）、异常兜底 */
     public void handleSend(Long userId, Long sessionId, String clientMsgId, String content, FrameSinkPort sink) {
 
-        org.slf4j.MDC.put(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY, "ws-" + sessionId);
+        org.slf4j.MDC.put(com.afterdesk.platform.trace.TraceIdFilter.MDC_KEY, "ws-" + sessionId);
         long start = System.currentTimeMillis();
         // 提到 try 外：降级路径也要能用 auditLinker 回填工具审计（T5.3）
         ReplyContext replyCtx = null;
@@ -141,7 +141,7 @@ public class TurnOrchestrator {
                 rollingSummaryService.regenerateAsync(sessionId);
             }
         } finally {
-            org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);
+            org.slf4j.MDC.remove(com.afterdesk.platform.trace.TraceIdFilter.MDC_KEY);
         }
     }
 }

@@ -2,8 +2,8 @@ package com.afterdesk.modules.knowledge.application.ingest;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.common.api.Pages;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.api.Pages;
+import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.knowledge.entity.KbDocument;
 import com.afterdesk.knowledge.entity.KbIngestFailure;
 import com.afterdesk.knowledge.mapper.KbDocumentMapper;

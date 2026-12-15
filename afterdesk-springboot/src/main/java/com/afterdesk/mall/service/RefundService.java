@@ -2,8 +2,8 @@ package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
-import com.afterdesk.common.exception.BizException;
-import com.afterdesk.common.util.Ids;
+import com.afterdesk.platform.exception.BizException;
+import com.afterdesk.platform.util.Ids;
 import com.afterdesk.mall.entity.PayRecord;
 import com.afterdesk.mall.entity.RefundRecord;
 import com.afterdesk.order.mapper.OrderMainMapper;

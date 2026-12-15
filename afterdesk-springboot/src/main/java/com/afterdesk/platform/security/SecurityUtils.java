@@ -1,7 +1,7 @@
-package com.afterdesk.security;
+package com.afterdesk.platform.security;
 
-import com.afterdesk.common.api.ResultCode;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.api.ResultCode;
+import com.afterdesk.platform.exception.BizException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 

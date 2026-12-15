@@ -1,6 +1,6 @@
 package com.afterdesk.knowledge.service;
 
-import com.afterdesk.common.storage.OssStorage;
+import com.afterdesk.platform.storage.OssStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

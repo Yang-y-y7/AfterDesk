@@ -1,8 +1,8 @@
-package com.afterdesk.security;
+package com.afterdesk.platform.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.afterdesk.common.api.Result;
-import com.afterdesk.common.api.ResultCode;
+import com.afterdesk.platform.api.Result;
+import com.afterdesk.platform.api.ResultCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;

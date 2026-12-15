@@ -1,10 +1,10 @@
 package com.afterdesk.user.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.common.api.ResultCode;
-import com.afterdesk.common.exception.BizException;
-import com.afterdesk.security.JwtService;
-import com.afterdesk.security.LoginUser;
+import com.afterdesk.platform.api.ResultCode;
+import com.afterdesk.platform.exception.BizException;
+import com.afterdesk.platform.security.JwtService;
+import com.afterdesk.platform.security.LoginUser;
 import com.afterdesk.user.dto.LoginRequest;
 import com.afterdesk.user.dto.RegisterRequest;
 import com.afterdesk.user.entity.SysUser;

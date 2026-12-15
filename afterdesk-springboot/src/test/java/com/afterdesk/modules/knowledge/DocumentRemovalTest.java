@@ -85,7 +85,7 @@ class DocumentRemovalTest {
 
     @Test
     void removeNotFoundThrows() {
-        assertThrows(com.afterdesk.common.exception.BizException.class, () -> removal.remove(404L));
+        assertThrows(com.afterdesk.platform.exception.BizException.class, () -> removal.remove(404L));
     }
 
     @Test

@@ -1,10 +1,10 @@
 package com.afterdesk.modules.knowledge.api;
 
-import com.afterdesk.common.api.PageResult;
-import com.afterdesk.common.api.Result;
+import com.afterdesk.platform.api.PageResult;
+import com.afterdesk.platform.api.Result;
 import com.afterdesk.modules.knowledge.application.LowConfidencePoolService;
 import com.afterdesk.modules.knowledge.application.LowConfidenceQuestionVO;
-import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.platform.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

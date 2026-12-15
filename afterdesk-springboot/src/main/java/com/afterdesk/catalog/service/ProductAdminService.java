@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.catalog.dto.ProductForm;
 import com.afterdesk.catalog.entity.Product;
 import com.afterdesk.catalog.mapper.ProductMapper;
-import com.afterdesk.common.exception.BizException;
-import com.afterdesk.common.storage.OssStorage;
+import com.afterdesk.platform.exception.BizException;
+import com.afterdesk.platform.storage.OssStorage;
 import com.afterdesk.mall.entity.CartItem;
 import com.afterdesk.mall.mapper.CartItemMapper;
 import com.afterdesk.order.entity.OrderItem;
@@ -45,7 +45,7 @@ public class ProductAdminService {
     /** 分页列表，可按标题搜索和状态过滤 */
     public com.baomidou.mybatisplus.core.metadata.IPage<Product> list(String keyword, Integer page, Integer size) {
         return productMapper.selectPage(
-                com.afterdesk.common.api.Pages.of(page, size),
+                com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<Product>lambdaQuery()
                         .and(StringUtils.hasText(keyword), w -> w
                                 .like(Product::getName, keyword)

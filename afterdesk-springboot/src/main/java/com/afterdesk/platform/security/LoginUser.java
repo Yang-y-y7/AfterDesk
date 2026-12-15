@@ -1,4 +1,4 @@
-package com.afterdesk.security;
+package com.afterdesk.platform.security;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

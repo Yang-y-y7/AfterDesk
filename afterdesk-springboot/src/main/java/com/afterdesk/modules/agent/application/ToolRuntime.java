@@ -51,7 +51,7 @@ public final class ToolRuntime {
     }
 
     public static ToolRuntime of(Long userId, Long sessionId, FrameSinkPort sink) {
-        String traceId = org.slf4j.MDC.get(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);
+        String traceId = org.slf4j.MDC.get(com.afterdesk.platform.trace.TraceIdFilter.MDC_KEY);
         return new ToolRuntime(userId, sessionId, sink, traceId);
     }
 
@@ -97,7 +97,7 @@ public final class ToolRuntime {
             success = false;
             // 技术异常（SQL、网络）不要把原文甩给用户，日志里留全量堆栈
             log.error("tool {} failed", tool, e);
-            result = e instanceof com.afterdesk.common.exception.BizException
+            result = e instanceof com.afterdesk.platform.exception.BizException
                     ? "工具执行失败：" + e.getMessage()
                     : "工具暂时执行失败，请稍后重试；如果一直失败，可以转人工处理";
         }

@@ -1,4 +1,4 @@
-package com.afterdesk.common.api;
+package com.afterdesk.platform.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;

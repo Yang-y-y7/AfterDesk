@@ -5,7 +5,7 @@ import com.afterdesk.catalog.entity.Category;
 import com.afterdesk.catalog.entity.Product;
 import com.afterdesk.catalog.mapper.CategoryMapper;
 import com.afterdesk.catalog.mapper.ProductMapper;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;

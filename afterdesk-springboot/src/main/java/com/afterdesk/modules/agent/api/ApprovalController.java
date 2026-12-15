@@ -6,8 +6,8 @@ import com.afterdesk.modules.agent.application.approval.ApprovalService;
 import com.afterdesk.modules.agent.application.approval.ApprovalVO;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
-import com.afterdesk.common.api.Result;
-import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.platform.api.Result;
+import com.afterdesk.platform.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +37,7 @@ public class ApprovalController {
         Long userId = SecurityUtils.userId();
         ApprovalVO pending = approvalService.findView(userId, approvalNo);
         if (pending == null) {
-            return Result.fail(com.afterdesk.common.api.ResultCode.NOT_FOUND, "审批单不存在");
+            return Result.fail(com.afterdesk.platform.api.ResultCode.NOT_FOUND, "审批单不存在");
         }
         Map<String, Object> result = approvalService.approve(userId, approvalNo);
 
@@ -73,7 +73,7 @@ public class ApprovalController {
     @GetMapping("/{approvalNo}")
     public Result<Map<String, Object>> get(@PathVariable String approvalNo) {
         ApprovalVO a = approvalService.findView(SecurityUtils.userId(), approvalNo);
-        if (a == null) return Result.fail(com.afterdesk.common.api.ResultCode.NOT_FOUND, "审批单不存在");
+        if (a == null) return Result.fail(com.afterdesk.platform.api.ResultCode.NOT_FOUND, "审批单不存在");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("approvalNo", a.getApprovalNo());
         m.put("status", a.getStatus());

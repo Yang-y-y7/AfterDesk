@@ -15,8 +15,8 @@ import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.chat.transfer.TransferService;
 import com.afterdesk.chat.vo.MessageVO;
 import com.afterdesk.chat.vo.SessionVO;
-import com.afterdesk.common.api.Result;
-import com.afterdesk.security.SecurityUtils;
+import com.afterdesk.platform.api.Result;
+import com.afterdesk.platform.security.SecurityUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -106,12 +106,12 @@ public class WorkbenchController {
     @GetMapping("/sessions/{id}/messages")
     public Result<List<MessageVO>> messages(@PathVariable Long id) {
         ChatSession s = sessionService.getById(id);
-        if (s == null) throw com.afterdesk.common.exception.BizException.notFound("会话不存在");
-        String role = com.afterdesk.security.SecurityUtils.current().getRole();
-        Long me = com.afterdesk.security.SecurityUtils.userId();
+        if (s == null) throw com.afterdesk.platform.exception.BizException.notFound("会话不存在");
+        String role = com.afterdesk.platform.security.SecurityUtils.current().getRole();
+        Long me = com.afterdesk.platform.security.SecurityUtils.userId();
 
         if (!"ADMIN".equals(role) && s.getAgentId() != null && !s.getAgentId().equals(me)) {
-            throw com.afterdesk.common.exception.BizException.conflict("该会话由其他坐席接待");
+            throw com.afterdesk.platform.exception.BizException.conflict("该会话由其他坐席接待");
         }
         List<ChatMessage> list = messageService.history(id, 200);
         return Result.ok(list.stream().map(m -> MessageVO.of(m, objectMapper)).toList());
@@ -123,20 +123,20 @@ public class WorkbenchController {
     public Result<MessageVO> reply(@PathVariable Long id, @RequestBody Map<String, String> body) {
         String content = body.get("content");
         if (content == null || content.isBlank()) {
-            throw new com.afterdesk.common.exception.BizException(com.afterdesk.common.api.ResultCode.BAD_REQUEST, "内容不能为空");
+            throw new com.afterdesk.platform.exception.BizException(com.afterdesk.platform.api.ResultCode.BAD_REQUEST, "内容不能为空");
         }
         ChatSession s = sessionService.getById(id);
-        if (s == null) throw com.afterdesk.common.exception.BizException.notFound("会话不存在");
+        if (s == null) throw com.afterdesk.platform.exception.BizException.notFound("会话不存在");
         if (ConversationState.CLOSED.name().equals(s.getStatus())) {
-            throw com.afterdesk.common.exception.BizException.conflict("会话已结束，不能再回复");
+            throw com.afterdesk.platform.exception.BizException.conflict("会话已结束，不能再回复");
         }
         if (!ConversationState.AGENT.name().equals(s.getStatus())) {
-            throw com.afterdesk.common.exception.BizException.conflict("会话不在人工服务中");
+            throw com.afterdesk.platform.exception.BizException.conflict("会话不在人工服务中");
         }
-        Long me = com.afterdesk.security.SecurityUtils.userId();
-        String role = com.afterdesk.security.SecurityUtils.current().getRole();
+        Long me = com.afterdesk.platform.security.SecurityUtils.userId();
+        String role = com.afterdesk.platform.security.SecurityUtils.current().getRole();
         if (s.getAgentId() != null && !s.getAgentId().equals(me) && !"ADMIN".equals(role)) {
-            throw com.afterdesk.common.exception.BizException.conflict("该会话由其他坐席接待");
+            throw com.afterdesk.platform.exception.BizException.conflict("该会话由其他坐席接待");
         }
         ChatMessage m = messageService.append(id, MessageRole.AGENT.name(), content, null, null, null);
         sessionService.touch(id, content);
@@ -147,11 +147,11 @@ public class WorkbenchController {
     /** 工单分页列表，带退款进度 */
     @Operation(summary = "工单列表")
     @GetMapping("/tickets")
-    public Result<com.afterdesk.common.api.PageResult<com.afterdesk.aftersale.vo.TicketVO>> tickets(
+    public Result<com.afterdesk.platform.api.PageResult<com.afterdesk.aftersale.vo.TicketVO>> tickets(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.afterdesk.common.api.PageResult.of(ticketService.listWithRefund(status, page, size)));
+        return Result.ok(com.afterdesk.platform.api.PageResult.of(ticketService.listWithRefund(status, page, size)));
     }
 
     /** 工单流转：APPROVE / REJECT / REFUND / FINISH / CLOSE */

@@ -1,6 +1,6 @@
 package com.afterdesk.mall.controller;
 
-import com.afterdesk.common.api.Result;
+import com.afterdesk.platform.api.Result;
 import com.afterdesk.mall.dto.ShipRequest;
 import com.afterdesk.mall.service.OrderCommandService;
 import com.afterdesk.order.entity.OrderMain;
@@ -25,11 +25,11 @@ public class AdminOrderController {
     /** 订单分页列表，status 为空表示全部；数据访问收回查询服务（ticket #08，原直连 Mapper 移除） */
     @Operation(summary = "订单列表")
     @GetMapping
-    public Result<com.afterdesk.common.api.PageResult<OrderMain>> list(
+    public Result<com.afterdesk.platform.api.PageResult<OrderMain>> list(
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.afterdesk.common.api.PageResult.of(orderQueryService.pageAll(status, page, size)));
+        return Result.ok(com.afterdesk.platform.api.PageResult.of(orderQueryService.pageAll(status, page, size)));
     }
 
     /** 发货：只有待发货订单可以发货，写入快递公司与运单号 */

@@ -1,4 +1,4 @@
-package com.afterdesk.common.util;
+package com.afterdesk.platform.util;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

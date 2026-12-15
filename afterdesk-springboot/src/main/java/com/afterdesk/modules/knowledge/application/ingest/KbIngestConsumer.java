@@ -28,12 +28,12 @@ public class KbIngestConsumer {
         if (id == null) return;
         long documentId = Long.parseLong(String.valueOf(id));
         String traceId = "mq-" + documentId;
-        org.slf4j.MDC.put(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY, traceId);
+        org.slf4j.MDC.put(com.afterdesk.platform.trace.TraceIdFilter.MDC_KEY, traceId);
         try {
             log.info("mq received ingest task doc={}", documentId);
             ingestService.ingest(documentId);
         } finally {
-            org.slf4j.MDC.remove(com.afterdesk.common.trace.TraceIdFilter.MDC_KEY);
+            org.slf4j.MDC.remove(com.afterdesk.platform.trace.TraceIdFilter.MDC_KEY);
         }
     }
 }

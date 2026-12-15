@@ -84,7 +84,7 @@ class ConversationStateGuardIT extends AbstractIntegrationTest {
             service.accept(agentId, sessionId);
             wins.incrementAndGet();
         } catch (org.springframework.dao.DataAccessException
-                 | com.afterdesk.common.exception.BizException e) {
+                 | com.afterdesk.platform.exception.BizException e) {
             // CAS 落败方：冲突异常（BizException）或死锁回滚（DataAccessException 均视为未成功接管）
             conflicts.incrementAndGet();
         } catch (InterruptedException e) {

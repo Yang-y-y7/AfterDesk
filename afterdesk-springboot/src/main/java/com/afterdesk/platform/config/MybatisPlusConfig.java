@@ -1,4 +1,4 @@
-package com.afterdesk.config;
+package com.afterdesk.platform.config;
 
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;

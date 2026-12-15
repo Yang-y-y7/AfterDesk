@@ -1,6 +1,6 @@
 package com.afterdesk.modules.knowledge;
 
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.knowledge.service.KbService;
 import com.afterdesk.modules.knowledge.adapter.mapper.LowConfidenceQuestionMapper;
 import com.afterdesk.modules.knowledge.adapter.persistence.LowConfidenceQuestion;

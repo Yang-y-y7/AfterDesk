@@ -1,7 +1,7 @@
-package com.afterdesk.common.idempotency;
+package com.afterdesk.platform.idempotency;
 
-import com.afterdesk.common.api.ResultCode;
-import com.afterdesk.common.exception.BizException;
+import com.afterdesk.platform.api.ResultCode;
+import com.afterdesk.platform.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
