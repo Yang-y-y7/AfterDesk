@@ -1,6 +1,6 @@
-package com.afterdesk.knowledge.embed;
+package com.afterdesk.modules.knowledge.adapter.embedding;
 
-import com.afterdesk.knowledge.RagProperties;
+import com.afterdesk.modules.knowledge.adapter.config.RagProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.embedding.EmbeddingModel;

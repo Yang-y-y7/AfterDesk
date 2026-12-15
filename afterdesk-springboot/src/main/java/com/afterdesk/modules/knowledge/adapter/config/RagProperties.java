@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge;
+package com.afterdesk.modules.knowledge.adapter.config;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

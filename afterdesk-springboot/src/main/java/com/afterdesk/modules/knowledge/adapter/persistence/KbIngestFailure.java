@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.entity;
+package com.afterdesk.modules.knowledge.adapter.persistence;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;

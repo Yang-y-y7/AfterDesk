@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.service;
+package com.afterdesk.modules.knowledge.application;
 
 import com.afterdesk.platform.storage.OssStorage;
 import lombok.RequiredArgsConstructor;

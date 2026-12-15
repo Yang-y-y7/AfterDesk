@@ -1,7 +1,7 @@
-package com.afterdesk.knowledge.mapper;
+package com.afterdesk.modules.knowledge.adapter.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.afterdesk.knowledge.entity.KbChunk;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbChunk;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
 

@@ -1,6 +1,6 @@
-package com.afterdesk.knowledge.rerank;
+package com.afterdesk.modules.knowledge.adapter.rerank;
 
-import com.afterdesk.knowledge.RagProperties;
+import com.afterdesk.modules.knowledge.adapter.config.RagProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;

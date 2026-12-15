@@ -1,6 +1,6 @@
-package com.afterdesk.knowledge.vector;
+package com.afterdesk.modules.knowledge.adapter.vector;
 
-import com.afterdesk.knowledge.RagProperties;
+import com.afterdesk.modules.knowledge.adapter.config.RagProperties;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import io.milvus.v2.client.ConnectConfig;

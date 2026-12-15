@@ -1,15 +1,15 @@
-package com.afterdesk.knowledge.service;
+package com.afterdesk.modules.knowledge.application;
 
-import com.afterdesk.knowledge.RagProperties;
-import com.afterdesk.knowledge.embed.EmbeddingService;
-import com.afterdesk.knowledge.entity.KbChunk;
-import com.afterdesk.knowledge.entity.KbDocument;
-import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;
-import com.afterdesk.knowledge.mapper.KbChunkMapper;
-import com.afterdesk.knowledge.mapper.KbDocumentMapper;
-import com.afterdesk.knowledge.rerank.RerankService;
-import com.afterdesk.knowledge.rewrite.QueryRewriter;
-import com.afterdesk.knowledge.vector.MilvusVectorStore;
+import com.afterdesk.modules.knowledge.adapter.config.RagProperties;
+import com.afterdesk.modules.knowledge.adapter.embedding.EmbeddingService;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbChunk;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbDocument;
+import com.afterdesk.modules.knowledge.adapter.index.ElasticKeywordIndex;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbChunkMapper;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbDocumentMapper;
+import com.afterdesk.modules.knowledge.adapter.rerank.RerankService;
+import com.afterdesk.modules.knowledge.adapter.rewrite.QueryRewriter;
+import com.afterdesk.modules.knowledge.adapter.vector.MilvusVectorStore;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;

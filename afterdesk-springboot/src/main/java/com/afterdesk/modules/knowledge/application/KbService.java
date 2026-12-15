@@ -1,15 +1,15 @@
-package com.afterdesk.knowledge.service;
+package com.afterdesk.modules.knowledge.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.knowledge.entity.KbChunk;
-import com.afterdesk.knowledge.entity.KbDocument;
-import com.afterdesk.knowledge.entity.KbIngestFailure;
-import com.afterdesk.knowledge.mapper.KbChunkMapper;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbChunk;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbDocument;
+import com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbChunkMapper;
 import com.afterdesk.modules.knowledge.application.ingest.KbIngestService;
-import com.afterdesk.knowledge.mapper.KbDocumentMapper;
-import com.afterdesk.knowledge.config.KbRabbitConfig;
-import com.afterdesk.knowledge.keyword.ElasticKeywordIndex;
-import com.afterdesk.knowledge.vector.MilvusVectorStore;
+import com.afterdesk.modules.knowledge.adapter.mapper.KbDocumentMapper;
+import com.afterdesk.modules.knowledge.adapter.mq.KbRabbitConfig;
+import com.afterdesk.modules.knowledge.adapter.index.ElasticKeywordIndex;
+import com.afterdesk.modules.knowledge.adapter.vector.MilvusVectorStore;
 import com.afterdesk.platform.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,10 +54,33 @@ public class KbService {
     private String uploadDir;
 
     /** 按 id 取文档 */
-    public KbDocument get(Long id) {
+    public KbDocumentVO get(Long id) {
         KbDocument doc = documentMapper.selectById(id);
         if (doc == null) throw BizException.notFound("文档不存在");
-        return doc;
+        return KbDocumentVO.of(doc);
+    }
+
+    /** 按文档定位磁盘文件（票 06：file 下载端点的实体消费下移） */
+    public java.io.File resolveFilePath(Long id) {
+        return resolveFile(documentMapper.selectById(id));
+    }
+
+    /** 文档下载响应的 Content-Type（票 06：extensionOf/mediaTypeOf 从控制器下移） */
+    public org.springframework.http.MediaType contentType(Long id) {
+        KbDocumentVO doc = get(id);
+        String name = doc.getFileName() == null ? "" : doc.getFileName();
+        int i = name.lastIndexOf('.');
+        String ext = i >= 0 ? name.substring(i).toLowerCase() : "";
+        return switch (ext) {
+            case ".pdf" -> org.springframework.http.MediaType.APPLICATION_PDF;
+            case ".md", ".markdown", ".txt", ".csv" -> new org.springframework.http.MediaType("text", "plain", java.nio.charset.StandardCharsets.UTF_8);
+            case ".html", ".htm" -> org.springframework.http.MediaType.TEXT_HTML;
+            case ".doc" -> org.springframework.http.MediaType.parseMediaType("application/msword");
+            case ".docx" -> org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            case ".png" -> org.springframework.http.MediaType.IMAGE_PNG;
+            case ".jpg", ".jpeg" -> org.springframework.http.MediaType.IMAGE_JPEG;
+            default -> org.springframework.http.MediaType.APPLICATION_OCTET_STREAM;
+        };
     }
 
     /** 把库里的 file_url 变成可读的 Path，找不到时给出明确原因 */
@@ -69,9 +92,10 @@ public class KbService {
         return f;
     }
 
-    /** 抽取文档文本给预览用 */
+    /** 抽取文档文本给预览用（票 06：内部路径取实体，不经 VO） */
     public String extractText(Long id) {
-        KbDocument doc = get(id);
+        KbDocument doc = documentMapper.selectById(id);
+        if (doc == null) throw BizException.notFound("文档不存在");
         try {
             return ingestService.extractText(doc);
         } catch (Exception e) {
@@ -80,9 +104,10 @@ public class KbService {
     }
 
     /** 文档分页列表 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<KbDocument> list(Integer page, Integer size) {
+    public com.baomidou.mybatisplus.core.metadata.IPage<KbDocumentVO> list(Integer page, Integer size) {
         return documentMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
-                Wrappers.<KbDocument>lambdaQuery().orderByDesc(KbDocument::getId));
+                Wrappers.<KbDocument>lambdaQuery().orderByDesc(KbDocument::getId))
+                .convert(KbDocumentVO::of);
     }
 
     /** 全部未删除文档 */
@@ -281,15 +306,15 @@ public class KbService {
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.afterdesk.knowledge.mapper.KbIngestFailureMapper failureMapper;
+    private com.afterdesk.modules.knowledge.adapter.mapper.KbIngestFailureMapper failureMapper;
 
     /** 文档数、块数、未处理失败数 */
     public Map<String, Object> stats() {
         long docs = documentMapper.selectCount(Wrappers.<KbDocument>lambdaQuery());
         long chunks = chunkMapper.selectCount(Wrappers.<KbChunk>lambdaQuery());
         long failed = failureMapper == null ? 0
-                : failureMapper.selectCount(Wrappers.<com.afterdesk.knowledge.entity.KbIngestFailure>lambdaQuery()
-                        .eq(com.afterdesk.knowledge.entity.KbIngestFailure::getResolved, 0));
+                : failureMapper.selectCount(Wrappers.<com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure>lambdaQuery()
+                        .eq(com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure::getResolved, 0));
         return Map.of("documents", docs, "chunks", chunks, "failures", failed);
     }
 }

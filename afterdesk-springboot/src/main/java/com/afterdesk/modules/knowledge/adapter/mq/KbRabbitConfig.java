@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.config;
+package com.afterdesk.modules.knowledge.adapter.mq;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
