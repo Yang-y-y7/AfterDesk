@@ -7,8 +7,8 @@ import com.afterdesk.chat.entity.ChatSession;
 import com.afterdesk.chat.vo.SessionContextVO;
 import com.afterdesk.chat.transfer.TransferService;
 import com.afterdesk.chat.vo.SessionVO;
-import com.afterdesk.order.entity.OrderItem;
-import com.afterdesk.order.service.OrderQueryService;
+import com.afterdesk.modules.trade.adapter.persistence.OrderItem;
+import com.afterdesk.modules.trade.application.OrderQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

@@ -1,7 +1,7 @@
 package com.afterdesk.aftersale.vo;
 
 import com.afterdesk.aftersale.entity.AfterSaleTicket;
-import com.afterdesk.mall.entity.RefundRecord;
+import com.afterdesk.modules.trade.adapter.persistence.RefundRecord;
 import lombok.Builder;
 import lombok.Data;
 

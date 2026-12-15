@@ -1,7 +1,7 @@
 package com.afterdesk.integration;
 
-import com.afterdesk.mall.service.OrderCommandService;
-import com.afterdesk.mall.service.PaymentService;
+import com.afterdesk.modules.trade.application.OrderCommandService;
+import com.afterdesk.modules.trade.application.PaymentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;

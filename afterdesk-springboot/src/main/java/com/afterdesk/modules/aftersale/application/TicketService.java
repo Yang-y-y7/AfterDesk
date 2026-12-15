@@ -9,7 +9,7 @@ import com.afterdesk.modules.aftersale.domain.TicketStatus;
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.util.Ids;
-import com.afterdesk.mall.service.RefundService;
+import com.afterdesk.modules.aftersale.application.RefundService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ public class TicketService {
     private final AfterSaleTicketMapper ticketMapper;
     private final RefundService refundService;
     private final AfterSaleTicketLogMapper logMapper;
-    private final com.afterdesk.mall.service.OrderCommandService orderCommandService;
+    private final com.afterdesk.modules.trade.application.OrderCommandService orderCommandService;
 
     /** 我的工单，按创建时间倒序 */
     public List<AfterSaleTicket> listMine(Long userId, int limit) {
@@ -91,7 +91,7 @@ public class TicketService {
             String status, Integer page, Integer size) {
         com.baomidou.mybatisplus.core.metadata.IPage<AfterSaleTicket> p = listByStatus(status, page, size);
         java.util.List<String> nos = p.getRecords().stream().map(AfterSaleTicket::getTicketNo).toList();
-        java.util.Map<String, com.afterdesk.mall.entity.RefundRecord> refunds = refundService.byTicketNos(nos);
+        java.util.Map<String, com.afterdesk.modules.trade.adapter.persistence.RefundRecord> refunds = refundService.byTicketNos(nos);
 
         com.baomidou.mybatisplus.extension.plugins.pagination.Page<com.afterdesk.aftersale.vo.TicketVO> out =
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(p.getCurrent(), p.getSize(), p.getTotal());
