@@ -1,6 +1,8 @@
 package com.afterdesk.chat.service;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.ConversationEvent;
 import com.afterdesk.modules.conversation.domain.ConversationState;
+import com.afterdesk.modules.conversation.domain.ConversationTransition;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -85,28 +87,32 @@ public class ChatSessionService {
         sessionMapper.deleteById(s.getId());
     }
 
-    /** 已结束的会话重新开启：状态回 AI，历史保留 */
+    /** 已结束的会话重新开启：状态回 AI，历史保留；非 CLOSED 态按转移表幂等原样返回 */
     @Transactional
     public ChatSession reopen(Long userId, Long sessionId) {
         ChatSession s = getOwned(userId, sessionId);
-        if (!ConversationState.CLOSED.name().equals(s.getStatus())) {
+        ConversationTransition.TransitionResult tr = ConversationTransition.find(
+                ConversationState.valueOf(s.getStatus()), ConversationEvent.SESSION_REOPENED);
+        if (tr.outcome() == ConversationTransition.TransitionResult.Outcome.UNCHANGED) {
             return s;
         }
         sessionMapper.update(null, com.baomidou.mybatisplus.core.toolkit.Wrappers.<ChatSession>lambdaUpdate()
-                .set(ChatSession::getStatus, ConversationState.AI.name())
+                .set(ChatSession::getStatus, tr.target().name())
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
                 .eq(ChatSession::getId, sessionId));
         return sessionMapper.selectById(sessionId);
     }
 
-    /** 关闭会话：置为已结束并通知正在服务的坐席 */
+    /** 关闭会话：置为已结束并通知正在服务的坐席；CLOSED 重复关闭按转移表幂等返回 */
     public void close(Long userId, Long sessionId) {
         ChatSession s = getOwned(userId, sessionId);
-        if (ConversationState.CLOSED.name().equals(s.getStatus())) return;
+        ConversationTransition.TransitionResult tr = ConversationTransition.find(
+                ConversationState.valueOf(s.getStatus()), ConversationEvent.SESSION_CLOSED);
+        if (tr.outcome() == ConversationTransition.TransitionResult.Outcome.UNCHANGED) return;
         ChatSession patch = new ChatSession();
         patch.setId(s.getId());
-        patch.setStatus(ConversationState.CLOSED.name());
+        patch.setStatus(tr.target().name());
         patch.setTransferReason(null);
         patch.setPriority(0);
         sessionMapper.updateById(patch);
@@ -122,4 +128,5 @@ public class ChatSessionService {
         if (s == null) return null;
         return s.length() <= max ? s : s.substring(0, max);
     }
+
 }
