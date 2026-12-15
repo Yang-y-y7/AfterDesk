@@ -2,7 +2,6 @@ package com.afterdesk.chat.transfer;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.chat.entity.ChatMessage;
-import com.afterdesk.modules.agent.application.IntentLabel;
 import com.afterdesk.modules.conversation.application.SessionSummaryCodec;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.ConversationState;
@@ -28,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 转人工：排队、取消排队、坐席接管、结束会话，以及交接摘要。
@@ -50,22 +48,8 @@ public class TransferService {
     private final ChatModel chatModel;
     private final ObjectMapper objectMapper;
 
-    /**
-     * 转人工优先级表（D20 / ticket #13b）：key 由旧五码字符串换成意图九类枚举——
-     * 投诉 100 / 人工 90 / 退款退货+售后 50 / 商品咨询 30 / 其余 10；EMOTION 码移出
-     * （情绪升级由转人工工具的 escalate 布尔表达）。消除「模型自由填 reasonCode 把投诉
-     * 静默降到 OTHER=10」的双枚举退化。
-     */
-    public static final Map<IntentLabel, Integer> PRIORITY = Map.of(
-            IntentLabel.COMPLAINT, 100,
-            IntentLabel.REQUEST_HUMAN, 90,
-            IntentLabel.REFUND_RETURN, 50,
-            IntentLabel.AFTER_SALE, 50,
-            IntentLabel.PRODUCT_CONSULT, 30,
-            IntentLabel.LOGISTICS, 10,
-            IntentLabel.ORDER_QUERY, 10,
-            IntentLabel.CHITCHAT, 10,
-            IntentLabel.OTHER, 10);
+    /** 按钮转人工（无分类结果）固定按「明确要求人工」档排队（D20：REQUEST_HUMAN=90，与 IntentLabel.priority() 同源）。 */
+    private static final int REQUEST_HUMAN_PRIORITY = 90;
 
     private static String truncate(String text, int max) {
         if (text == null) return null;
@@ -75,16 +59,16 @@ public class TransferService {
     /**
      * 转人工：顾客侧按钮触发（ChatController）。按钮无分类结果，D20 固定按
      * 「明确要求人工」REQUEST_HUMAN=90 排队。conversation 域不得反向 import agent
-     * 域类型（R0 单向约束），故在此提供不带意图的重载，IntentLabel 映射收在本类。
+     * 域类型（R0 单向约束），意图档位由调用方经 intent.priority() 传入（票 05a）。
      */
     @Transactional
     public int requestHuman(Long userId, Long sessionId, String reason) {
-        return requestHuman(userId, sessionId, reason, IntentLabel.REQUEST_HUMAN);
+        return requestHuman(userId, sessionId, reason, REQUEST_HUMAN_PRIORITY);
     }
 
-    /** 转人工：按意图枚举查优先级排队（D20）；intent 为空按「其他」兜底 */
+    /** 转人工：按调用方传入的优先级排队（D20，票 05a：IntentLabel.priority() 为唯一档位事实源）；非正数按「其他」10 兜底 */
     @Transactional
-    public int requestHuman(Long userId, Long sessionId, String reason, IntentLabel intent) {
+    public int requestHuman(Long userId, Long sessionId, String reason, int priority) {
         ChatSession s = sessionMapper.selectById(sessionId);
         if (s == null || !s.getUserId().equals(userId)) throw BizException.notFound("会话不存在");
         // 合法性与目标态统一走转移表（D24 / 票 05）：AI/WAITING/CLOSED→WAITING；AGENT 是幂等组，返回 0
@@ -92,9 +76,10 @@ public class TransferService {
                 ConversationState.valueOf(s.getStatus()), ConversationEvent.TRANSFER_REQUESTED);
         if (tr.outcome() == ConversationTransition.TransitionResult.Outcome.UNCHANGED) return 0;
 
-        // 优先级由服务端意图映射决定（D20）：不接受前端/模型自由填写的字符串码
-        Integer mapped = intent == null ? null : PRIORITY.get(intent);
-        int priority = mapped == null ? PRIORITY.get(IntentLabel.OTHER) : mapped;
+        // 优先级由调用方传 intent.priority()（D20）：不接受前端/模型自由填写的字符串码；非正数按「其他」10 兜底（等价原 intent 为空的语义）
+        if (priority <= 0) {
+            priority = 10;
+        }
         // 原因是大模型写的一整句话，可能很长，库里字段放不下会直接报 SQL 错
         String safeReason = truncate(reason, 200);
         // 并发守卫（PRD T2.1）：CAS 以读到的当前态为前提，抢不到 = 状态刚被接管/关闭，明确冲突而非静默覆盖

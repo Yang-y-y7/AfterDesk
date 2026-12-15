@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * D20 / ticket #13b：转人工优先级不再来自模型填写的字符串码——
- * escalate 升级 > 意图分类结果 > 「其他」兜底；排队档位由 TransferService 按
- * IntentLabel 查表（投诉 100 / 人工 90 / 售后 50 / 商品咨询 30 / 其余 10）。
+ * escalate 升级 > 意图分类结果 > 「其他」兜底；排队档位由 IntentLabel.priority()
+ * 提供（票 05a：TransferService.PRIORITY 删除，双事实源合一）。
  */
 class TransferToolsReasonCodeTest {
 
@@ -25,7 +25,7 @@ class TransferToolsReasonCodeTest {
 
     @Test
     void intentComesFromClassifierNotModel() {
-        // resolveIntent 原样传递意图（排队档位由 PRIORITY 表按意图查），模型无字符串码可填
+        // resolveIntent 原样传递意图（排队档位由 IntentLabel.priority() 提供），模型无字符串码可填
         assertEquals(IntentLabel.COMPLAINT, TransferTools.resolveIntent(decision(IntentLabel.COMPLAINT), false));
         assertEquals(IntentLabel.REQUEST_HUMAN, TransferTools.resolveIntent(decision(IntentLabel.REQUEST_HUMAN), false));
         assertEquals(IntentLabel.REFUND_RETURN, TransferTools.resolveIntent(decision(IntentLabel.REFUND_RETURN), false));
@@ -42,16 +42,15 @@ class TransferToolsReasonCodeTest {
 
     @Test
     void priorityMappingMatchesD20() {
-        // TransferService.PRIORITY 已从旧五码字符串换成 IntentLabel key（本票核心改动）
-        assertEquals(100, com.afterdesk.chat.transfer.TransferService.PRIORITY.get(IntentLabel.COMPLAINT));
-        assertEquals(90, com.afterdesk.chat.transfer.TransferService.PRIORITY.get(IntentLabel.REQUEST_HUMAN));
-        assertEquals(50, com.afterdesk.chat.transfer.TransferService.PRIORITY.get(IntentLabel.REFUND_RETURN));
-        assertEquals(50, com.afterdesk.chat.transfer.TransferService.PRIORITY.get(IntentLabel.AFTER_SALE));
-        assertEquals(30, com.afterdesk.chat.transfer.TransferService.PRIORITY.get(IntentLabel.PRODUCT_CONSULT));
-        assertEquals(10, com.afterdesk.chat.transfer.TransferService.PRIORITY.get(IntentLabel.LOGISTICS));
-        assertEquals(10, com.afterdesk.chat.transfer.TransferService.PRIORITY.get(IntentLabel.OTHER));
-        // 意图自身的 priority() 与服务端优先级表同源（D20）
+        // 票 05a：TransferService.PRIORITY 删除，IntentLabel.priority() 是唯一事实源（D20 九类全覆盖）
         assertEquals(100, IntentLabel.COMPLAINT.priority());
         assertEquals(90, IntentLabel.REQUEST_HUMAN.priority());
+        assertEquals(50, IntentLabel.REFUND_RETURN.priority());
+        assertEquals(50, IntentLabel.AFTER_SALE.priority());
+        assertEquals(30, IntentLabel.PRODUCT_CONSULT.priority());
+        assertEquals(10, IntentLabel.LOGISTICS.priority());
+        assertEquals(10, IntentLabel.ORDER_QUERY.priority());
+        assertEquals(10, IntentLabel.CHITCHAT.priority());
+        assertEquals(10, IntentLabel.OTHER.priority());
     }
 }

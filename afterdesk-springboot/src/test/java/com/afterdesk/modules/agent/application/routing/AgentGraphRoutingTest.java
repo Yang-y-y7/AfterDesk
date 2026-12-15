@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -126,13 +127,13 @@ class AgentGraphRoutingTest {
     @Test
     void humanKeywordEscapesDirectlyToTransfer() {
         classifier.next = new IntentDecision(IntentLabel.OTHER, 0.0);
-        when(transferService.requestHuman(any(), any(), any(String.class), eq(IntentLabel.REQUEST_HUMAN)))
+        when(transferService.requestHuman(any(), any(), any(String.class), eq(IntentLabel.REQUEST_HUMAN.priority())))
                 .thenReturn(3);
         ToolRuntime rt = runtime();
 
         var state = graph.invoke("帮我转接人工", "【用户最新消息】\n帮我转接人工", rt);
 
-        verify(transferService).requestHuman(any(), any(), any(String.class), eq(IntentLabel.REQUEST_HUMAN));
+        verify(transferService).requestHuman(any(), any(), any(String.class), eq(IntentLabel.REQUEST_HUMAN.priority()));
         assertTrue(graph.extractReply(state).contains("第 3 位"), "逃生阀直调转人工，不经 agent");
         assertEquals(0, expertModel.calls.get(), "逃生阀零模型");
         assertTrue(rt.auditBuffer().stream().anyMatch(a -> "script_transfer".equals(a.toolName())),
@@ -142,20 +143,20 @@ class AgentGraphRoutingTest {
     @Test
     void complaintKeywordGetsHighestPriorityIntent() {
         classifier.next = IntentDecision.fallback(); // 模拟分类故障兜底 OTHER
-        when(transferService.requestHuman(any(), any(), any(String.class), eq(IntentLabel.COMPLAINT)))
+        when(transferService.requestHuman(any(), any(), any(String.class), eq(IntentLabel.COMPLAINT.priority())))
                 .thenReturn(1);
         ToolRuntime rt = runtime();
 
         var state = graph.invoke("我要投诉你们", "【用户最新消息】\n我要投诉你们", rt);
 
-        verify(transferService).requestHuman(any(), any(), any(String.class), eq(IntentLabel.COMPLAINT));
+        verify(transferService).requestHuman(any(), any(), any(String.class), eq(IntentLabel.COMPLAINT.priority()));
         assertTrue(graph.extractReply(state).contains("转接人工客服"), "分类故障兜底后仍能转人工（逃生阀）");
     }
 
     @Test
     void escapeFailureStillRepliesInsteadOfThrowing() {
         classifier.next = new IntentDecision(IntentLabel.OTHER, 0.0);
-        when(transferService.requestHuman(any(), any(), any(String.class), any(IntentLabel.class)))
+        when(transferService.requestHuman(any(), any(), any(String.class), anyInt()))
                 .thenThrow(new RuntimeException("db down"));
         ToolRuntime rt = runtime();
 

@@ -13,8 +13,7 @@ public enum IntentLabel {
     REFUND_RETURN(AgentTier.REFUND, 50, "REFUND"),
     AFTER_SALE(AgentTier.REFUND, 50, "REFUND"),
     COMPLAINT(AgentTier.HUMAN, 100, "COMPLAINT"),
-    // 当前 TransferService.PRIORITY 仍是旧五码表（13b 才换 IntentLabel key）：
-    // 旧表无 HUMAN 码，取 COMPLAINT=100 以免人工诉求静默降级；13b 改读 priority()=90。
+    // 按钮转人工固定按本档 90 排队（票 05a：TransferService.REQUEST_HUMAN_PRIORITY 与本值同源）
     REQUEST_HUMAN(AgentTier.HUMAN, 90, "COMPLAINT"),
     PRODUCT_CONSULT(AgentTier.KNOWLEDGE, 30, "POLICY"),
     CHITCHAT(AgentTier.SCRIPT, 10, "OTHER"),
@@ -40,10 +39,7 @@ public enum IntentLabel {
         return priority;
     }
 
-    /**
-     * D20：reasonCode 由意图分类结果映射，模型不再自由填（EMOTION 移出）。
-     * 13a 只落地数据、不驱动路由；13b 换 PRIORITY key 为 IntentLabel 后直接读 priority()。
-     */
+    /** D20：reasonCode 由意图分类结果映射，模型不再自由填（EMOTION 移出）；priority() 为转人工排队的唯一档位事实源（票 05a 双事实源合一）。 */
     public String reasonCode() {
         return reasonCode;
     }

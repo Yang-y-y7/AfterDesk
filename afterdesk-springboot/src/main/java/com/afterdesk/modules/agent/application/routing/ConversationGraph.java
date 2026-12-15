@@ -174,11 +174,10 @@ public class ConversationGraph {
         }
         try {
             int pos = transferService.requestHuman(runtime.userId(), runtime.sessionId(),
-                    "对话中出现「人工/投诉」关键词，命中脚本档逃生阀", intent);
+                    "对话中出现「人工/投诉」关键词，命中脚本档逃生阀", intent.priority());
             runtime.recordAudit("script_transfer",
                     Map.of("question", question, "intent", intent.name()),
-                    Map.of("position", pos, "intent", intent.name(), "priority",
-                            TransferService.PRIORITY.get(intent)),
+                    Map.of("position", pos, "intent", intent.name(), "priority", intent.priority()),
                     true, (int) (System.currentTimeMillis() - start));
             return Map.of(KEY_REPLY, "已为您转接人工客服，当前排队第 " + pos + " 位，请稍候。");
         } catch (Exception e) {
