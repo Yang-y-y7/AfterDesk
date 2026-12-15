@@ -6,7 +6,7 @@ import com.afterdesk.modules.agent.application.IntentClassifier;
 import com.afterdesk.modules.agent.application.IntentDecision;
 import com.afterdesk.modules.agent.application.IntentLabel;
 import com.afterdesk.modules.agent.application.ToolRuntime;
-import com.afterdesk.modules.agent.application.prompt.PromptRegistry;
+import com.afterdesk.platform.prompt.PromptRegistry;
 import com.afterdesk.modules.agent.application.tools.OrderTools;
 import com.afterdesk.modules.agent.application.tools.PolicyTools;
 import com.afterdesk.modules.agent.application.tools.TicketTools;
