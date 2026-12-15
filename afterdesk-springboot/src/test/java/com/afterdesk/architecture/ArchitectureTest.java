@@ -35,12 +35,13 @@ class ArchitectureTest {
             .that().resideInAPackage("..api..")
             .should().dependOnClassesThat().resideInAnyPackage("..adapter..", "..mapper..");
 
-    /** R0：modules 六域之间禁止循环依赖（含 FrameSinkPort 单向约束的兜底）。骨架期 slices 内 0 类恒绿（渐进锁定），规则真实性由负向演练证明 */
+    /** R0：modules 六域之间禁止循环依赖。`(*)..` 让 api/application/domain/adapter 子包与本域同片——
+     *  骨架期旧模式 `(*).` 实际匹配 0 类（子包落位后恒空转），#13b 引入 conversation→agent 反向
+     *  import 时未拦截即为此漏洞；现规则真实生效，agent→conversation 单向依赖由本规则兜底 */
     @ArchTest
     static final ArchRule modules_free_of_cycles = SlicesRuleDefinition.slices()
-            .matching("com.afterdesk.modules.(*).")
-            .should().beFreeOfCycles()
-            .allowEmptyShould(true);
+            .matching("com.afterdesk.modules.(*)..")
+            .should().beFreeOfCycles();
 
     /** R4：platform 是最底层公共设施，不得反向依赖业务模块 */
     @ArchTest
