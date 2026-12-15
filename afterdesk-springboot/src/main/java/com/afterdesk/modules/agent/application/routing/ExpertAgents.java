@@ -1,6 +1,7 @@
 package com.afterdesk.modules.agent.application.routing;
 
 import com.afterdesk.modules.agent.application.AgentProperties;
+import com.afterdesk.modules.agent.application.AgentTier;
 import com.afterdesk.platform.prompt.PromptRegistry;
 import com.afterdesk.modules.agent.application.tools.OrderTools;
 import com.afterdesk.modules.agent.application.tools.PolicyTools;
@@ -49,12 +50,12 @@ public class ExpertAgents {
     /** 启动时装配四个专家子图（编译期发现问题，不让首轮对话才炸） */
     @PostConstruct
     void build() {
-        business = buildExpert("business_agent", "query-expert", List.of(orderTools, transferTools), "BUSINESS");
+        business = buildExpert("business_agent", promptKey(AgentTier.BUSINESS), List.of(orderTools, transferTools), "BUSINESS");
         // 售后档挂政策检索：含「退货/退款」字眼的政策咨询（运费谁出、几天能退）会被分类到本档
         //（IntentClassifier 边界设计），而知识库内容恰恰全是售后政策——不挂 PolicyTools 这类问题永远到不了 RAG
-        refund = buildExpert("refund_agent", "aftersale-expert", List.of(ticketTools, policyTools, transferTools), "REFUND");
-        knowledge = buildExpert("knowledge_agent", "knowledge-expert", List.of(policyTools, transferTools), "KNOWLEDGE");
-        human = buildExpert("human_agent", "human-expert", List.of(transferTools), "HUMAN");
+        refund = buildExpert("refund_agent", promptKey(AgentTier.REFUND), List.of(ticketTools, policyTools, transferTools), "REFUND");
+        knowledge = buildExpert("knowledge_agent", promptKey(AgentTier.KNOWLEDGE), List.of(policyTools, transferTools), "KNOWLEDGE");
+        human = buildExpert("human_agent", promptKey(AgentTier.HUMAN), List.of(transferTools), "HUMAN");
         log.info("expert agents built: business/refund/knowledge/human");
     }
 
@@ -90,11 +91,26 @@ public class ExpertAgents {
 
     public ReactAgent human() { return human; }
 
-    /** 供 Mermaid 核对用：节点名 → 提示词 key 的映射 */
+    /**
+     * 按路由档位返回实际生成答复的提示词 key；SCRIPT 档零模型无提示词，返回 null。
+     * buildExpert 与 expertPrompts 均派生自本方法（档位→提示词的单一事实源），
+     * AI 行 prompt_version 语义修正后，落库的版本号即来源于此。
+     */
+    public String promptKey(AgentTier tier) {
+        return switch (tier) {
+            case BUSINESS -> "query-expert";
+            case REFUND -> "aftersale-expert";
+            case KNOWLEDGE -> "knowledge-expert";
+            case HUMAN -> "human-expert";
+            case SCRIPT -> null;
+        };
+    }
+
+    /** 供 Mermaid 核对用：节点名 → 提示词 key 的映射（派生自 promptKey） */
     public Map<String, String> expertPrompts() {
-        return Map.of("business_agent", "query-expert",
-                "refund_agent", "aftersale-expert",
-                "knowledge_agent", "knowledge-expert",
-                "human_agent", "human-expert");
+        return Map.of("business_agent", promptKey(AgentTier.BUSINESS),
+                "refund_agent", promptKey(AgentTier.REFUND),
+                "knowledge_agent", promptKey(AgentTier.KNOWLEDGE),
+                "human_agent", promptKey(AgentTier.HUMAN));
     }
 }

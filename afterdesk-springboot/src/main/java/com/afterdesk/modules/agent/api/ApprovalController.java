@@ -42,7 +42,7 @@ public class ApprovalController {
         Map<String, Object> result = approvalService.approve(userId, approvalNo);
 
         String notice = "已创建售后工单 " + result.get("ticketNo") + "，我们会尽快处理。";
-        messageService.append(pending.getSessionId(), "SYSTEM", notice, null, null, null);
+        messageService.append(pending.getSessionId(), "SYSTEM", notice, null, null, null, null);
         sessionService.touch(pending.getSessionId(), notice);
 
         frames.toUser(userId, ChatFrame.approvalResult(approvalNo, "APPROVED", notice, result));
@@ -58,7 +58,7 @@ public class ApprovalController {
 
         frames.toUser(userId, ChatFrame.approvalResult(approvalNo, "REJECTED", "已取消本次售后申请", null));
         if (pending != null) {
-            messageService.append(pending.getSessionId(), "SYSTEM", "用户取消了本次售后申请", null, null, null);
+            messageService.append(pending.getSessionId(), "SYSTEM", "用户取消了本次售后申请", null, null, null, null);
         }
         return Result.ok();
     }

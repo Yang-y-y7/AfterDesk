@@ -2,6 +2,7 @@ package com.afterdesk.modules.agent.application.routing;
 
 import com.afterdesk.modules.conversation.application.TransferService;
 import com.afterdesk.modules.agent.application.AgentProperties;
+import com.afterdesk.modules.agent.application.AgentTier;
 import com.afterdesk.modules.agent.application.IntentClassifier;
 import com.afterdesk.modules.agent.application.IntentDecision;
 import com.afterdesk.modules.agent.application.IntentLabel;
@@ -26,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -78,6 +80,7 @@ class AgentGraphRoutingTest {
     CountingExpertModel expertModel = new CountingExpertModel();
     StubClassifier classifier = new StubClassifier();
     TransferService transferService = Mockito.mock(TransferService.class);
+    ExpertAgents experts;
     ConversationGraph graph;
 
     @BeforeEach
@@ -88,7 +91,7 @@ class AgentGraphRoutingTest {
         load.invoke(registry);
 
         AgentProperties properties = new AgentProperties();
-        ExpertAgents experts = new ExpertAgents(expertModel, registry,
+        experts = new ExpertAgents(expertModel, registry,
                 new OrderTools(null), new TicketTools(null, null, null),
                 new PolicyTools(null, com.afterdesk.modules.knowledge.application.LowConfidencePoolService.class.cast(Mockito.mock(com.afterdesk.modules.knowledge.application.LowConfidencePoolService.class))), new TransferTools(null), properties);
         experts.build();
@@ -188,5 +191,20 @@ class AgentGraphRoutingTest {
         assertEquals("", graph.extractReply(java.util.Optional.empty()));
         assertEquals("", graph.extractReply(java.util.Optional.of(
                 new com.alibaba.cloud.ai.graph.OverAllState(Map.of()))));
+    }
+
+    @Test
+    void promptKeyMappingMatchesBuiltExperts() {
+        // 档位→提示词的单一事实源：AI 行 prompt_version 落库语义依赖此映射与 buildExpert 一致；
+        // 脚本档零模型无提示词，必须落 null（不冒用任何专家版本）
+        assertEquals("query-expert", experts.promptKey(AgentTier.BUSINESS));
+        assertEquals("aftersale-expert", experts.promptKey(AgentTier.REFUND));
+        assertEquals("knowledge-expert", experts.promptKey(AgentTier.KNOWLEDGE));
+        assertEquals("human-expert", experts.promptKey(AgentTier.HUMAN));
+        assertNull(experts.promptKey(AgentTier.SCRIPT), "脚本档零模型，无提示词");
+        assertEquals(Map.of("business_agent", "query-expert",
+                "refund_agent", "aftersale-expert",
+                "knowledge_agent", "knowledge-expert",
+                "human_agent", "human-expert"), experts.expertPrompts());
     }
 }
