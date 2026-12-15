@@ -291,7 +291,7 @@ public class TransferService {
             throw BizException.conflict("人工服务已结束，请刷新会话状态");
         }
 
-        messageService.append(sessionId, MessageRole.SYSTEM.name(), "用户已结束人工服务，继续由 AI 接待", null, null, null);
+        messageService.append(sessionId, MessageRole.SYSTEM.name(), "用户已结束人工服务，继续由 AI 接待", null, null, null, null);
 
         frames.toUser(userId, ChatFrame.agentLeft(sessionId, null));
 

@@ -22,9 +22,15 @@ public class ChatMessageService {
     private final com.afterdesk.platform.prompt.PromptRegistry promptRegistry;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
-    /** 追加一条消息，返回落库后的实体 */
+    /**
+     * 追加一条消息，返回落库后的实体。
+     *
+     * @param promptKey AI 答复实际使用的提示词 key（按路由档位取自 ExpertAgents.promptKey），
+     *                  落库时经 PromptRegistry 换成版本号；脚本档/兜底文案/非 AI 角色传 null，
+     *                  prompt_version 落 NULL——不再固定记录主提示词版本（语义修正）
+     */
     public ChatMessage append(Long sessionId, String role, String content,
-                              String clientMsgId, String toolCalls, String citations) {
+                              String clientMsgId, String toolCalls, String citations, String promptKey) {
         ChatMessage m = new ChatMessage();
         m.setSessionId(sessionId);
         m.setRole(role);
@@ -32,9 +38,8 @@ public class ChatMessageService {
         m.setClientMsgId(clientMsgId);
         m.setToolCalls(toolCalls);
         m.setCitations(citations);
-        if (MessageRole.AI.name().equals(role)) {
-
-            m.setPromptVersion(promptRegistry.version("aftersale-agent"));
+        if (MessageRole.AI.name().equals(role) && promptKey != null) {
+            m.setPromptVersion(promptRegistry.version(promptKey));
         }
         try {
             messageMapper.insert(m);
@@ -73,9 +78,9 @@ public class ChatMessageService {
         return history(sessionId, limit).stream().map(m -> MessageVO.of(m, objectMapper)).toList();
     }
 
-    /** 追加一条消息并映射为视图（坐席回复用，票 05b） */
+    /** 追加一条消息并映射为视图（坐席回复用，票 05b）；坐席消息非提示词产物，promptKey 恒为 null */
     public MessageVO appendVO(Long sessionId, String role, String content,
                               String clientMsgId, String toolCalls, String citations) {
-        return MessageVO.of(append(sessionId, role, content, clientMsgId, toolCalls, citations), objectMapper);
+        return MessageVO.of(append(sessionId, role, content, clientMsgId, toolCalls, citations, null), objectMapper);
     }
 }

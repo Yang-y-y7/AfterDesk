@@ -3,6 +3,7 @@ package com.afterdesk.modules.agent.application;
 import com.afterdesk.modules.agent.adapter.mapper.AgentToolLogMapper;
 import com.afterdesk.modules.agent.adapter.persistence.AgentToolLog;
 import com.afterdesk.modules.agent.application.routing.ConversationGraph;
+import com.afterdesk.modules.agent.application.routing.ExpertAgents;
 import com.afterdesk.modules.conversation.adapter.persistence.ChatMessage;
 import com.afterdesk.modules.conversation.application.reply.ReplyContext;
 import com.afterdesk.modules.conversation.application.reply.ReplyEngine;
@@ -33,6 +34,7 @@ import java.util.Optional;
 public class AgentReplyEngine implements ReplyEngine {
 
     private final ConversationGraph graph;
+    private final ExpertAgents experts;
     private final AgentProperties properties;
     private final AgentToolLogMapper auditMapper;
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
@@ -78,12 +80,17 @@ public class AgentReplyEngine implements ReplyEngine {
                     com.afterdesk.modules.conversation.application.reply.LlmErrors.abbreviate(text));
             text = com.afterdesk.modules.conversation.application.reply.LlmErrors.friendly(text);
             emitChunks(ctx.getSink(), text);
-            return new ReplyResult(text, List.of());
+            // 兜底文案是代码生成而非提示词产物，promptKey 落 null（prompt_version 不冒用专家版本）
+            return new ReplyResult(text, List.of(), null);
         }
         log.info("agent answered in {} ms, {} chars", System.currentTimeMillis() - start, text.length());
 
         emitChunks(ctx.getSink(), text);
-        return new ReplyResult(text, runtime.citations());
+        // prompt_version 语义修正：按本轮路由档位取实际命中的专家提示词 key；
+        // 脚本档/分类缺失为 null，落库侧不再固定记录主提示词版本
+        AgentTier tier = runtime.intentDecision() == null
+                ? null : runtime.intentDecision().intent().tier();
+        return new ReplyResult(text, runtime.citations(), tier == null ? null : experts.promptKey(tier));
     }
 
     private void emitChunks(FrameSinkPort sink, String text) {

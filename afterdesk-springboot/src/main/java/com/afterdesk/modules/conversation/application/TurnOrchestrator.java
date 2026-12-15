@@ -61,7 +61,7 @@ public class TurnOrchestrator {
             // 幂等：前端重发同一条消息（clientMsgId 相同）时只落库一次
             ChatMessage existing = messageService.findUserMessage(sessionId, clientMsgId);
             if (existing == null) {
-                messageService.append(sessionId, MessageRole.USER.name(), content, clientMsgId, null, null);
+                messageService.append(sessionId, MessageRole.USER.name(), content, clientMsgId, null, null, null);
             }
             sessionService.touch(sessionId, content);
 
@@ -106,7 +106,8 @@ public class TurnOrchestrator {
             String answer = result.text();
             String citationsJson = result.citations().isEmpty()
                     ? null : objectMapper.writeValueAsString(result.citations());
-            ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), answer, null, null, citationsJson);
+            ChatMessage ai = messageService.append(sessionId, MessageRole.AI.name(), answer, null, null, citationsJson,
+                    result.promptKey());
             ai.setLatencyMs((int) (System.currentTimeMillis() - start));
 
             // 工具审计回填（T5.3）：AI 答复落库后把本轮工具调用行串上 message_id
@@ -126,7 +127,7 @@ public class TurnOrchestrator {
             String friendly = com.afterdesk.modules.conversation.application.reply.LlmErrors.friendly(e);
             ChatMessage ai = null;
             try {
-                ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null);
+                ai = messageService.append(sessionId, MessageRole.AI.name(), friendly, null, null, null, null);
                 sink.toSession(ChatFrame.aiDone(ai.getId(), sessionId, friendly,
                         java.util.List.of(), null, true));
             } catch (Exception inner) {
