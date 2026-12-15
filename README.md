@@ -229,25 +229,26 @@ afterdesk/
 │   ├── src/main/java/com/afterdesk/
 │   │   ├── modules/                          # 六域业务代码：api 入口 / application 编排 / domain 领域 / adapter 实现
 │   │   │   ├── conversation/                 # 会话域：连接、消息、编排与上下文
-│   │   │   │   ├── api/                      # 会话接口、WebSocket 处理器、工作台接口
-│   │   │   │   ├── application/              # 轮次编排、会话摘要、滑窗与指代消解
-│   │   │   │   ├── domain/                   # 状态机转移表、消息角色、18 帧协议与 FrameSinkPort
-│   │   │   │   └── adapter/ws/               # 连接注册表与单连接出口
+│   │   │   │   ├── api/                      # 会话接口、WebSocket 处理器与装配、工作台接口
+│   │   │   │   ├── application/              # 轮次编排、转人工排队、会话摘要、滑窗与指代消解
+│   │   │   │   ├── domain/                   # 状态机转移表、消息角色、18 帧协议与 FrameSinkPort/ToolAuditLinker
+│   │   │   │   ├── adapter/ws/               # 单连接出口、帧路由、会话注册表
+│   │   │   │   └── adapter/persistence/      # 会话/消息实体与 Mapper
 │   │   │   ├── agent/                        # 智能体域：意图图路由、四专家、工具运行时、审批
 │   │   │   │   ├── api/                      # 审批确认/取消接口（Human-in-the-loop）
-│   │   │   │   ├── application/              # 意图九类、图路由、四专家、7 工具、审批服务、提示词
+│   │   │   │   ├── application/              # 意图九类、图路由、四专家、7 工具、审批服务
+│   │   │   │   ├── prompt/                   # 提示词（专家与改写）
 │   │   │   │   ├── domain/                   # 审批单状态机（ApprovalStatus 四态 + 裁决守卫）
 │   │   │   │   └── adapter/                  # 审批单/工具日志的实体与 Mapper
-│   │   │   ├── aftersale/                    # 售后域：工单状态机（TicketStatus）与工单服务（CAS）
-│   │   │   ├── trade/                        # 交易域：订单状态机 + 支付/取消资金 CAS
+│   │   │   ├── aftersale/                    # 售后域：工单状态机（TicketStatus）、退款执行器（CAS）与超时巡检
+│   │   │   ├── trade/                        # 交易域：商品/订单/支付/钱包/购物车/地址 + 订单状态机与资金 CAS
 │   │   │   ├── knowledge/                    # 知识域：摄取管道与低置信池闭环
-│   │   │   │   ├── api/                      # 低置信池审核接口
-│   │   │   │   ├── application/              # 摄取消费/DLQ/自愈清扫/失败恢复、可补偿删除、低置信池
+│   │   │   │   ├── api/                      # 知识库管理、低置信池审核接口
+│   │   │   │   ├── application/              # 摄取消费/DLQ/自愈清扫/失败恢复、可补偿删除、低置信池、检索编排
 │   │   │   │   ├── domain/                   # DocumentIndex 三存储索引 Port
-│   │   │   │   └── adapter/                  # Milvus+ES 复合索引、低置信池实体与 Mapper
-│   │   │   └── identity/                     # 身份域：目前仅保留四层包结构
-│   │   ├── aftersale/ / catalog/ / chat/ / knowledge/ / mall/ / order/ ... # 早期按功能平铺的业务代码，仍在运行
-│   │   ├── common/ / config/ / security/ / user/ / platform/ # 公共基础、配置、认证、用户与平台代码
+│   │   │   │   └── adapter/                  # Milvus+ES 复合索引、向量/关键词/嵌入/重排/改写、实体与 Mapper
+│   │   │   └── identity/                     # 身份域：认证登录、注册、用户管理
+│   │   ├── platform/                         # 公共设施：统一响应/异常/幂等/OSS/TraceId/工具、JWT 安全、基础装配、提示词注册
 │   │   └── AfterDeskApplication.java          # 应用启动类
 │   ├── src/test/java/com/afterdesk/
 │   │   ├── architecture/                     # 架构规则测试（ArchUnit，R0 六域无环按一级域归片）
