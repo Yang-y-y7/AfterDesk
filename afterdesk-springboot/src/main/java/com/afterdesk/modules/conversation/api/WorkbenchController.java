@@ -100,7 +100,7 @@ public class WorkbenchController {
     @Operation(summary = "会话消息")
     @GetMapping("/sessions/{id}/messages")
     public Result<List<MessageVO>> messages(@PathVariable Long id) {
-        sessionService.assertMessagesViewable(SecurityUtils.userId(), SecurityUtils.current().getRole(), id);
+        sessionService.assertAgentAccess(SecurityUtils.userId(), SecurityUtils.current().getRole(), id, false);
         return Result.ok(messageService.historyVO(id, 200));
     }
 
@@ -112,7 +112,7 @@ public class WorkbenchController {
         if (content == null || content.isBlank()) {
             throw new com.afterdesk.platform.exception.BizException(com.afterdesk.platform.api.ResultCode.BAD_REQUEST, "内容不能为空");
         }
-        Long ownerUserId = sessionService.assertReplyable(SecurityUtils.userId(), SecurityUtils.current().getRole(), id);
+        Long ownerUserId = sessionService.assertAgentAccess(SecurityUtils.userId(), SecurityUtils.current().getRole(), id, true);
         MessageVO m = messageService.appendVO(id, MessageRole.AGENT.name(), content, null, null, null);
         sessionService.touch(id, content);
         frames.toUser(ownerUserId, ChatFrame.agentMessage(content));

@@ -105,24 +105,28 @@ public class ChatSessionService {
         return SessionVO.of(sessionMapper.selectById(sessionId));
     }
 
-    /** 坐席查看会话消息的归属校验（票 05b：从 WorkbenchController 原样下移，api 层不触碰持久化实体） */
-    public void assertMessagesViewable(Long me, String role, Long sessionId) {
+    /**
+     * 坐席访问会话的统一校验（票 05b 从 WorkbenchController 下移，api 层不触碰持久化实体）：
+     * 同一归属规则只写一处，避免查看与回复两条路径各维护一份。
+     *
+     * @param me        当前登录用户 id
+     * @param role      当前角色（ADMIN 可跨坐席查看/回复）
+     * @param sessionId 会话 id
+     * @param reply     true 表示坐席回复场景，额外要求会话处于人工服务中
+     * @return 会话属主（顾客）userId，供推帧使用
+     */
+    public long assertAgentAccess(Long me, String role, Long sessionId, boolean reply) {
         ChatSession s = getById(sessionId);
+        // 回复路径先判状态：关闭/未接管要给出比「他人接待」更准确的原因（保持原回复校验的报错顺序）
+        if (reply) {
+            if (ConversationState.CLOSED.name().equals(s.getStatus())) {
+                throw BizException.conflict("会话已结束，不能再回复");
+            }
+            if (!ConversationState.AGENT.name().equals(s.getStatus())) {
+                throw BizException.conflict("会话不在人工服务中");
+            }
+        }
         if (!"ADMIN".equals(role) && s.getAgentId() != null && !s.getAgentId().equals(me)) {
-            throw BizException.conflict("该会话由其他坐席接待");
-        }
-    }
-
-    /** 坐席回复前的状态与归属校验（票 05b：逻辑原样下移），返回会话属主 userId 供推帧 */
-    public long assertReplyable(Long me, String role, Long sessionId) {
-        ChatSession s = getById(sessionId);
-        if (ConversationState.CLOSED.name().equals(s.getStatus())) {
-            throw BizException.conflict("会话已结束，不能再回复");
-        }
-        if (!ConversationState.AGENT.name().equals(s.getStatus())) {
-            throw BizException.conflict("会话不在人工服务中");
-        }
-        if (s.getAgentId() != null && !s.getAgentId().equals(me) && !"ADMIN".equals(role)) {
             throw BizException.conflict("该会话由其他坐席接待");
         }
         return s.getUserId();

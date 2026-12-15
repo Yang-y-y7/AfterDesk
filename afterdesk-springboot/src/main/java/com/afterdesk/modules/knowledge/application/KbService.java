@@ -19,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -60,36 +59,35 @@ public class KbService {
         return KbDocumentVO.of(doc);
     }
 
-    /** 按文档定位磁盘文件（票 06：file 下载端点的实体消费下移） */
-    public java.io.File resolveFilePath(Long id) {
-        return resolveFile(documentMapper.selectById(id));
+    /**
+     * 文档下载所需的磁盘路径与原始文件名（票 06 收口）：一次查库取齐；
+     * Content-Type 等 HTTP 协议细节留在 api 层，application 不依赖 Spring MVC 类型。
+     *
+     * @param path     已确认存在的源文件路径
+     * @param fileName 上传时的原始文件名（含扩展名，供响应头回填）
+     * @param title    文档标题（原始文件名缺失时的兜底展示名）
+     */
+    public record KbDownload(Path path, String fileName, String title) {}
+
+    /**
+     * 按 id 定位下载文件：文档不存在、无源文件或磁盘文件丢失时给出明确的 notFound。
+     *
+     * @param id 文档 id
+     * @return 磁盘路径、原始文件名与标题
+     */
+    public KbDownload download(Long id) {
+        KbDocument doc = documentMapper.selectById(id);
+        if (doc == null) throw BizException.notFound("文档不存在");
+        return new KbDownload(resolvePath(doc), doc.getFileName(), doc.getTitle());
     }
 
-    /** 文档下载响应的 Content-Type（票 06：extensionOf/mediaTypeOf 从控制器下移） */
-    public org.springframework.http.MediaType contentType(Long id) {
-        KbDocumentVO doc = get(id);
-        String name = doc.getFileName() == null ? "" : doc.getFileName();
-        int i = name.lastIndexOf('.');
-        String ext = i >= 0 ? name.substring(i).toLowerCase() : "";
-        return switch (ext) {
-            case ".pdf" -> org.springframework.http.MediaType.APPLICATION_PDF;
-            case ".md", ".markdown", ".txt", ".csv" -> new org.springframework.http.MediaType("text", "plain", java.nio.charset.StandardCharsets.UTF_8);
-            case ".html", ".htm" -> org.springframework.http.MediaType.TEXT_HTML;
-            case ".doc" -> org.springframework.http.MediaType.parseMediaType("application/msword");
-            case ".docx" -> org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-            case ".png" -> org.springframework.http.MediaType.IMAGE_PNG;
-            case ".jpg", ".jpeg" -> org.springframework.http.MediaType.IMAGE_JPEG;
-            default -> org.springframework.http.MediaType.APPLICATION_OCTET_STREAM;
-        };
-    }
-
-    /** 把库里的 file_url 变成可读的 Path，找不到时给出明确原因 */
-    public java.io.File resolveFile(KbDocument doc) {
+    /** 把库里的 file_url 变成可读 Path，找不到时给出明确原因 */
+    private Path resolvePath(KbDocument doc) {
         String path = doc.getFileUrl() == null ? null : doc.getFileUrl().replaceFirst("^file:", "");
         if (path == null || path.isBlank()) throw BizException.notFound("该文档没有可读取的源文件");
-        java.io.File f = new java.io.File(path);
-        if (!f.exists()) throw BizException.notFound("源文件已丢失：" + doc.getTitle());
-        return f;
+        Path p = Path.of(path);
+        if (!Files.exists(p)) throw BizException.notFound("源文件已丢失：" + doc.getTitle());
+        return p;
     }
 
     /** 抽取文档文本给预览用（票 06：内部路径取实体，不经 VO） */

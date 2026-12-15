@@ -237,7 +237,6 @@ afterdesk/
 │   │   │   ├── agent/                        # 智能体域：意图图路由、四专家、工具运行时、审批
 │   │   │   │   ├── api/                      # 审批确认/取消接口（Human-in-the-loop）
 │   │   │   │   ├── application/              # 意图九类、图路由、四专家、7 工具、审批服务
-│   │   │   │   ├── prompt/                   # 提示词（专家与改写）
 │   │   │   │   ├── domain/                   # 审批单状态机（ApprovalStatus 四态 + 裁决守卫）
 │   │   │   │   └── adapter/                  # 审批单/工具日志的实体与 Mapper
 │   │   │   ├── aftersale/                    # 售后域：工单状态机（TicketStatus）、退款执行器（CAS）与超时巡检
@@ -415,7 +414,7 @@ npm run dev        # http://localhost:5175
 
 ### 1. 提示词：先定边界，再谈语气
 
-系统提示词放在 `src/main/resources/prompts/*.st`，共 6 份（业务 / 退款 / 知识 / 人工 / 查询专家 + 查询改写），带 `version` / `updated` 元信息，由 `PromptRegistry` 启动时加载、按 key 取用（改提示词必须升版本号）；`ExpertAgents` 按五档路由装配各自的提示词与工具子集。核心是三条硬规则：
+系统提示词放在 `src/main/resources/prompts/*.st`，共 5 份（业务 / 售后 / 知识 / 人工四专家 + 查询改写），带 `version` / `updated` 元信息，由 `PromptRegistry` 启动时加载、按 key 取用（改提示词必须升版本号）；`ExpertAgents` 按五档路由装配各自的提示词与工具子集。核心是三条硬规则：
 
 1. **订单、金额、时间、政策条款只能来自工具返回**，查不到就说查不到，禁止编造；
 2. **工具返回了条款就必须引用**，不允许在已有条款的情况下敷衍「查不到」；
