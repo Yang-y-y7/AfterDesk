@@ -46,7 +46,11 @@ public class WalletService {
                         .orderByDesc(WalletLedger::getId));
     }
 
-    /** 充值：加余额并记一条 RECHARGE 流水 */
+    /**
+     * 充值（模拟充值，非真实资金，PRD T3.2）：加余额并记一条 RECHARGE 流水。
+     * 前置条件：接真实支付渠道前必须先加幂等键——支付回调可能重复投递，
+     * 本方法当前无防重入键，重复请求会重复到账，不能直接暴露给真实资金。
+     */
     @Transactional
     public Wallet recharge(Long userId, BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {

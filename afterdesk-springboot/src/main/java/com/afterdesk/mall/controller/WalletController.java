@@ -32,7 +32,7 @@ public class WalletController {
         return Result.ok(walletService.getOrCreate(SecurityUtils.userId()));
     }
 
-    /** 充值：本地没有接真实支付，直接给余额加钱并记一条流水 */
+    /** 充值（模拟充值，非真实资金）：演示环境直接给余额加钱；接真实支付渠道前必须先在服务端加幂等键 */
     @Operation(summary = "充值")
     @PostMapping("/recharge")
     public Result<Wallet> recharge(@RequestBody Map<String, Object> body) {
