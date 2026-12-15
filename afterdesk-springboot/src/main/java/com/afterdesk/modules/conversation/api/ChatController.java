@@ -9,7 +9,6 @@ import com.afterdesk.chat.vo.SessionContextVO;
 import com.afterdesk.chat.transfer.TransferService;
 import com.afterdesk.chat.vo.MessageVO;
 import com.afterdesk.chat.vo.SessionVO;
-import com.afterdesk.modules.agent.application.IntentLabel;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.common.api.Result;
@@ -81,7 +80,7 @@ public class ChatController {
                                                 @RequestParam(required = false) String reason) {
         sessionService.getOwned(SecurityUtils.userId(), id);
         int position = transferService.requestHuman(SecurityUtils.userId(), id,
-                reason == null ? "用户主动要求转人工" : reason, IntentLabel.REQUEST_HUMAN);
+                reason == null ? "用户主动要求转人工" : reason);
         return Result.ok(Map.of("position", position));
     }
 
