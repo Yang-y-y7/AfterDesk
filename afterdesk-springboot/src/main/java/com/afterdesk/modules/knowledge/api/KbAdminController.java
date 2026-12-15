@@ -17,7 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -68,21 +67,32 @@ public class KbAdminController {
     @Operation(summary = "查看原始文件")
     @GetMapping("/documents/{id}/file")
     public ResponseEntity<Resource> file(@PathVariable Long id) {
-        KbDocumentVO doc = kbService.get(id);
-        File f = kbService.resolveFilePath(id);
-        Resource resource = new FileSystemResource(f);
-        String encoded = URLEncoder.encode(doc.getFileName() + extensionOf(doc), StandardCharsets.UTF_8).replace("+", "%20");
+        KbService.KbDownload download = kbService.download(id);
+        // 原始文件名本身含扩展名，直接回填；缺失时退回标题，避免 Content-Disposition 出现双扩展名
+        String name = download.fileName() == null || download.fileName().isBlank()
+                ? download.title() : download.fileName();
+        String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename*=UTF-8''" + encoded)
-                .contentType(kbService.contentType(id))
-                .contentLength(f.length())
-                .body(resource);
+                .contentType(mediaTypeOf(name))
+                .contentLength(download.path().toFile().length())
+                .body(new FileSystemResource(download.path()));
     }
 
-    private String extensionOf(KbDocumentVO doc) {
-        String name = doc.getFileName() == null ? "" : doc.getFileName();
-        int i = name.lastIndexOf('.');
-        return i >= 0 ? name.substring(i) : "";
+    /** 按文件名后缀映射下载响应的 Content-Type（HTTP 关注点，留在 api 层） */
+    private MediaType mediaTypeOf(String fileName) {
+        int i = fileName.lastIndexOf('.');
+        String ext = i >= 0 ? fileName.substring(i).toLowerCase() : "";
+        return switch (ext) {
+            case ".pdf" -> MediaType.APPLICATION_PDF;
+            case ".md", ".markdown", ".txt", ".csv" -> new MediaType("text", "plain", StandardCharsets.UTF_8);
+            case ".html", ".htm" -> MediaType.TEXT_HTML;
+            case ".doc" -> MediaType.parseMediaType("application/msword");
+            case ".docx" -> MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            case ".png" -> MediaType.IMAGE_PNG;
+            case ".jpg", ".jpeg" -> MediaType.IMAGE_JPEG;
+            default -> MediaType.APPLICATION_OCTET_STREAM;
+        };
     }
 
     @Operation(summary = "解析失败列表（死信补偿）")

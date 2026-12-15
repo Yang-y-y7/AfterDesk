@@ -16,7 +16,6 @@ import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.identity.adapter.persistence.SysUser;
 import com.afterdesk.modules.identity.adapter.mapper.SysUserMapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
@@ -46,9 +45,11 @@ public class TransferService {
     private final FrameSinkPort frames;
     private final StringRedisTemplate redis;
     private final ChatModel chatModel;
-    private final ObjectMapper objectMapper;
 
-    /** 按钮转人工（无分类结果）固定按「明确要求人工」档排队（D20：REQUEST_HUMAN=90，与 IntentLabel.priority() 同源）。 */
+    /**
+     * 按钮转人工（无分类结果）固定按「明确要求人工」档排队（D20：数值对齐 IntentLabel.REQUEST_HUMAN 的
+     * priority()=90；conversation 域不能引用 agent 枚举，故以常量镜像该档位）。
+     */
     private static final int REQUEST_HUMAN_PRIORITY = 90;
 
     private static String truncate(String text, int max) {
@@ -66,7 +67,7 @@ public class TransferService {
         return requestHuman(userId, sessionId, reason, REQUEST_HUMAN_PRIORITY);
     }
 
-    /** 转人工：按调用方传入的优先级排队（D20，票 05a：IntentLabel.priority() 为唯一档位事实源）；非正数按「其他」10 兜底 */
+    /** 转人工：按调用方传入的优先级排队（D20，票 05a：九类档位由 IntentLabel.priority() 定义）；非正数按「其他」兜底 10（IntentLabel.OTHER 的数值镜像） */
     @Transactional
     public int requestHuman(Long userId, Long sessionId, String reason, int priority) {
         ChatSession s = sessionMapper.selectById(sessionId);
@@ -76,7 +77,7 @@ public class TransferService {
                 ConversationState.valueOf(s.getStatus()), ConversationEvent.TRANSFER_REQUESTED);
         if (tr.outcome() == ConversationTransition.TransitionResult.Outcome.UNCHANGED) return 0;
 
-        // 优先级由调用方传 intent.priority()（D20）：不接受前端/模型自由填写的字符串码；非正数按「其他」10 兜底（等价原 intent 为空的语义）
+        // 优先级由调用方传 intent.priority()（D20）：不接受前端/模型自由填写的字符串码；非正数按「其他」10 兜底（IntentLabel.OTHER 的数值镜像，等价原 intent 为空的语义）
         if (priority <= 0) {
             priority = 10;
         }
@@ -325,9 +326,5 @@ public class TransferService {
 
     private void notifyQueueChanged() {
         frames.broadcast(ChatFrame.queueChanged(java.time.LocalDateTime.now().toString()));
-    }
-
-    private String writeJson(Object o) {
-        try { return objectMapper.writeValueAsString(o); } catch (Exception e) { return "{}"; }
     }
 }
