@@ -1,13 +1,13 @@
-package com.afterdesk.user.controller;
+package com.afterdesk.modules.identity.api;
 
 import com.afterdesk.platform.api.Result;
 
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.security.SecurityUtils;
-import com.afterdesk.user.dto.LoginRequest;
-import com.afterdesk.user.dto.RegisterRequest;
-import com.afterdesk.user.service.AuthService;
-import com.afterdesk.user.vo.LoginVO;
+import com.afterdesk.modules.identity.application.LoginRequest;
+import com.afterdesk.modules.identity.application.RegisterRequest;
+import com.afterdesk.modules.identity.application.AuthService;
+import com.afterdesk.modules.identity.application.LoginVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

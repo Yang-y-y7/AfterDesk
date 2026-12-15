@@ -1,8 +1,8 @@
-package com.afterdesk.catalog.controller;
+package com.afterdesk.modules.trade.api;
 
-import com.afterdesk.catalog.dto.ProductForm;
-import com.afterdesk.catalog.entity.Product;
-import com.afterdesk.catalog.service.ProductAdminService;
+import com.afterdesk.modules.trade.application.ProductForm;
+import com.afterdesk.modules.trade.application.ProductVO;
+import com.afterdesk.modules.trade.application.ProductAdminService;
 import com.afterdesk.platform.api.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,31 +28,31 @@ public class AdminProductController {
     /** 商品分页列表，支持标题搜索和状态筛选 */
     @Operation(summary = "商品列表（含下架）")
     @GetMapping
-    public Result<com.afterdesk.platform.api.PageResult<Product>> list(
+    public Result<com.afterdesk.platform.api.PageResult<ProductVO>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return Result.ok(com.afterdesk.platform.api.PageResult.of(productAdminService.list(keyword, page, size)));
+        return Result.ok(com.afterdesk.platform.api.PageResult.of(productAdminService.list(keyword, page, size), ProductVO::of));
     }
 
     /** 新建商品 */
     @Operation(summary = "新建商品")
     @PostMapping
-    public Result<Product> create(@Valid @RequestBody ProductForm form) {
+    public Result<ProductVO> create(@Valid @RequestBody ProductForm form) {
         return Result.ok(productAdminService.create(form));
     }
 
     /** 修改商品，改完清掉商品缓存 */
     @Operation(summary = "编辑商品")
     @PutMapping("/{id}")
-    public Result<Product> update(@PathVariable Long id, @Valid @RequestBody ProductForm form) {
+    public Result<ProductVO> update(@PathVariable Long id, @Valid @RequestBody ProductForm form) {
         return Result.ok(productAdminService.update(id, form));
     }
 
     /** 上架 / 下架 */
     @Operation(summary = "上架/下架")
     @PostMapping("/{id}/status")
-    public Result<Product> toggle(@PathVariable Long id) {
+    public Result<ProductVO> toggle(@PathVariable Long id) {
         return Result.ok(productAdminService.toggleStatus(id));
     }
 

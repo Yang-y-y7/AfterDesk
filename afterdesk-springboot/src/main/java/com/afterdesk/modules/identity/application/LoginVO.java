@@ -1,4 +1,4 @@
-package com.afterdesk.user.vo;
+package com.afterdesk.modules.identity.application;
 
 import lombok.Builder;
 import lombok.Data;

@@ -1,6 +1,6 @@
-package com.afterdesk.user.vo;
+package com.afterdesk.modules.identity.application;
 
-import com.afterdesk.user.entity.SysUser;
+import com.afterdesk.modules.identity.adapter.persistence.SysUser;
 import lombok.Builder;
 import lombok.Data;
 

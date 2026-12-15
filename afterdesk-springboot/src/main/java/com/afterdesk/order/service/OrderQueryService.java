@@ -1,8 +1,8 @@
 package com.afterdesk.order.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.catalog.entity.Product;
-import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.modules.trade.adapter.persistence.Product;
+import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.afterdesk.order.entity.LogisticsTrace;
 import com.afterdesk.order.entity.OrderItem;
 import com.afterdesk.order.entity.OrderMain;

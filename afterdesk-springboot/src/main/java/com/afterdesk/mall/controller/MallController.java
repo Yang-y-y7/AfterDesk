@@ -1,7 +1,7 @@
 package com.afterdesk.mall.controller;
 
-import com.afterdesk.catalog.entity.Category;
-import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.modules.trade.adapter.persistence.Category;
+import com.afterdesk.modules.trade.adapter.persistence.Product;
 import com.afterdesk.mall.dto.CartAddRequest;
 import com.afterdesk.mall.service.CartService;
 import com.afterdesk.mall.service.MallService;

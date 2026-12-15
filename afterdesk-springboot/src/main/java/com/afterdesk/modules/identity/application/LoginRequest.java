@@ -1,4 +1,4 @@
-package com.afterdesk.user.dto;
+package com.afterdesk.modules.identity.application;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

@@ -1,7 +1,7 @@
-package com.afterdesk.catalog.service;
+package com.afterdesk.modules.trade.application;
 
-import com.afterdesk.catalog.entity.Product;
-import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.modules.trade.adapter.persistence.Product;
+import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
