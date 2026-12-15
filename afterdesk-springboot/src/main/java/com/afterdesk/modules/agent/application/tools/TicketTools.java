@@ -4,7 +4,7 @@ import com.afterdesk.aftersale.entity.AfterSaleTicket;
 import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.agent.application.ToolRuntime;
 import com.afterdesk.modules.agent.application.approval.ApprovalService;
-import com.afterdesk.modules.agent.application.approval.ChatApproval;
+import com.afterdesk.modules.agent.adapter.persistence.ChatApproval;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.order.service.OrderQueryService;

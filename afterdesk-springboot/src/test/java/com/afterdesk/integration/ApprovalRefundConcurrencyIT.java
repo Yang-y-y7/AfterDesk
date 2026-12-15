@@ -1,7 +1,7 @@
 package com.afterdesk.integration;
 
 import com.afterdesk.modules.agent.application.approval.ApprovalService;
-import com.afterdesk.modules.agent.application.approval.ChatApproval;
+import com.afterdesk.modules.agent.adapter.persistence.ChatApproval;
 import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.common.exception.BizException;
 import org.junit.jupiter.api.Test;
