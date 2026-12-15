@@ -40,7 +40,7 @@ public class TransferTools {
             int pos = transferService.requestHuman(
                     rt.userId(), rt.sessionId(),
                     reason == null ? "用户要求转人工" : reason,
-                    intent);
+                    intent.priority());
             return "已为用户转接人工客服，当前排队第 " + pos + " 位。请告诉用户稍候，并简要复述已掌握的信息。";
         });
     }
