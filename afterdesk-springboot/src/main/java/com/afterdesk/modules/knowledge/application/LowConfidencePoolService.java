@@ -1,9 +1,9 @@
-package com.afterdesk.knowledge.application;
+package com.afterdesk.modules.knowledge.application;
 
 import com.afterdesk.common.exception.BizException;
-import com.afterdesk.knowledge.entity.LowConfidenceQuestion;
-import com.afterdesk.knowledge.mapper.LowConfidenceQuestionMapper;
 import com.afterdesk.knowledge.service.KbService;
+import com.afterdesk.modules.knowledge.adapter.mapper.LowConfidenceQuestionMapper;
+import com.afterdesk.modules.knowledge.adapter.persistence.LowConfidenceQuestion;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +17,7 @@ import java.util.List;
 /**
  * 低置信问题池闭环（ticket #14 / PRD T9）：
  * 落池（弱证据去重计数）→ 人工审核 → 通过后生成知识文档走既有摄取管道回写 → 拒答场景逐月收敛。
+ * 对外（api 层）统一返回 {@link LowConfidenceQuestionVO}，持久化实体不出 application（R2）。
  */
 @Slf4j
 @Service
@@ -66,21 +67,24 @@ public class LowConfidencePoolService {
         log.info("low-confidence question recorded id={} signal={} topScore={}", q.getId(), signal, topScore);
     }
 
-    /** 审核分页，status 为空表示全部 */
-    public IPage<LowConfidenceQuestion> page(String status, Integer page, Integer size) {
+    /** 审核分页，status 为空表示全部；默认按出现次数优先展示 */
+    public IPage<LowConfidenceQuestionVO> page(String status, Integer page, Integer size) {
         return poolMapper.selectPage(com.afterdesk.common.api.Pages.of(page, size),
-                Wrappers.<LowConfidenceQuestion>lambdaQuery()
-                        .eq(status != null && !status.isBlank(), LowConfidenceQuestion::getStatus, status)
-                        .orderByDesc(LowConfidenceQuestion::getSeenCount)
-                        .orderByDesc(LowConfidenceQuestion::getId));
+                        Wrappers.<LowConfidenceQuestion>lambdaQuery()
+                                .eq(status != null && !status.isBlank(), LowConfidenceQuestion::getStatus, status)
+                                .orderByDesc(LowConfidenceQuestion::getSeenCount)
+                                .orderByDesc(LowConfidenceQuestion::getId))
+                .convert(LowConfidenceQuestionVO::of);
     }
 
     /**
      * 审核通过：生成 Markdown 知识文档走既有摄取管道（KbService.uploadText），
      * 文档 id 回写池行——审核人后续在知识库面板能看到这份「补录的答案」。
+     *
+     * @return 审核后的视图对象（status=APPROVED，含回写的 docId）
      */
     @Transactional
-    public LowConfidenceQuestion approve(Long id, Long reviewerId) {
+    public LowConfidenceQuestionVO approve(Long id, Long reviewerId) {
         LowConfidenceQuestion q = require(id);
         if (!"PENDING".equals(q.getStatus())) throw BizException.conflict("该问题已审核过");
         try {
@@ -96,19 +100,23 @@ public class LowConfidencePoolService {
         q.setReviewedBy(reviewerId);
         q.setReviewedAt(LocalDateTime.now());
         poolMapper.updateById(q);
-        return q;
+        return LowConfidenceQuestionVO.of(q);
     }
 
-    /** 审核拒绝：不生成文档，只标记 */
+    /**
+     * 审核拒绝：不生成文档，只标记。
+     *
+     * @return 审核后的视图对象（status=REJECTED）
+     */
     @Transactional
-    public LowConfidenceQuestion reject(Long id, Long reviewerId) {
+    public LowConfidenceQuestionVO reject(Long id, Long reviewerId) {
         LowConfidenceQuestion q = require(id);
         if (!"PENDING".equals(q.getStatus())) throw BizException.conflict("该问题已审核过");
         q.setStatus("REJECTED");
         q.setReviewedBy(reviewerId);
         q.setReviewedAt(LocalDateTime.now());
         poolMapper.updateById(q);
-        return q;
+        return LowConfidenceQuestionVO.of(q);
     }
 
     /** 审核人视角的文档正文：问题、信号、检索快照、建议的补录框架 */

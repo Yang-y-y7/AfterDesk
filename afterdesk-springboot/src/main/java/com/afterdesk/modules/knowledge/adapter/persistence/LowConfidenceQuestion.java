@@ -1,4 +1,4 @@
-package com.afterdesk.knowledge.entity;
+package com.afterdesk.modules.knowledge.adapter.persistence;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 /**
  * 低置信问题池（ticket #14 / PRD T9）：知识库弱证据问题落池 → 人工审核 → 生成知识文档回写，
  * 让知识库越用越准。status: PENDING/APPROVED/REJECTED。
+ * 放 adapter/persistence：@TableName 是 MyBatis-Plus 注解，domain 层须保持无框架依赖（R1）。
  */
 @Data
 @TableName("low_confidence_question")

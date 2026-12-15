@@ -19,8 +19,8 @@
       <el-table-column prop="question" label="用户问题" min-width="260" show-overflow-tooltip />
       <el-table-column label="信号" width="110">
         <template #default="{ row }">
-          <el-tag size="small" :type="row.signal === 'NO_HIT' ? 'danger' : 'warning'" effect="plain">
-            {{ row.signal === 'NO_HIT' ? '无召回' : '低于阈值' }}
+          <el-tag size="small" :type="row.signalKind === 'NO_HIT' ? 'danger' : 'warning'" effect="plain">
+            {{ row.signalKind === 'NO_HIT' ? '无召回' : '低于阈值' }}
           </el-tag>
         </template>
       </el-table-column>
