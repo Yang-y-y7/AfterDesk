@@ -1,8 +1,8 @@
 package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.catalog.entity.Product;
-import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.modules.trade.adapter.persistence.Product;
+import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.util.Ids;
 import com.afterdesk.mall.dto.OrderCreateRequest;
@@ -45,7 +45,7 @@ public class OrderCommandService {
     private final CartService cartService;
     private final AddressService addressService;
     private final OrderQueryService orderQueryService;
-    private final com.afterdesk.catalog.service.ProductCache productCache;
+    private final com.afterdesk.modules.trade.application.ProductCache productCache;
 
     public record OrderDetail(OrderMain order, List<OrderItem> items, LogisticsTrace logistics, String statusName) {}
 

@@ -1,7 +1,7 @@
-package com.afterdesk.catalog.mapper;
+package com.afterdesk.modules.trade.adapter.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.afterdesk.catalog.entity.Product;
+import com.afterdesk.modules.trade.adapter.persistence.Product;
 
 public interface ProductMapper extends BaseMapper<Product> {
 }

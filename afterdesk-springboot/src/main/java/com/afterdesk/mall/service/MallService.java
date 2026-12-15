@@ -1,10 +1,10 @@
 package com.afterdesk.mall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.catalog.entity.Category;
-import com.afterdesk.catalog.entity.Product;
-import com.afterdesk.catalog.mapper.CategoryMapper;
-import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.modules.trade.adapter.persistence.Category;
+import com.afterdesk.modules.trade.adapter.persistence.Product;
+import com.afterdesk.modules.trade.adapter.mapper.CategoryMapper;
+import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.afterdesk.platform.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,7 +20,7 @@ import java.util.List;
 public class MallService {
 
     private final ProductMapper productMapper;
-    private final com.afterdesk.catalog.service.ProductCache productCache;
+    private final com.afterdesk.modules.trade.application.ProductCache productCache;
     private final CategoryMapper categoryMapper;
 
     /** 关键词 + 类目搜索，只返回上架商品 */

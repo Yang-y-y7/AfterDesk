@@ -1,12 +1,12 @@
-package com.afterdesk.user.service;
+package com.afterdesk.modules.identity.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
-import com.afterdesk.user.dto.AdminUserForm;
-import com.afterdesk.user.entity.SysUser;
-import com.afterdesk.user.mapper.SysUserMapper;
-import com.afterdesk.user.vo.UserVO;
+import com.afterdesk.modules.identity.application.AdminUserForm;
+import com.afterdesk.modules.identity.adapter.persistence.SysUser;
+import com.afterdesk.modules.identity.adapter.mapper.SysUserMapper;
+import com.afterdesk.modules.identity.application.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

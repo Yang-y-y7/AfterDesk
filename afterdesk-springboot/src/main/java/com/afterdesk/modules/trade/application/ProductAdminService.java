@@ -1,9 +1,9 @@
-package com.afterdesk.catalog.service;
+package com.afterdesk.modules.trade.application;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.afterdesk.catalog.dto.ProductForm;
-import com.afterdesk.catalog.entity.Product;
-import com.afterdesk.catalog.mapper.ProductMapper;
+import com.afterdesk.modules.trade.application.ProductForm;
+import com.afterdesk.modules.trade.adapter.persistence.Product;
+import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.storage.OssStorage;
 import com.afterdesk.mall.entity.CartItem;
@@ -55,35 +55,35 @@ public class ProductAdminService {
 
     /** 新建商品 */
     @Transactional
-    public Product create(ProductForm form) {
+    public ProductVO create(ProductForm form) {
         Product p = new Product();
         apply(p, form);
         p.setStatus(form.getStatus() == null ? 1 : form.getStatus());
         productMapper.insert(p);
-        return p;
+        return ProductVO.of(p);
     }
 
     /** 修改商品并清缓存 */
     @Transactional
-    public Product update(Long id, ProductForm form) {
+    public ProductVO update(Long id, ProductForm form) {
         Product p = require(id);
         apply(p, form);
         if (form.getStatus() != null) p.setStatus(form.getStatus());
         productMapper.updateById(p);
         productCache.evict(id);
-        return productMapper.selectById(id);
+        return ProductVO.of(productMapper.selectById(id));
     }
 
     /** 上下架 */
     @Transactional
-    public Product toggleStatus(Long id) {
+    public ProductVO toggleStatus(Long id) {
         Product p = require(id);
         Product patch = new Product();
         patch.setId(id);
         patch.setStatus(p.getStatus() != null && p.getStatus() == 1 ? 0 : 1);
         productMapper.updateById(patch);
         productCache.evict(id);
-        return productMapper.selectById(id);
+        return ProductVO.of(productMapper.selectById(id));
     }
 
     /** 删除；有订单的拒绝删除，提示改下架 */
