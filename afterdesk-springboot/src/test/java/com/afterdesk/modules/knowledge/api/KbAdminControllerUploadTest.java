@@ -48,9 +48,9 @@ class KbAdminControllerUploadTest {
         when(file.getBytes()).thenReturn(bytes);
         when(file.getOriginalFilename()).thenReturn(null);
         when(kbService.upload(eq("doc.txt"), same(bytes), any(), any(), eq(7L)))
-                .thenReturn(new KbService.UploadResult(1L, "标题", false));
+                .thenReturn(new KbUploadResponse(1L, "标题", false));
 
-        Result<KbService.UploadResult> result = controller.upload(file, "标题", "售后");
+        Result<KbUploadResponse> result = controller.upload(file, "标题", "售后");
 
         assertThat(result.getCode()).isZero();
         verify(kbService).upload(eq("doc.txt"), same(bytes), eq("标题"), eq("售后"), eq(7L));
@@ -64,7 +64,7 @@ class KbAdminControllerUploadTest {
         when(file.getBytes()).thenReturn(bytes);
         when(file.getOriginalFilename()).thenReturn("");
         when(kbService.upload(eq(""), same(bytes), any(), any(), eq(8L)))
-                .thenReturn(new KbService.UploadResult(2L, "标题2", false));
+                .thenReturn(new KbUploadResponse(2L, "标题2", false));
 
         controller.upload(file, null, null);
 

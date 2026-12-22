@@ -1,8 +1,9 @@
 package com.afterdesk.modules.knowledge.api;
 
 import com.afterdesk.platform.api.Result;
-import com.afterdesk.modules.knowledge.application.KbDocumentVO;
-import com.afterdesk.modules.knowledge.application.KbIngestFailureVO;
+import com.afterdesk.modules.knowledge.api.KbDocumentResponse;
+import com.afterdesk.modules.knowledge.api.KbIngestFailureResponse;
+import com.afterdesk.modules.knowledge.api.KbUploadResponse;
 import com.afterdesk.modules.knowledge.application.KbService;
 import com.afterdesk.modules.knowledge.application.ingest.KbFailureService;
 import com.afterdesk.platform.security.SecurityUtils;
@@ -36,7 +37,7 @@ public class KbAdminController {
 
     @Operation(summary = "文档列表")
     @GetMapping("/documents")
-    public Result<com.afterdesk.platform.api.PageResult<KbDocumentVO>> list(
+    public Result<com.afterdesk.platform.api.PageResult<KbDocumentResponse>> list(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return Result.ok(com.afterdesk.platform.api.PageResult.of(kbService.list(page, size)));
@@ -44,7 +45,7 @@ public class KbAdminController {
 
     @Operation(summary = "上传文档（异步解析）")
     @PostMapping("/documents")
-    public Result<KbService.UploadResult> upload(@RequestPart("file") MultipartFile file,
+    public Result<KbUploadResponse> upload(@RequestPart("file") MultipartFile file,
                                                  @RequestParam(required = false) String title,
                                                  @RequestParam(required = false) String category) throws Exception {
         String originalFilename = file.getOriginalFilename() == null ? "doc.txt" : file.getOriginalFilename();
@@ -98,7 +99,7 @@ public class KbAdminController {
 
     @Operation(summary = "解析失败列表（死信补偿）")
     @GetMapping("/failures")
-    public Result<com.afterdesk.platform.api.PageResult<KbIngestFailureVO>> failures(
+    public Result<com.afterdesk.platform.api.PageResult<KbIngestFailureResponse>> failures(
             @RequestParam(required = false) Integer resolved,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {

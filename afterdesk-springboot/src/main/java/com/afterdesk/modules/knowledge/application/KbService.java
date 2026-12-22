@@ -7,6 +7,8 @@ import com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure;
 import com.afterdesk.modules.knowledge.adapter.mapper.KbChunkMapper;
 import com.afterdesk.modules.knowledge.application.ingest.KbIngestService;
 import com.afterdesk.modules.knowledge.adapter.mapper.KbDocumentMapper;
+import com.afterdesk.modules.knowledge.api.KbDocumentResponse;
+import com.afterdesk.modules.knowledge.api.KbUploadResponse;
 import com.afterdesk.modules.knowledge.adapter.mq.KbRabbitConfig;
 import com.afterdesk.modules.knowledge.adapter.index.ElasticKeywordIndex;
 import com.afterdesk.modules.knowledge.adapter.vector.MilvusVectorStore;
@@ -82,7 +84,7 @@ public class KbService {
         return p;
     }
 
-    /** 抽取文档文本给预览用（票 06：内部路径取实体，不经 VO） */
+    /** 抽取文档文本给预览用（票 06：内部路径取实体，不经对外响应） */
     public String extractText(Long id) {
         KbDocument doc = documentMapper.selectById(id);
         if (doc == null) throw BizException.notFound("文档不存在");
@@ -94,18 +96,16 @@ public class KbService {
     }
 
     /** 文档分页列表 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<KbDocumentVO> list(Integer page, Integer size) {
+    public com.baomidou.mybatisplus.core.metadata.IPage<KbDocumentResponse> list(Integer page, Integer size) {
         return documentMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<KbDocument>lambdaQuery().orderByDesc(KbDocument::getId))
-                .convert(KbDocumentVO::of);
+                .convert(KnowledgeAssembler::document);
     }
 
     /** 全部未删除文档 */
     public List<KbDocument> listAll() {
         return documentMapper.selectList(Wrappers.<KbDocument>lambdaQuery());
     }
-
-    public record UploadResult(Long id, String title, boolean replaced) {}
 
     /** 能稳定抽出文本的格式；和前端上传框的 accept 保持一致 */
     private static final java.util.Set<String> ALLOWED_EXT = java.util.Set.of(
@@ -114,7 +114,7 @@ public class KbService {
 
     /** 上传：算哈希去重、落盘、可选传 OSS，重复上传走覆盖（原始文件名由 api 层兜底后传入） */
     @Transactional
-    public UploadResult upload(String originalFilename, byte[] bytes, String title, String category, Long userId) throws Exception {
+    public KbUploadResponse upload(String originalFilename, byte[] bytes, String title, String category, Long userId) throws Exception {
         return ingestBytes(bytes, originalFilename, title, category, userId);
     }
 
@@ -123,14 +123,14 @@ public class KbService {
      * 既有摄取管道（哈希去重、落盘、OSS、解析派发），不做第二条回写路径。
      */
     @Transactional
-    public UploadResult uploadText(String title, String category, Long userId, String content) throws Exception {
+    public KbUploadResponse uploadText(String title, String category, Long userId, String content) throws Exception {
         byte[] bytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         String fileName = title.endsWith(".md") ? title : title + ".md";
         return ingestBytes(bytes, fileName, title, category, userId);
     }
 
     /** 上传公共管道：哈希去重 → 落盘 → OSS → 文档落库（PENDING）→ 事务提交后派发解析 */
-    private UploadResult ingestBytes(byte[] bytes, String original, String title, String category, Long userId) throws Exception {
+    private KbUploadResponse ingestBytes(byte[] bytes, String original, String title, String category, Long userId) throws Exception {
         // 去重靠内容哈希，不靠文件名：同一份文件改名再传也会命中已有文档（走覆盖）
         String hash = sha256(bytes);
 
@@ -199,7 +199,7 @@ public class KbService {
         }
 
         dispatchAfterCommit(docId);
-        return new UploadResult(docId, finalTitle, replaced);
+        return new KbUploadResponse(docId, finalTitle, replaced);
     }
 
     private String sha256(byte[] bytes) throws Exception {

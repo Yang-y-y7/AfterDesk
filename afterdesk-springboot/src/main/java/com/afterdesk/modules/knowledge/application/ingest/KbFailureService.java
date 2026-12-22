@@ -6,7 +6,8 @@ import com.afterdesk.platform.api.Pages;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.knowledge.adapter.persistence.KbDocument;
 import com.afterdesk.modules.knowledge.adapter.persistence.KbIngestFailure;
-import com.afterdesk.modules.knowledge.application.KbIngestFailureVO;
+import com.afterdesk.modules.knowledge.api.KbIngestFailureResponse;
+import com.afterdesk.modules.knowledge.application.KnowledgeAssembler;
 import com.afterdesk.modules.knowledge.adapter.mapper.KbDocumentMapper;
 import com.afterdesk.modules.knowledge.application.KbService;
 import com.afterdesk.modules.knowledge.adapter.mapper.KbIngestFailureMapper;
@@ -28,12 +29,12 @@ public class KbFailureService {
     private final KbService kbService;
 
     /** 失败记录分页 */
-    public IPage<KbIngestFailureVO> list(Integer resolved, Integer page, Integer size) {
+    public IPage<KbIngestFailureResponse> list(Integer resolved, Integer page, Integer size) {
         return failureMapper.selectPage(Pages.of(page, size),
                 Wrappers.<KbIngestFailure>lambdaQuery()
                         .eq(resolved != null, KbIngestFailure::getResolved, resolved)
                         .orderByDesc(KbIngestFailure::getId))
-                .convert(KbIngestFailureVO::of);
+                .convert(KnowledgeAssembler::failure);
     }
 
     /** 手动重试：重置文档状态并重新投递解析 */

@@ -2,8 +2,8 @@ package com.afterdesk.modules.knowledge.api;
 
 import com.afterdesk.platform.api.PageResult;
 import com.afterdesk.platform.api.Result;
+import com.afterdesk.modules.knowledge.api.LowConfidenceQuestionResponse;
 import com.afterdesk.modules.knowledge.application.LowConfidencePoolService;
-import com.afterdesk.modules.knowledge.application.LowConfidenceQuestionVO;
 import com.afterdesk.platform.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,7 +30,7 @@ public class LowConfidenceAdminController {
     /** 弱证据问题分页，status 为空表示全部；默认按出现次数优先展示 */
     @Operation(summary = "低置信问题列表")
     @GetMapping
-    public Result<PageResult<LowConfidenceQuestionVO>> list(
+    public Result<PageResult<LowConfidenceQuestionResponse>> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
@@ -40,14 +40,14 @@ public class LowConfidenceAdminController {
     /** 审核通过：生成知识文档走既有摄取管道回写 */
     @Operation(summary = "审核通过并补录知识库")
     @PostMapping("/{id}/approve")
-    public Result<LowConfidenceQuestionVO> approve(@PathVariable Long id) {
+    public Result<LowConfidenceQuestionResponse> approve(@PathVariable Long id) {
         return Result.ok(poolService.approve(id, SecurityUtils.userId()));
     }
 
     /** 审核拒绝：问题不入知识库 */
     @Operation(summary = "审核拒绝")
     @PostMapping("/{id}/reject")
-    public Result<LowConfidenceQuestionVO> reject(@PathVariable Long id) {
+    public Result<LowConfidenceQuestionResponse> reject(@PathVariable Long id) {
         return Result.ok(poolService.reject(id, SecurityUtils.userId()));
     }
 }

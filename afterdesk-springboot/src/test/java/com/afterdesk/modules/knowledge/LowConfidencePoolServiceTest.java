@@ -4,8 +4,9 @@ import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.knowledge.application.KbService;
 import com.afterdesk.modules.knowledge.adapter.mapper.LowConfidenceQuestionMapper;
 import com.afterdesk.modules.knowledge.adapter.persistence.LowConfidenceQuestion;
+import com.afterdesk.modules.knowledge.api.KbUploadResponse;
+import com.afterdesk.modules.knowledge.api.LowConfidenceQuestionResponse;
 import com.afterdesk.modules.knowledge.application.LowConfidencePoolService;
-import com.afterdesk.modules.knowledge.application.LowConfidenceQuestionVO;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -72,9 +73,9 @@ class LowConfidencePoolServiceTest {
         q.setTopScore(0.42);
         when(poolMapper.selectById(9L)).thenReturn(q);
         when(kbService.uploadText(anyString(), anyString(), any(), anyString()))
-                .thenReturn(new KbService.UploadResult(55L, "[低置信补充] 行李破损怎么赔.md", false));
+                .thenReturn(new KbUploadResponse(55L, "[低置信补充] 行李破损怎么赔.md", false));
 
-        LowConfidenceQuestionVO out = service.approve(9L, 100L);
+        LowConfidenceQuestionResponse out = service.approve(9L, 100L);
 
         // 文档走既有摄取管道生成，docId 回写池行
         verify(kbService, times(1)).uploadText(Mockito.contains("行李破损怎么赔"),
@@ -103,7 +104,7 @@ class LowConfidencePoolServiceTest {
         q.setStatus("PENDING");
         when(poolMapper.selectById(11L)).thenReturn(q);
 
-        LowConfidenceQuestionVO out = service.reject(11L, 100L);
+        LowConfidenceQuestionResponse out = service.reject(11L, 100L);
 
         assertThat(out.getStatus()).isEqualTo("REJECTED");
         verify(kbService, times(0)).uploadText(anyString(), anyString(), any(), anyString());
