@@ -37,11 +37,12 @@ public class PolicyTools {
             RetrievalService.Result r = retrievalService.retrieve(question, null);
             List<RetrievalService.Citation> citations = r.citations();
             if (r.weak() || citations.isEmpty()) {
-                // 弱证据落池（ticket #14）：拒答的同时留痕，供管理员审核补录
+                // 弱证据落池（ticket #14）：拒答的同时留痕，供管理员审核补录。
+                // signalKind 由检索层在构造 Result 时确定并透传——检索层所有 weak 返回都清空了
+                // citations，此处若用 citations.isEmpty() 反推会把「低于阈值」误记为「无召回」。
                 try {
                     lowConfidencePool.record(rt.userId(), rt.sessionId(), "KNOWLEDGE_TOOL",
-                            question, r.topScore(),
-                            citations.isEmpty() ? "NO_HIT" : "WEAK_EVIDENCE",
+                            question, r.topScore(), r.signalKind(),
                             r.debug(),
                             LowConfidencePoolService.buildSnapshot(
                                     citations.stream().map(RetrievalService.Citation::docTitle).toList()));

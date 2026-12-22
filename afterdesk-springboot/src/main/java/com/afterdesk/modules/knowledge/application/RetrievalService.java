@@ -47,14 +47,32 @@ public class RetrievalService {
     public record Citation(long chunkId, long docId, String docTitle, String titlePath,
                            String snippet, String parentText, double score) {}
 
-    public record Result(List<Citation> citations, String context, boolean weak, String debug, double topScore) {
+    /** 弱证据信号：两路都没有召回（知识库无相关内容） */
+    public static final String SIGNAL_NO_HIT = "NO_HIT";
+    /** 弱证据信号：召回到候选但精排分数低于阈值（知识库有近似内容但不够可靠） */
+    public static final String SIGNAL_WEAK_EVIDENCE = "WEAK_EVIDENCE";
 
+    /**
+     * 检索结果。signalKind 由检索层在构造时确定，供低置信池直接透传——
+     * 落池方不再从 citations 是否为空反推信号（那种做法会把「低于阈值」误记为「无召回」，
+     * 因为本服务所有 weak 返回都主动清空了 citations）。正常命中时 signalKind 为 null。
+     */
+    public record Result(List<Citation> citations, String context, boolean weak, String debug,
+                         double topScore, String signalKind) {
+
+        /** 无召回 / 问题为空 / 召回块已删：统一记 NO_HIT */
         public static Result empty(String debug) {
-            return new Result(List.of(), "", true, debug, 0.0);
+            return new Result(List.of(), "", true, debug, 0.0, SIGNAL_NO_HIT);
         }
 
+        /** 召回到候选但精排分数低于阈值：记 WEAK_EVIDENCE，保留真实 topScore */
         public static Result empty(String debug, double topScore) {
-            return new Result(List.of(), "", true, debug, topScore);
+            return new Result(List.of(), "", true, debug, topScore, SIGNAL_WEAK_EVIDENCE);
+        }
+
+        /** 正常命中：signalKind 为 null，不进低置信池 */
+        public static Result hit(List<Citation> citations, String context, String debug, double topScore) {
+            return new Result(citations, context, false, debug, topScore, null);
         }
     }
 
@@ -204,7 +222,7 @@ public class RetrievalService {
 
         log.info("retrieve done: {} citations, topScore={} ({}ms)", citations.size(), topScore,
                 System.currentTimeMillis() - start);
-        return new Result(citations, context.toString(), false, debug, topScore);
+        return Result.hit(citations, context.toString(), debug, topScore);
     }
 
     private String snippet(String s) {
