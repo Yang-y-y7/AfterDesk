@@ -1,4 +1,4 @@
-package com.afterdesk.modules.identity.application;
+package com.afterdesk.modules.identity.api;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
-public class AdminUserForm {
+public class AdminUserRequest {
     @NotBlank(message = "用户名不能为空")
     @Pattern(regexp = "^[A-Za-z0-9_]{4,20}$", message = "用户名需为 4-20 位字母、数字或下划线")
     private String username;

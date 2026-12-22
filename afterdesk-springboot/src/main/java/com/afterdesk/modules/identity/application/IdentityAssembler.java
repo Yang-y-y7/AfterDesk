@@ -1,27 +1,19 @@
 package com.afterdesk.modules.identity.application;
 
 import com.afterdesk.modules.identity.adapter.persistence.SysUser;
-import lombok.Builder;
-import lombok.Data;
+import com.afterdesk.modules.identity.api.UserResponse;
 
-import java.time.LocalDateTime;
+/**
+ * 身份域实体→响应映射器（票 05）：无状态 final 工具类，避免 api 包直接依赖持久化实体（R2）。
+ */
+public final class IdentityAssembler {
 
-@Data
-@Builder
-public class UserVO {
-    private Long id;
-    private String username;
-    private String nickname;
-    private String role;
-    private String phone;
-    private Integer status;
-    private String agentStatus;
-    private Integer maxConcurrent;
-    private LocalDateTime lastLoginAt;
-    private LocalDateTime createdAt;
+    private IdentityAssembler() {
+    }
 
-    public static UserVO of(SysUser u) {
-        return UserVO.builder()
+    /** 用户实体 → 用户响应（字段逐一对齐，JSON 键不变） */
+    public static UserResponse user(SysUser u) {
+        return UserResponse.builder()
                 .id(u.getId())
                 .username(u.getUsername())
                 .nickname(u.getNickname())

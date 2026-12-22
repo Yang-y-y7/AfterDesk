@@ -1,11 +1,11 @@
-package com.afterdesk.modules.identity.application;
+package com.afterdesk.modules.identity.api;
 
 import lombok.Builder;
 import lombok.Data;
 
 @Data
 @Builder
-public class LoginVO {
+public class LoginResponse {
 
     private String token;
 

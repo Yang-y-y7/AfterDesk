@@ -1,4 +1,4 @@
-package com.afterdesk.modules.identity.application;
+package com.afterdesk.modules.identity.api;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

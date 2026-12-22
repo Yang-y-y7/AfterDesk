@@ -7,6 +7,9 @@ import com.afterdesk.platform.security.JwtService;
 import com.afterdesk.platform.security.LoginUser;
 import com.afterdesk.modules.identity.adapter.persistence.SysUser;
 import com.afterdesk.modules.identity.adapter.mapper.SysUserMapper;
+import com.afterdesk.modules.identity.api.LoginRequest;
+import com.afterdesk.modules.identity.api.LoginResponse;
+import com.afterdesk.modules.identity.api.RegisterRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,7 +28,7 @@ public class AuthService {
     private final JwtService jwtService;
 
     /** 校验用户名密码和账号状态，签发 access + refresh */
-    public LoginVO login(LoginRequest req) {
+    public LoginResponse login(LoginRequest req) {
         SysUser user = userMapper.selectOne(
                 Wrappers.<SysUser>lambdaQuery().eq(SysUser::getUsername, req.getUsername()));
         if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPassword())) {
@@ -43,7 +46,7 @@ public class AuthService {
     }
 
     /** 用 refresh 令牌换一对新令牌，旧的不再可用 */
-    public LoginVO refresh(String refreshToken) {
+    public LoginResponse refresh(String refreshToken) {
         LoginUser parsed;
         try {
             // refresh 令牌只能用来换新令牌：解析时校验 typ=refresh，access 令牌换不了
@@ -58,9 +61,9 @@ public class AuthService {
         return loginVo(user, jwtService);
     }
 
-    private LoginVO loginVo(SysUser user, JwtService jwtService) {
+    private LoginResponse loginVo(SysUser user, JwtService jwtService) {
         LoginUser loginUser = new LoginUser(user.getId(), user.getUsername(), user.getRole());
-        return LoginVO.builder()
+        return LoginResponse.builder()
                 .token(jwtService.issueAccess(loginUser))
                 .refreshToken(jwtService.issueRefresh(loginUser))
                 .expiresIn(jwtService.accessTtl())
@@ -72,7 +75,7 @@ public class AuthService {
     }
 
     /** 顾客注册，重名直接拒绝 */
-    public LoginVO register(RegisterRequest req) {
+    public LoginResponse register(RegisterRequest req) {
         if (userMapper.selectCount(Wrappers.<SysUser>lambdaQuery()
                 .eq(SysUser::getUsername, req.getUsername())) > 0) {
             throw BizException.conflict("用户名已被占用");
@@ -92,12 +95,12 @@ public class AuthService {
     }
 
     /** 当前登录人信息 */
-    public LoginVO me(LoginUser current) {
+    public LoginResponse me(LoginUser current) {
         SysUser user = userMapper.selectById(current.getId());
         if (user == null) {
             throw BizException.notFound("用户不存在");
         }
-        return LoginVO.builder()
+        return LoginResponse.builder()
                 .userId(user.getId())
                 .username(user.getUsername())
                 .nickname(user.getNickname())

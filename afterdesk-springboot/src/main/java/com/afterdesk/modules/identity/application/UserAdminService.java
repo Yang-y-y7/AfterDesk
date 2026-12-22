@@ -5,6 +5,8 @@ import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.identity.adapter.persistence.SysUser;
 import com.afterdesk.modules.identity.adapter.mapper.SysUserMapper;
+import com.afterdesk.modules.identity.api.AdminUserRequest;
+import com.afterdesk.modules.identity.api.UserResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,20 +27,21 @@ public class UserAdminService {
     private final SysUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
 
-    /** 分页列表，可按角色过滤 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<SysUser> list(String keyword, String role, Integer page, Integer size) {
+    /** 分页列表，可按角色过滤（直接返回响应分页，Controller 不再接触实体） */
+    public com.baomidou.mybatisplus.core.metadata.IPage<UserResponse> list(String keyword, String role, Integer page, Integer size) {
         return userMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<SysUser>lambdaQuery()
                         .and(StringUtils.hasText(keyword), w -> w
                                 .like(SysUser::getUsername, keyword)
                                 .or().like(SysUser::getNickname, keyword))
                         .eq(StringUtils.hasText(role), SysUser::getRole, role)
-                        .orderByAsc(SysUser::getId));
+                        .orderByAsc(SysUser::getId))
+                .convert(IdentityAssembler::user);
     }
 
     /** 新建账号，密码用 BCrypt 存 */
     @Transactional
-    public UserVO create(AdminUserForm form) {
+    public UserResponse create(AdminUserRequest form) {
         String role = normalizeRole(form.getRole());
         if (!StringUtils.hasText(form.getPassword())) {
             throw new BizException(ResultCode.BAD_REQUEST, "新建账号必须设置密码");
@@ -57,12 +60,12 @@ public class UserAdminService {
         u.setAgentStatus("OFFLINE");
         u.setMaxConcurrent(form.getMaxConcurrent() == null ? 5 : form.getMaxConcurrent());
         userMapper.insert(u);
-        return UserVO.of(u);
+        return IdentityAssembler.user(u);
     }
 
     /** 改昵称/角色/并发接待数 */
     @Transactional
-    public UserVO update(Long id, AdminUserForm form, Long operatorId) {
+    public UserResponse update(Long id, AdminUserRequest form, Long operatorId) {
         SysUser u = require(id);
         String role = normalizeRole(form.getRole());
         if (operatorId.equals(id) && !"ADMIN".equals(role)) {
@@ -84,19 +87,19 @@ public class UserAdminService {
         if (StringUtils.hasText(form.getPassword())) {
             resetPassword(id, form.getPassword());
         }
-        return UserVO.of(userMapper.selectById(id));
+        return IdentityAssembler.user(userMapper.selectById(id));
     }
 
     /** 启停账号；不允许停用自己 */
     @Transactional
-    public UserVO toggleStatus(Long id, Long operatorId) {
+    public UserResponse toggleStatus(Long id, Long operatorId) {
         SysUser u = require(id);
         if (operatorId.equals(id)) throw BizException.conflict("不能停用自己的账号");
         SysUser patch = new SysUser();
         patch.setId(id);
         patch.setStatus(u.getStatus() != null && u.getStatus() == 1 ? 0 : 1);
         userMapper.updateById(patch);
-        return UserVO.of(userMapper.selectById(id));
+        return IdentityAssembler.user(userMapper.selectById(id));
     }
 
     /** 重置密码 */
