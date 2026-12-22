@@ -3,6 +3,7 @@ package com.afterdesk.modules.conversation.api;
 import com.afterdesk.modules.conversation.application.TurnOrchestrator;
 import com.afterdesk.modules.conversation.application.WsConnectionGate;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
+import com.afterdesk.modules.conversation.domain.port.ClientConnection;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,9 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class ChatWebSocketHandler extends TextWebSocketHandler {
 
+    /** 会话属性键：缓存本连接的传输包装，保证建立/收发/关闭使用同一 wrapper 实例 */
+    private static final String ATTR_CONNECTION = "clientConnection";
+
     private final ObjectMapper objectMapper;
     private final TurnOrchestrator turnOrchestrator;
     private final WsConnectionGate connections;
@@ -37,7 +41,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         Long userId = userId(session);
-        FrameSinkPort sink = connections.connected(userId, session);
+        FrameSinkPort sink = connections.connected(userId, connection(session));
         sink.toSession(ChatFrame.ready(userId, (String) session.getAttributes().get("role")));
     }
 
@@ -55,7 +59,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
     private void doHandle(WebSocketSession session, TextMessage message) throws Exception {
         Long userId = userId(session);
-        FrameSinkPort sink = connections.turnSink(session);
+        FrameSinkPort sink = connections.turnSink(connection(session));
 
         Map<String, Object> frame;
         try {
@@ -89,7 +93,13 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        connections.disconnected(userId(session), session);
+        connections.disconnected(userId(session), connection(session));
+    }
+
+    /** 同一会话复用同一 ClientConnection 包装（attributes 缓存 + 缓存缺失时原子放入） */
+    private ClientConnection connection(WebSocketSession session) {
+        return (ClientConnection) session.getAttributes().computeIfAbsent(
+                ATTR_CONNECTION, key -> new WebSocketClientConnection(session));
     }
 
     private Long userId(WebSocketSession session) {
