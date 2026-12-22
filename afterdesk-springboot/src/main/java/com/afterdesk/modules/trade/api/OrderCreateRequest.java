@@ -1,10 +1,13 @@
-package com.afterdesk.modules.trade.application;
+package com.afterdesk.modules.trade.api;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.util.List;
 
+/**
+ * 下单请求（票 07b）：字段、校验注解与嵌套 Line 结构保持原 OrderCreateRequest 不变。
+ */
 @Data
 public class OrderCreateRequest {
     @NotNull

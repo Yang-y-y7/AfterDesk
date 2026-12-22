@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.trade.adapter.persistence.MallAddress;
 import com.afterdesk.modules.trade.adapter.mapper.MallAddressMapper;
+import com.afterdesk.modules.trade.api.AddressRequest;
+import com.afterdesk.modules.trade.api.AddressResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,17 +22,17 @@ public class AddressService {
     private final MallAddressMapper mapper;
 
     /** 我的地址，默认地址排最前 */
-    public List<AddressVO> list(Long userId) {
+    public List<AddressResponse> list(Long userId) {
         return mapper.selectList(Wrappers.<MallAddress>lambdaQuery()
                 .eq(MallAddress::getUserId, userId)
                 .orderByDesc(MallAddress::getIsDefault)
                 .orderByDesc(MallAddress::getId))
-                .stream().map(AddressVO::of).toList();
+                .stream().map(TradeAssembler::address).toList();
     }
 
     /** 新增；没有地址时自动变成默认 */
     @Transactional
-    public AddressVO create(Long userId, AddressRequest req) {
+    public AddressResponse create(Long userId, AddressRequest req) {
         boolean first = list(userId).isEmpty();
         if (req.isDefaultAddress() || first) {
             clearDefault(userId);
@@ -45,12 +47,12 @@ public class AddressService {
         a.setDetailAddress(req.getDetailAddress());
         a.setIsDefault(req.isDefaultAddress() || first ? 1 : 0);
         mapper.insert(a);
-        return AddressVO.of(a);
+        return TradeAssembler.address(a);
     }
 
     /** 修改；原本是默认的继续是默认 */
     @Transactional
-    public AddressVO update(Long userId, Long id, AddressRequest req) {
+    public AddressResponse update(Long userId, Long id, AddressRequest req) {
         MallAddress a = require(userId, id);
         boolean makeDefault = req.isDefaultAddress() || Integer.valueOf(1).equals(a.getIsDefault());
         if (makeDefault) {
@@ -64,7 +66,7 @@ public class AddressService {
         a.setDetailAddress(req.getDetailAddress());
         a.setIsDefault(makeDefault ? 1 : 0);
         mapper.updateById(a);
-        return AddressVO.of(mapper.selectById(id));
+        return TradeAssembler.address(mapper.selectById(id));
     }
 
     /** 设为默认：先清空其它默认再置位 */

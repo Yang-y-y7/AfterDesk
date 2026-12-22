@@ -8,6 +8,8 @@ import com.afterdesk.modules.trade.adapter.persistence.Wallet;
 import com.afterdesk.modules.trade.adapter.persistence.WalletLedger;
 import com.afterdesk.modules.trade.adapter.mapper.WalletLedgerMapper;
 import com.afterdesk.modules.trade.adapter.mapper.WalletMapper;
+import com.afterdesk.modules.trade.api.WalletLedgerResponse;
+import com.afterdesk.modules.trade.api.WalletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,23 +30,23 @@ public class WalletService {
     private final WalletLedgerMapper ledgerMapper;
 
     /** 取钱包，没有就建一个余额为 0 的 */
-    public WalletVO getOrCreate(Long userId) {
+    public WalletResponse getOrCreate(Long userId) {
         Wallet w = walletMapper.selectOne(Wrappers.<Wallet>lambdaQuery().eq(Wallet::getUserId, userId));
-        if (w != null) return WalletVO.of(w);
+        if (w != null) return TradeAssembler.wallet(w);
         Wallet created = new Wallet();
         created.setUserId(userId);
         created.setBalance(BigDecimal.ZERO);
         walletMapper.insert(created);
-        return WalletVO.of(walletMapper.selectById(created.getId()));
+        return TradeAssembler.wallet(walletMapper.selectById(created.getId()));
     }
 
     /** 收支流水分页 */
-    public IPage<WalletLedgerVO> ledger(Long userId, Integer page, Integer size) {
+    public IPage<WalletLedgerResponse> ledger(Long userId, Integer page, Integer size) {
         return ledgerMapper.selectPage(Pages.of(page, size),
                 Wrappers.<WalletLedger>lambdaQuery()
                         .eq(WalletLedger::getUserId, userId)
                         .orderByDesc(WalletLedger::getId))
-                .convert(WalletLedgerVO::of);
+                .convert(TradeAssembler::walletLedger);
     }
 
     /**
@@ -53,7 +55,7 @@ public class WalletService {
      * 本方法当前无防重入键，重复请求会重复到账，不能直接暴露给真实资金。
      */
     @Transactional
-    public WalletVO recharge(Long userId, BigDecimal amount) {
+    public WalletResponse recharge(Long userId, BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw BizException.conflict("充值金额必须大于 0");
         }
@@ -80,11 +82,11 @@ public class WalletService {
 
     /** 退款入账：加余额并记一条 REFUND 流水 */
     @Transactional
-    public WalletVO refund(Long userId, BigDecimal amount, String bizNo, String remark) {
+    public WalletResponse refund(Long userId, BigDecimal amount, String bizNo, String remark) {
         return change(userId, amount, "REFUND", bizNo, remark);
     }
 
-    private WalletVO change(Long userId, BigDecimal amount, String type, String bizNo, String remark) {
+    private WalletResponse change(Long userId, BigDecimal amount, String type, String bizNo, String remark) {
         getOrCreate(userId);
         walletMapper.update(null, Wrappers.<Wallet>lambdaUpdate()
                 .setSql("balance = balance + " + amount.toPlainString())

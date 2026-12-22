@@ -2,9 +2,10 @@ package com.afterdesk.modules.trade.api;
 
 import com.afterdesk.platform.api.Result;
 import com.afterdesk.platform.idempotency.IdempotencyService;
-import com.afterdesk.modules.trade.application.PayRecordVO;
-import com.afterdesk.modules.trade.application.OrderVO;
-import com.afterdesk.modules.trade.application.OrderCreateRequest;
+import com.afterdesk.modules.trade.api.PayRecordResponse;
+import com.afterdesk.modules.trade.api.OrderResponse;
+import com.afterdesk.modules.trade.api.OrderDetailResponse;
+import com.afterdesk.modules.trade.api.OrderCreateRequest;
 import com.afterdesk.modules.trade.application.OrderCommandService;
 import com.afterdesk.modules.trade.application.OrderQueryService;
 import com.afterdesk.modules.trade.application.PaymentService;
@@ -33,7 +34,7 @@ public class OrderController {
     /** 下单：扣库存、生成订单与明细快照，事务失败整体回滚 */
     @Operation(summary = "下单")
     @PostMapping
-    public Result<OrderVO> create(@Valid @RequestBody OrderCreateRequest req,
+    public Result<OrderResponse> create(@Valid @RequestBody OrderCreateRequest req,
                                     @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
         Long userId = SecurityUtils.userId();
         String scope = "order:" + userId;
@@ -44,7 +45,7 @@ public class OrderController {
             return Result.ok(orderQueryService.findOwned(userId, replay.get()));
         }
         try {
-            OrderVO order = orderCommandService.create(userId, req);
+            OrderResponse order = orderCommandService.create(userId, req);
             idempotencyService.complete(scope, idempotencyKey, order.getOrderNo());
             return Result.ok(order);
         } catch (RuntimeException e) {
@@ -56,7 +57,7 @@ public class OrderController {
     /** 我的订单分页列表 */
     @Operation(summary = "我的订单")
     @GetMapping
-    public Result<com.afterdesk.platform.api.PageResult<OrderVO>> list(
+    public Result<com.afterdesk.platform.api.PageResult<OrderResponse>> list(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return Result.ok(com.afterdesk.platform.api.PageResult.of(
@@ -66,14 +67,14 @@ public class OrderController {
     /** 订单详情：主单 + 明细 + 物流轨迹 + 支付/退款记录 */
     @Operation(summary = "订单详情")
     @GetMapping("/{orderNo}")
-    public Result<OrderCommandService.OrderDetail> detail(@PathVariable String orderNo) {
+    public Result<OrderDetailResponse> detail(@PathVariable String orderNo) {
         return Result.ok(orderCommandService.detail(SecurityUtils.userId(), orderNo));
     }
 
     /** 支付订单；目前只允许余额渠道，扣款成功才置为已支付 */
     @Operation(summary = "订单支付")
     @PostMapping("/{orderNo}/pay")
-    public Result<PayRecordVO> pay(@PathVariable String orderNo,
+    public Result<PayRecordResponse> pay(@PathVariable String orderNo,
                                  @RequestBody(required = false) java.util.Map<String, String> body) {
         String channel = body == null ? null : body.get("channel");
         return Result.ok(paymentService.pay(SecurityUtils.userId(), orderNo, channel));
@@ -93,14 +94,14 @@ public class OrderController {
     /** 取消订单：回补库存；已付款的再原路退回余额 */
     @Operation(summary = "取消订单")
     @PostMapping("/{orderNo}/cancel")
-    public Result<OrderVO> cancel(@PathVariable String orderNo) {
+    public Result<OrderResponse> cancel(@PathVariable String orderNo) {
         return Result.ok(orderCommandService.cancel(SecurityUtils.userId(), orderNo));
     }
 
     /** 确认收货：只有已发货可确认，售后中/已退款会被拒绝 */
     @Operation(summary = "确认收货")
     @PostMapping("/{orderNo}/receive")
-    public Result<OrderVO> receive(@PathVariable String orderNo) {
+    public Result<OrderResponse> receive(@PathVariable String orderNo) {
         return Result.ok(orderCommandService.receive(SecurityUtils.userId(), orderNo));
     }
 }

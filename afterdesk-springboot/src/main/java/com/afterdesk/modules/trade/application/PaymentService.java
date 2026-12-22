@@ -9,6 +9,8 @@ import com.afterdesk.modules.trade.adapter.persistence.RefundRecord;
 import com.afterdesk.modules.trade.adapter.mapper.OrderMainMapper;
 import com.afterdesk.modules.trade.adapter.mapper.PayRecordMapper;
 import com.afterdesk.modules.trade.adapter.mapper.RefundRecordMapper;
+import com.afterdesk.modules.trade.api.PayRecordResponse;
+import com.afterdesk.modules.trade.api.RefundRecordResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,19 +35,19 @@ public class PaymentService {
     private final WalletService walletService;
 
     /** 订单的支付单记录 */
-    public List<PayRecordVO> payRecords(String orderNo) {
+    public List<PayRecordResponse> payRecords(String orderNo) {
         return payMapper.selectList(Wrappers.<PayRecord>lambdaQuery()
                 .eq(PayRecord::getOrderNo, orderNo)
                 .orderByDesc(PayRecord::getId))
-                .stream().map(PayRecordVO::of).toList();
+                .stream().map(TradeAssembler::payRecord).toList();
     }
 
     /** 订单的退款单记录 */
-    public List<RefundRecordVO> refundRecords(String orderNo) {
+    public List<RefundRecordResponse> refundRecords(String orderNo) {
         return refundMapper.selectList(Wrappers.<RefundRecord>lambdaQuery()
                 .eq(RefundRecord::getOrderNo, orderNo)
                 .orderByDesc(RefundRecord::getId))
-                .stream().map(RefundRecordVO::of).toList();
+                .stream().map(TradeAssembler::refundRecord).toList();
     }
 
     /** 取消订单退款：用支付单状态做 CAS，保证只退一次 */
@@ -88,7 +90,7 @@ public class PaymentService {
 
     /** 支付：先查是否已付，再校验渠道和余额，成功才置 SUCCESS */
     @Transactional
-    public PayRecordVO pay(Long userId, String orderNo, String channel) {
+    public PayRecordResponse pay(Long userId, String orderNo, String channel) {
         OrderMain order = orderMapper.selectOne(Wrappers.<OrderMain>lambdaQuery()
                 .eq(OrderMain::getOrderNo, orderNo)
                 .eq(OrderMain::getUserId, userId));
@@ -96,7 +98,7 @@ public class PaymentService {
 
         // 幂等：已经支付成功的订单，重复点支付直接返回原支付单，不会重复扣钱
         PayRecord done = findSuccess(orderNo);
-        if (done != null) return PayRecordVO.of(done);
+        if (done != null) return TradeAssembler.payRecord(done);
 
         if (order.getStatus() != com.afterdesk.modules.trade.domain.OrderState.PENDING_PAYMENT.code()) throw BizException.conflict("只有待付款订单可以支付");
 
@@ -142,7 +144,7 @@ public class PaymentService {
         }
 
         log.info("order paid no={} payNo={} channel={} amount={}", orderNo, pay.getPayNo(), ch, order.getPayAmount());
-        return PayRecordVO.of(payMapper.selectById(pay.getId()));
+        return TradeAssembler.payRecord(payMapper.selectById(pay.getId()));
     }
 
     private void markFailed(PayRecord pay, String reason) {

@@ -9,6 +9,7 @@ import com.afterdesk.modules.trade.adapter.persistence.OrderMain;
 import com.afterdesk.modules.trade.adapter.mapper.LogisticsTraceMapper;
 import com.afterdesk.modules.trade.adapter.mapper.OrderItemMapper;
 import com.afterdesk.modules.trade.adapter.mapper.OrderMainMapper;
+import com.afterdesk.modules.trade.api.OrderResponse;
 import lombok.Builder;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -37,23 +38,23 @@ public class OrderQueryService {
     }
 
     /** 取订单并校验归属 */
-    public OrderVO findOwned(Long userId, String orderNo) {
+    public OrderResponse findOwned(Long userId, String orderNo) {
         if (orderNo == null) return null;
         OrderMain o = orderMapper.selectOne(Wrappers.<OrderMain>lambdaQuery()
                 .eq(OrderMain::getOrderNo, orderNo.trim().toUpperCase()));
         if (o == null || !o.getUserId().equals(userId)) {
             return null;
         }
-        return OrderVO.of(o);
+        return TradeAssembler.order(o);
     }
 
     /** 我的订单分页 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<OrderVO> pageMine(Long userId, Integer page, Integer size) {
+    public com.baomidou.mybatisplus.core.metadata.IPage<OrderResponse> pageMine(Long userId, Integer page, Integer size) {
         return orderMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<OrderMain>lambdaQuery()
                         .eq(OrderMain::getUserId, userId)
                         .orderByDesc(OrderMain::getId))
-                .convert(OrderVO::of);
+                .convert(TradeAssembler::order);
     }
 
     /** 我的订单列表（不分页） */
@@ -65,12 +66,12 @@ public class OrderQueryService {
     }
 
     /** 后台订单分页（ticket #08：AdminOrderController 的直连 Mapper 收回查询服务，status 为空表示全部） */
-    public com.baomidou.mybatisplus.core.metadata.IPage<OrderVO> pageAll(Integer status, Integer page, Integer size) {
+    public com.baomidou.mybatisplus.core.metadata.IPage<OrderResponse> pageAll(Integer status, Integer page, Integer size) {
         return orderMapper.selectPage(com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<OrderMain>lambdaQuery()
                         .eq(status != null, OrderMain::getStatus, status)
                         .orderByDesc(OrderMain::getId))
-                .convert(OrderVO::of);
+                .convert(TradeAssembler::order);
     }
 
     /** 订单明细快照 */
@@ -105,7 +106,7 @@ public class OrderQueryService {
 
     /** 判断这单能不能申请售后：状态、期限、是否已有工单 */
     public PolicyCheck evaluate(Long userId, String orderNo) {
-        OrderVO o = findOwned(userId, orderNo);
+        OrderResponse o = findOwned(userId, orderNo);
         if (o == null) {
             return PolicyCheck.builder().allowed(false).orderNo(orderNo)
                     .reason("没有查询到该订单，请确认订单号是否正确").build();
@@ -155,7 +156,7 @@ public class OrderQueryService {
                 .reason("已签收 " + days + " 天，仍在 " + returnDays + " 天期限内，剩余 " + left + " 天").build();
     }
 
-    private LocalDateTime signedTime(OrderVO o) {
+    private LocalDateTime signedTime(OrderResponse o) {
         LogisticsTrace t = logistics(o.getOrderNo());
         if (t != null && t.getSignedTime() != null) return t.getSignedTime();
         return o.getReceiveTime();

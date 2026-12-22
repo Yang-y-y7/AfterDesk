@@ -13,6 +13,10 @@ import com.afterdesk.modules.trade.adapter.persistence.OrderMain;
 import com.afterdesk.modules.trade.adapter.mapper.LogisticsTraceMapper;
 import com.afterdesk.modules.trade.adapter.mapper.OrderItemMapper;
 import com.afterdesk.modules.trade.adapter.mapper.OrderMainMapper;
+import com.afterdesk.modules.trade.api.OrderCreateRequest;
+import com.afterdesk.modules.trade.api.OrderDetailResponse;
+import com.afterdesk.modules.trade.api.OrderResponse;
+import com.afterdesk.modules.trade.api.ShipRequest;
 import com.afterdesk.modules.trade.domain.LogisticsTraceStatus;
 import com.afterdesk.modules.trade.domain.OrderState;
 import lombok.RequiredArgsConstructor;
@@ -44,11 +48,9 @@ public class OrderCommandService {
     private final OrderQueryService orderQueryService;
     private final ProductCache productCache;
 
-    public record OrderDetail(OrderVO order, List<OrderItem> items, LogisticsTrace logistics, String statusName) {}
-
     /** 下单：逐行原子扣库存并写明细快照，任何一行不够就整体失败 */
     @Transactional
-    public OrderVO create(Long userId, OrderCreateRequest req) {
+    public OrderResponse create(Long userId, OrderCreateRequest req) {
         MallAddress addr = addressService.require(userId, req.getAddressId());
 
         List<OrderCreateRequest.Line> lines = new ArrayList<>();
@@ -123,13 +125,13 @@ public class OrderCommandService {
 
         log.info("order created no={} user={} amount={} items={}",
                 order.getOrderNo(), userId, total, snapshots.size());
-        return OrderVO.of(order);
+        return TradeAssembler.order(order);
     }
 
     /** 取消：条件更新抢占状态防并发重复回补；已付款的再原路退款 */
     @Transactional
-    public OrderVO cancel(Long userId, String orderNo) {
-        OrderVO o = requireOwned(userId, orderNo);
+    public OrderResponse cancel(Long userId, String orderNo) {
+        OrderResponse o = requireOwned(userId, orderNo);
         OrderState current = OrderState.fromCode(o.getStatus());
         if (current == null || !current.cancellable()) {
             throw BizException.conflict("已发货的订单请走售后，不能直接取消");
@@ -151,13 +153,13 @@ public class OrderCommandService {
             BigDecimal refunded = paymentService.refundOnCancel(userId, orderNo);
             log.info("order {} canceled, refund={}", orderNo, refunded);
         }
-        return OrderVO.of(orderMapper.selectById(o.getId()));
+        return TradeAssembler.order(orderMapper.selectById(o.getId()));
     }
 
     /** 确认收货：售后中/已退款会被拒绝（各自有明确文案，不并成一个泛化提示） */
     @Transactional
-    public OrderVO receive(Long userId, String orderNo) {
-        OrderVO o = requireOwned(userId, orderNo);
+    public OrderResponse receive(Long userId, String orderNo) {
+        OrderResponse o = requireOwned(userId, orderNo);
         OrderState current = OrderState.fromCode(o.getStatus());
         if (current == OrderState.IN_AFTER_SALE) throw BizException.conflict("该订单正在售后处理中，不能确认收货");
         if (current == OrderState.REFUNDED) throw BizException.conflict("该订单已退款，无需确认收货");
@@ -167,7 +169,7 @@ public class OrderCommandService {
         patch.setStatus(OrderState.COMPLETED.code());
         patch.setReceiveTime(LocalDateTime.now());
         orderMapper.updateById(patch);
-        return OrderVO.of(orderMapper.selectById(o.getId()));
+        return TradeAssembler.order(orderMapper.selectById(o.getId()));
     }
 
     /** 售后建单：订单进入「售后中」，待发货/已发货/已完成都适用 */
@@ -207,7 +209,7 @@ public class OrderCommandService {
 
     /** 后台发货，写入快递信息并置为已发货 */
     @Transactional
-    public OrderVO ship(String orderNo, ShipRequest req) {
+    public OrderResponse ship(String orderNo, ShipRequest req) {
         OrderMain o = orderMapper.selectOne(Wrappers.<OrderMain>lambdaQuery().eq(OrderMain::getOrderNo, orderNo));
         if (o == null) throw BizException.notFound("订单不存在");
         OrderState current = OrderState.fromCode(o.getStatus());
@@ -231,14 +233,18 @@ public class OrderCommandService {
         t.setTraces("[]");
         logisticsMapper.insert(t);
 
-        return OrderVO.of(orderMapper.selectById(o.getId()));
+        return TradeAssembler.order(orderMapper.selectById(o.getId()));
     }
 
-    /** 订单详情：主单 + 明细 + 物流 */
-    public OrderDetail detail(Long userId, String orderNo) {
-        OrderVO o = requireOwned(userId, orderNo);
-        return new OrderDetail(o, orderQueryService.items(o.getId()),
-                orderQueryService.logistics(o.getOrderNo()),
+    /** 订单详情：主单 + 明细 + 物流；在方法内映射并组装顶层响应，assembler 不承担编排 */
+    public OrderDetailResponse detail(Long userId, String orderNo) {
+        OrderResponse o = requireOwned(userId, orderNo);
+        List<OrderItem> items = orderQueryService.items(o.getId());
+        LogisticsTrace logistics = orderQueryService.logistics(o.getOrderNo());
+        return new OrderDetailResponse(
+                o,
+                items.stream().map(TradeAssembler::orderItem).toList(),
+                logistics == null ? null : TradeAssembler.logisticsTrace(logistics),
                 orderQueryService.statusName(o.getStatus()));
     }
 
@@ -261,8 +267,8 @@ public class OrderCommandService {
         }
     }
 
-    private OrderVO requireOwned(Long userId, String orderNo) {
-        OrderVO o = orderQueryService.findOwned(userId, orderNo);
+    private OrderResponse requireOwned(Long userId, String orderNo) {
+        OrderResponse o = orderQueryService.findOwned(userId, orderNo);
         if (o == null) throw BizException.notFound("订单不存在");
         return o;
     }

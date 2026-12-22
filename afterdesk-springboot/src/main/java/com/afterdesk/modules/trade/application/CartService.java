@@ -6,6 +6,7 @@ import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.trade.adapter.persistence.CartItem;
 import com.afterdesk.modules.trade.adapter.mapper.CartItemMapper;
+import com.afterdesk.modules.trade.api.CartLineResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,11 +29,8 @@ public class CartService {
     private final CartItemMapper cartMapper;
     private final ProductMapper productMapper;
 
-    public record CartLine(Long id, Long productId, String name, String subtitle, BigDecimal price,
-                           Integer stock, int quantity, boolean selected, BigDecimal amount, int returnDays) {}
-
     /** 我的购物车行项目：拼上商品最新价格、库存，算出小计 */
-    public List<CartLine> list(Long userId) {
+    public List<CartLineResponse> list(Long userId) {
         List<CartItem> items = cartMapper.selectList(Wrappers.<CartItem>lambdaQuery()
                 .eq(CartItem::getUserId, userId)
                 .orderByDesc(CartItem::getUpdatedAt));
@@ -42,12 +40,12 @@ public class CartService {
                         items.stream().map(CartItem::getProductId).toList())
                 .stream().collect(Collectors.toMap(Product::getId, Function.identity()));
 
-        List<CartLine> lines = new ArrayList<>();
+        List<CartLineResponse> lines = new ArrayList<>();
         for (CartItem it : items) {
             Product p = products.get(it.getProductId());
             if (p == null) continue;
             BigDecimal amount = p.getPrice().multiply(BigDecimal.valueOf(it.getQuantity()));
-            lines.add(new CartLine(it.getId(), p.getId(), p.getName(), p.getSubtitle(), p.getPrice(),
+            lines.add(new CartLineResponse(it.getId(), p.getId(), p.getName(), p.getSubtitle(), p.getPrice(),
                     p.getStock(), it.getQuantity(), it.getSelected() == 1, amount, p.getReturnDays()));
         }
         return lines;

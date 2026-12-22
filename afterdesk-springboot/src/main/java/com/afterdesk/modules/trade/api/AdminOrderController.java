@@ -1,10 +1,10 @@
 package com.afterdesk.modules.trade.api;
 
 import com.afterdesk.platform.api.Result;
-import com.afterdesk.modules.trade.application.ShipRequest;
+import com.afterdesk.modules.trade.api.ShipRequest;
+import com.afterdesk.modules.trade.api.OrderResponse;
 import com.afterdesk.modules.trade.application.OrderCommandService;
 import com.afterdesk.modules.trade.application.OrderQueryService;
-import com.afterdesk.modules.trade.application.OrderVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ public class AdminOrderController {
     /** 订单分页列表，status 为空表示全部；数据访问收回查询服务（ticket #08，原直连 Mapper 移除） */
     @Operation(summary = "订单列表")
     @GetMapping
-    public Result<com.afterdesk.platform.api.PageResult<OrderVO>> list(
+    public Result<com.afterdesk.platform.api.PageResult<OrderResponse>> list(
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
@@ -35,7 +35,7 @@ public class AdminOrderController {
     /** 发货：只有待发货订单可以发货，写入快递公司与运单号 */
     @Operation(summary = "发货")
     @PostMapping("/{orderNo}/ship")
-    public Result<OrderVO> ship(@PathVariable String orderNo, @RequestBody(required = false) ShipRequest req) {
+    public Result<OrderResponse> ship(@PathVariable String orderNo, @RequestBody(required = false) ShipRequest req) {
         return Result.ok(orderCommandService.ship(orderNo, req));
     }
 }

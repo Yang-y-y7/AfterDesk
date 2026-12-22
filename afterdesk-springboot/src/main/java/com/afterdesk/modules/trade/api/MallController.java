@@ -2,7 +2,8 @@ package com.afterdesk.modules.trade.api;
 
 import com.afterdesk.modules.trade.api.CategoryResponse;
 import com.afterdesk.modules.trade.api.ProductResponse;
-import com.afterdesk.modules.trade.application.CartAddRequest;
+import com.afterdesk.modules.trade.api.CartAddRequest;
+import com.afterdesk.modules.trade.api.CartLineResponse;
 import com.afterdesk.modules.trade.application.CartService;
 import com.afterdesk.modules.trade.application.MallService;
 import com.afterdesk.platform.api.Result;
@@ -53,7 +54,7 @@ public class MallController {
     /** 当前用户购物车，返回行项目、金额和库存快照 */
     @Operation(summary = "购物车")
     @GetMapping("/cart")
-    public Result<List<CartService.CartLine>> cart() {
+    public Result<List<CartLineResponse>> cart() {
         return Result.ok(cartService.list(SecurityUtils.userId()));
     }
 
