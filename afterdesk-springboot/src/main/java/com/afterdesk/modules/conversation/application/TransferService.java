@@ -10,6 +10,7 @@ import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
 import com.afterdesk.modules.conversation.adapter.mapper.ChatSessionMapper;
+import com.afterdesk.modules.conversation.api.SessionResponse;
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.modules.identity.adapter.persistence.SysUser;
@@ -132,22 +133,22 @@ public class TransferService {
     }
 
     /** 排队中的会话，按优先级和时间排序 */
-    public List<SessionVO> waiting() {
+    public List<SessionResponse> waiting() {
         return sessionMapper.selectList(Wrappers.<ChatSession>lambdaQuery()
                 .eq(ChatSession::getStatus, ConversationState.WAITING.name())
                 .orderByDesc(ChatSession::getPriority)
                 .orderByAsc(ChatSession::getId)
                 .last("limit 50"))
-                .stream().map(SessionVO::of).toList();
+                .stream().map(ConversationAssembler::session).toList();
     }
 
-    public List<SessionVO> mySessions(Long agentId) {
+    public List<SessionResponse> mySessions(Long agentId) {
         return sessionMapper.selectList(Wrappers.<ChatSession>lambdaQuery()
                 .eq(ChatSession::getAgentId, agentId)
                 .eq(ChatSession::getStatus, ConversationState.AGENT.name())
                 .orderByDesc(ChatSession::getUpdatedAt)
                 .last("limit 20"))
-                .stream().map(SessionVO::of).toList();
+                .stream().map(ConversationAssembler::session).toList();
     }
 
     @Transactional

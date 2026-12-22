@@ -4,6 +4,7 @@ import com.afterdesk.modules.conversation.domain.ConversationState;
 import com.afterdesk.modules.aftersale.domain.TicketStatus;
 import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
+import com.afterdesk.modules.conversation.api.SessionContextResponse;
 import com.afterdesk.modules.trade.adapter.persistence.OrderItem;
 import com.afterdesk.modules.trade.application.OrderQueryService;
 import lombok.RequiredArgsConstructor;
@@ -27,11 +28,11 @@ public class SessionContextService {
     private final TransferService transferService;
 
     /** 组装上下文，订单和工单都按当前用户过滤 */
-    public SessionContextVO forSession(Long userId, Long sessionId) {
+    public SessionContextResponse forSession(Long userId, Long sessionId) {
         ChatSession session = sessionService.getOwned(userId, sessionId);
 
-        List<SessionContextVO.OrderBrief> orders = orderQueryService.listMine(userId, RECENT_ORDERS).stream()
-                .map(o -> new SessionContextVO.OrderBrief(
+        List<SessionContextResponse.OrderBrief> orders = orderQueryService.listMine(userId, RECENT_ORDERS).stream()
+                .map(o -> new SessionContextResponse.OrderBrief(
                         o.getOrderNo(),
                         o.getStatus() == null ? -1 : o.getStatus(),
                         orderQueryService.statusName(o.getStatus()),
@@ -40,8 +41,8 @@ public class SessionContextService {
                         o.getCreatedAt()))
                 .toList();
 
-        List<SessionContextVO.TicketBrief> tickets = ticketService.listMine(userId, RECENT_TICKETS).stream()
-                .map(t -> new SessionContextVO.TicketBrief(
+        List<SessionContextResponse.TicketBrief> tickets = ticketService.listMine(userId, RECENT_TICKETS).stream()
+                .map(t -> new SessionContextResponse.TicketBrief(
                         t.getTicketNo(), t.getOrderNo(), t.getType(), t.getStatus(),
                         TicketStatus.label(t.getStatus()), t.getCreatedAt()))
                 .toList();
@@ -50,7 +51,7 @@ public class SessionContextService {
                 ? transferService.queuePosition(session.getPriority(), session.getId())
                 : null;
 
-        return new SessionContextVO(SessionVO.of(session), orders, tickets, queuePosition);
+        return new SessionContextResponse(ConversationAssembler.session(session), orders, tickets, queuePosition);
     }
 
     private String firstName(List<OrderItem> items) {

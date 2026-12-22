@@ -49,7 +49,7 @@ public class TurnOrchestrator {
         try {
             ChatSession session = sessionService.getOwned(userId, sessionId);
             // 已结束的会话再发消息：自动重开，历史不变，相当于「继续上次的对话」
-            // （票 05b：reopen 返回 SessionVO 视图，此处无需回填实体——重开后确定回到 AI 态，后续分支行为不变）
+            // （票 05b：reopen 返回 SessionResponse 视图，此处无需回填实体——重开后确定回到 AI 态，后续分支行为不变）
             if (ConversationState.CLOSED.name().equals(session.getStatus())) {
                 sessionService.reopen(userId, sessionId);
                 sink.toSession(ChatFrame.sessionReopened());

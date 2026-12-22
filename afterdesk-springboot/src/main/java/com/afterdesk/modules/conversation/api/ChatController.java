@@ -1,12 +1,12 @@
 package com.afterdesk.modules.conversation.api;
 
+import com.afterdesk.modules.conversation.api.MessageResponse;
+import com.afterdesk.modules.conversation.api.SessionContextResponse;
+import com.afterdesk.modules.conversation.api.SessionResponse;
 import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.modules.conversation.application.ChatSessionService;
 import com.afterdesk.modules.conversation.application.SessionContextService;
-import com.afterdesk.modules.conversation.application.SessionContextVO;
 import com.afterdesk.modules.conversation.application.TransferService;
-import com.afterdesk.modules.conversation.application.MessageVO;
-import com.afterdesk.modules.conversation.application.SessionVO;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.platform.api.Result;
@@ -38,21 +38,21 @@ public class ChatController {
     /** 新建会话，初始状态是 AI 接待 */
     @Operation(summary = "创建会话")
     @PostMapping("/sessions")
-    public Result<SessionVO> create() {
+    public Result<SessionResponse> create() {
         return Result.ok(sessionService.create(SecurityUtils.userId()));
     }
 
     /** 我的会话列表，按最近活跃排序 */
     @Operation(summary = "我的会话列表")
     @GetMapping("/sessions")
-    public Result<List<SessionVO>> list() {
+    public Result<List<SessionResponse>> list() {
         return Result.ok(sessionService.listMine(SecurityUtils.userId()));
     }
 
     /** 会话历史消息，含角色、引用来源等 */
     @Operation(summary = "历史消息")
     @GetMapping("/sessions/{id}/messages")
-    public Result<List<MessageVO>> messages(@PathVariable Long id,
+    public Result<List<MessageResponse>> messages(@PathVariable Long id,
                                             @RequestParam(defaultValue = "50") int limit) {
         sessionService.getOwned(SecurityUtils.userId(), id);
         return Result.ok(messageService.historyVO(id, limit));
@@ -61,7 +61,7 @@ public class ChatController {
     /** 会话上下文：当前订单、工单、排队位置，右侧栏用 */
     @Operation(summary = "会话上下文（客户订单/工单）")
     @GetMapping("/sessions/{id}/context")
-    public Result<SessionContextVO> context(@PathVariable Long id) {
+    public Result<SessionContextResponse> context(@PathVariable Long id) {
         return Result.ok(sessionContextService.forSession(SecurityUtils.userId(), id));
     }
 
@@ -98,8 +98,8 @@ public class ChatController {
     /** 重新开启已结束的会话：状态回到 AI，历史保留 */
     @Operation(summary = "重新开启已结束的会话")
     @PostMapping("/sessions/{id}/reopen")
-    public Result<SessionVO> reopen(@PathVariable Long id) {
-        SessionVO vo = sessionService.reopen(SecurityUtils.userId(), id);
+    public Result<SessionResponse> reopen(@PathVariable Long id) {
+        SessionResponse vo = sessionService.reopen(SecurityUtils.userId(), id);
         frames.toUser(SecurityUtils.userId(), ChatFrame.sessionReopened(id));
         return Result.ok(vo);
     }

@@ -3,14 +3,14 @@ package com.afterdesk.modules.conversation.api;
 import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.aftersale.api.TicketResponse;
 import com.afterdesk.modules.aftersale.api.TicketLogResponse;
+import com.afterdesk.modules.conversation.api.MessageResponse;
+import com.afterdesk.modules.conversation.api.SessionResponse;
 import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.modules.conversation.application.ChatSessionService;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.MessageRole;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.modules.conversation.application.TransferService;
-import com.afterdesk.modules.conversation.application.MessageVO;
-import com.afterdesk.modules.conversation.application.SessionVO;
 import com.afterdesk.platform.api.Result;
 import com.afterdesk.platform.security.SecurityUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,14 +50,14 @@ public class WorkbenchController {
     /** 排队中的会话，按优先级和时间排序 */
     @Operation(summary = "排队中的会话")
     @GetMapping("/sessions/waiting")
-    public Result<List<SessionVO>> waiting() {
+    public Result<List<SessionResponse>> waiting() {
         return Result.ok(transferService.waiting());
     }
 
     /** 我正在接待的会话 */
     @Operation(summary = "我正在服务的会话")
     @GetMapping("/sessions/mine")
-    public Result<List<SessionVO>> mine() {
+    public Result<List<SessionResponse>> mine() {
         return Result.ok(transferService.mySessions(SecurityUtils.userId()));
     }
 
@@ -97,7 +97,7 @@ public class WorkbenchController {
     /** 会话消息；只允许当事人或管理员查看 */
     @Operation(summary = "会话消息")
     @GetMapping("/sessions/{id}/messages")
-    public Result<List<MessageVO>> messages(@PathVariable Long id) {
+    public Result<List<MessageResponse>> messages(@PathVariable Long id) {
         sessionService.assertAgentAccess(SecurityUtils.userId(), SecurityUtils.current().getRole(), id, false);
         return Result.ok(messageService.historyVO(id, 200));
     }
@@ -105,13 +105,13 @@ public class WorkbenchController {
     /** 坐席回复：校验会话状态和归属后落库并推给用户 */
     @Operation(summary = "坐席回复")
     @PostMapping("/sessions/{id}/messages")
-    public Result<MessageVO> reply(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public Result<MessageResponse> reply(@PathVariable Long id, @RequestBody Map<String, String> body) {
         String content = body.get("content");
         if (content == null || content.isBlank()) {
             throw new com.afterdesk.platform.exception.BizException(com.afterdesk.platform.api.ResultCode.BAD_REQUEST, "内容不能为空");
         }
         Long ownerUserId = sessionService.assertAgentAccess(SecurityUtils.userId(), SecurityUtils.current().getRole(), id, true);
-        MessageVO m = messageService.appendVO(id, MessageRole.AGENT.name(), content, null, null, null);
+        MessageResponse m = messageService.appendVO(id, MessageRole.AGENT.name(), content, null, null, null);
         sessionService.touch(id, content);
         frames.toUser(ownerUserId, ChatFrame.agentMessage(content));
         return Result.ok(m);

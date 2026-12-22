@@ -1,11 +1,15 @@
-package com.afterdesk.modules.conversation.application;
+package com.afterdesk.modules.conversation.api;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record SessionContextVO(
-        SessionVO session,
+/**
+ * 会话上下文响应（票 09）：保持 record 形态与嵌套 OrderBrief/TicketBrief record，
+ * 字段名与 JSON 键保持原 SessionContextVO 不变。
+ */
+public record SessionContextResponse(
+        SessionResponse session,
         List<OrderBrief> orders,
         List<TicketBrief> tickets,
 

@@ -8,6 +8,7 @@ import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.modules.conversation.adapter.persistence.ChatSession;
 import com.afterdesk.modules.conversation.adapter.mapper.ChatSessionMapper;
+import com.afterdesk.modules.conversation.api.SessionResponse;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.util.Ids;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ public class ChatSessionService {
     private final FrameSinkPort frames;
 
     /** 新建会话，初始状态 AI */
-    public SessionVO create(Long userId) {
+    public SessionResponse create(Long userId) {
         ChatSession s = new ChatSession();
         s.setSessionNo(Ids.session());
         s.setUserId(userId);
@@ -39,7 +40,7 @@ public class ChatSessionService {
         s.setVersion(0);
         s.setLastMessageAt(LocalDateTime.now());
         sessionMapper.insert(s);
-        return SessionVO.of(s);
+        return ConversationAssembler.session(s);
     }
 
     /** 按 id 取，不校验归属，内部流程用 */
@@ -62,12 +63,12 @@ public class ChatSessionService {
     }
 
     /** 我的会话列表 */
-    public List<SessionVO> listMine(Long userId) {
+    public List<SessionResponse> listMine(Long userId) {
         return sessionMapper.selectList(Wrappers.<ChatSession>lambdaQuery()
                 .eq(ChatSession::getUserId, userId)
                 .orderByDesc(ChatSession::getLastMessageAt)
                 .last("limit 50"))
-                .stream().map(SessionVO::of).toList();
+                .stream().map(ConversationAssembler::session).toList();
     }
 
     /** 更新最后一条消息与活跃时间，会话列表排序用 */
@@ -90,19 +91,19 @@ public class ChatSessionService {
 
     /** 已结束的会话重新开启：状态回 AI，历史保留；非 CLOSED 态按转移表幂等原样返回 */
     @Transactional
-    public SessionVO reopen(Long userId, Long sessionId) {
+    public SessionResponse reopen(Long userId, Long sessionId) {
         ChatSession s = getOwned(userId, sessionId);
         ConversationTransition.TransitionResult tr = ConversationTransition.find(
                 ConversationState.valueOf(s.getStatus()), ConversationEvent.SESSION_REOPENED);
         if (tr.outcome() == ConversationTransition.TransitionResult.Outcome.UNCHANGED) {
-            return SessionVO.of(s);
+            return ConversationAssembler.session(s);
         }
         sessionMapper.update(null, Wrappers.<ChatSession>lambdaUpdate()
                 .set(ChatSession::getStatus, tr.target().name())
                 .set(ChatSession::getTransferReason, null)
                 .set(ChatSession::getPriority, 0)
                 .eq(ChatSession::getId, sessionId));
-        return SessionVO.of(sessionMapper.selectById(sessionId));
+        return ConversationAssembler.session(sessionMapper.selectById(sessionId));
     }
 
     /**
