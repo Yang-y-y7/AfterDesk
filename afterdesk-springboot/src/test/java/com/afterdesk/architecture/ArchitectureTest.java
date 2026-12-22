@@ -49,14 +49,14 @@ class ArchitectureTest {
             .that().resideInAPackage("com.afterdesk.platform..")
             .should().dependOnClassesThat().resideInAPackage("com.afterdesk.modules..");
 
-    /** 分层约束：api 是唯一入口；application 可被 api 与跨域 application 调用（R3 约定）；domain 只依赖自身（纯净由 R1 兜底）；adapter 实现可被 api/application 装配使用。层定义限定 modules——platform 的 common.api 若被 `..api..` 误命中，application→Pages 的合法依赖会被误拦（ticket #09 实测教训） */
+    /** 分层约束：api 作为对外契约入口可被 api 与 application 访问（DTO 迁入 api 后 application 直接引用）；application 可被 api 与跨域 application 调用（R3 约定）；domain 只依赖自身（纯净由 R1 兜底）；adapter 实现可被 api/application 装配使用。层定义限定 modules——platform 的 common.api 若被 `..api..` 误命中，application→Pages 的合法依赖会被误拦（ticket #09 实测教训） */
     @ArchTest
     static final ArchRule module_layering = layeredArchitecture().consideringOnlyDependenciesInLayers()
             .layer("api").definedBy("com.afterdesk.modules.(*)..api..")
             .layer("application").definedBy("com.afterdesk.modules.(*)..application..")
             .layer("domain").definedBy("com.afterdesk.modules.(*)..domain..")
             .layer("adapter").definedBy("com.afterdesk.modules.(*)..adapter..")
-            .whereLayer("api").mayNotBeAccessedByAnyLayer()
+            .whereLayer("api").mayOnlyBeAccessedByLayers("api", "application")
             .whereLayer("application").mayOnlyBeAccessedByLayers("api", "application")
             .whereLayer("domain").mayOnlyAccessLayers("domain")
             .whereLayer("adapter").mayOnlyBeAccessedByLayers("api", "application", "adapter");
