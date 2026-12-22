@@ -2,8 +2,8 @@ package com.afterdesk.modules.agent.api;
 
 import com.afterdesk.modules.conversation.application.ChatMessageService;
 import com.afterdesk.modules.conversation.application.ChatSessionService;
+import com.afterdesk.modules.agent.api.ApprovalResponse;
 import com.afterdesk.modules.agent.application.approval.ApprovalService;
-import com.afterdesk.modules.agent.application.approval.ApprovalVO;
 import com.afterdesk.modules.conversation.domain.ChatFrame;
 import com.afterdesk.modules.conversation.domain.port.FrameSinkPort;
 import com.afterdesk.platform.api.Result;
@@ -35,7 +35,7 @@ public class ApprovalController {
     @PostMapping("/{approvalNo}/approve")
     public Result<Map<String, Object>> approve(@PathVariable String approvalNo) {
         Long userId = SecurityUtils.userId();
-        ApprovalVO pending = approvalService.findView(userId, approvalNo);
+        ApprovalResponse pending = approvalService.findView(userId, approvalNo);
         if (pending == null) {
             return Result.fail(com.afterdesk.platform.api.ResultCode.NOT_FOUND, "审批单不存在");
         }
@@ -53,7 +53,7 @@ public class ApprovalController {
     @PostMapping("/{approvalNo}/reject")
     public Result<Void> reject(@PathVariable String approvalNo) {
         Long userId = SecurityUtils.userId();
-        ApprovalVO pending = approvalService.findView(userId, approvalNo);
+        ApprovalResponse pending = approvalService.findView(userId, approvalNo);
         approvalService.reject(userId, approvalNo);
 
         frames.toUser(userId, ChatFrame.approvalResult(approvalNo, "REJECTED", "已取消本次售后申请", null));
@@ -72,7 +72,7 @@ public class ApprovalController {
     @Operation(summary = "查询审批单")
     @GetMapping("/{approvalNo}")
     public Result<Map<String, Object>> get(@PathVariable String approvalNo) {
-        ApprovalVO a = approvalService.findView(SecurityUtils.userId(), approvalNo);
+        ApprovalResponse a = approvalService.findView(SecurityUtils.userId(), approvalNo);
         if (a == null) return Result.fail(com.afterdesk.platform.api.ResultCode.NOT_FOUND, "审批单不存在");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("approvalNo", a.getApprovalNo());

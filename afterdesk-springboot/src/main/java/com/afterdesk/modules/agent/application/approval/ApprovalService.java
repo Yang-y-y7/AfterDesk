@@ -5,6 +5,8 @@ import com.afterdesk.modules.aftersale.adapter.persistence.AfterSaleTicket;
 import com.afterdesk.modules.aftersale.application.TicketService;
 import com.afterdesk.modules.agent.adapter.mapper.ChatApprovalMapper;
 import com.afterdesk.modules.agent.adapter.persistence.ChatApproval;
+import com.afterdesk.modules.agent.api.ApprovalResponse;
+import com.afterdesk.modules.agent.application.ApprovalAssembler;
 import com.afterdesk.modules.agent.domain.ApprovalStatus;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.util.Ids;
@@ -133,10 +135,10 @@ public class ApprovalService {
                 .eq(ChatApproval::getUserId, userId));
     }
 
-    /** 审批单对外视图查询（api 层用，R2：不回传持久化实体）；不存在返回 null，由调用方转 404 */
-    public ApprovalVO findView(Long userId, String approvalNo) {
+    /** 审批单对外响应查询（api 层用，R2：不回传持久化实体）；不存在返回 null，由调用方转 404 */
+    public ApprovalResponse findView(Long userId, String approvalNo) {
         ChatApproval a = findPending(userId, approvalNo);
-        return a == null ? null : ApprovalVO.of(a);
+        return a == null ? null : ApprovalAssembler.approval(a);
     }
 
     /**
