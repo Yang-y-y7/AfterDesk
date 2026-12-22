@@ -99,7 +99,7 @@ public class WorkbenchController {
     @GetMapping("/sessions/{id}/messages")
     public Result<List<MessageResponse>> messages(@PathVariable Long id) {
         sessionService.assertAgentAccess(SecurityUtils.userId(), SecurityUtils.current().getRole(), id, false);
-        return Result.ok(messageService.historyVO(id, 200));
+        return Result.ok(messageService.historyResponses(id, 200));
     }
 
     /** 坐席回复：校验会话状态和归属后落库并推给用户 */
@@ -111,7 +111,7 @@ public class WorkbenchController {
             throw new com.afterdesk.platform.exception.BizException(com.afterdesk.platform.api.ResultCode.BAD_REQUEST, "内容不能为空");
         }
         Long ownerUserId = sessionService.assertAgentAccess(SecurityUtils.userId(), SecurityUtils.current().getRole(), id, true);
-        MessageResponse m = messageService.appendVO(id, MessageRole.AGENT.name(), content, null, null, null);
+        MessageResponse m = messageService.appendResponse(id, MessageRole.AGENT.name(), content, null, null, null);
         sessionService.touch(id, content);
         frames.toUser(ownerUserId, ChatFrame.agentMessage(content));
         return Result.ok(m);

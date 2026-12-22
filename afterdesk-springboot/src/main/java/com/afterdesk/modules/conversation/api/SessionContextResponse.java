@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * 会话上下文响应（票 09）：保持 record 形态与嵌套 OrderBrief/TicketBrief record，
- * 字段名与 JSON 键保持原 SessionContextVO 不变。
+ * 字段名与 JSON 键与迁移前保持一致。
  */
 public record SessionContextResponse(
         SessionResponse session,

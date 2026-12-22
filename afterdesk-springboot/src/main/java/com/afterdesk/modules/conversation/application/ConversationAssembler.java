@@ -36,7 +36,7 @@ public final class ConversationAssembler {
     }
 
     /**
-     * 会话实体转列表响应，字段与原 SessionVO.of 逐一对齐。
+     * 会话实体转列表响应，字段与迁移前映射逐一对齐。
      *
      * @param s 会话持久化实体
      * @return 会话响应

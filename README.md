@@ -224,35 +224,35 @@ flowchart TB
 afterdesk/
 ├── afterdesk-springboot/
 │   ├── src/main/java/com/afterdesk/
-│   │   ├── modules/                          # 六域业务代码：每域四层 api / application / domain / adapter
+│   │   ├── modules/                          # 六域业务代码：每域按需分层 api / application / domain / adapter（无空层占位）
 │   │   │   ├── conversation/                 # 会话域：连接、消息、编排与上下文
-│   │   │   │   ├── api/                      # 会话接口、WebSocket 处理器与装配、工作台接口
-│   │   │   │   ├── application/              # 轮次编排、reply 回复引擎、转人工排队、会话摘要、滑窗与指代消解
+│   │   │   │   ├── api/                      # 会话接口、WebSocket 处理器与装配、工作台接口与 Message/Session/Context Response
+│   │   │   │   ├── application/              # 轮次编排、reply 回复引擎、转人工排队、会话摘要、滑窗指代消解与 ConversationAssembler
 │   │   │   │   ├── domain/                   # 状态机转移表、消息角色、18 帧协议、domain.port（FrameSinkPort/ToolAuditLinker）
 │   │   │   │   └── adapter/                  # ws 出站通道、会话/消息实体与 Mapper
 │   │   │   ├── agent/                        # 智能体域：意图图路由、四专家、工具运行时、审批
-│   │   │   │   ├── api/                      # 审批确认/取消接口（Human-in-the-loop）
-│   │   │   │   ├── application/              # 意图九类、routing 图路由、四专家、tools 7 工具、审批服务
+│   │   │   │   ├── api/                      # 审批确认/取消/查询接口与 ApprovalResponse（Human-in-the-loop）
+│   │   │   │   ├── application/              # 意图九类、routing 图路由、四专家、tools 7 工具、审批服务与 ApprovalAssembler
 │   │   │   │   ├── domain/                   # 审批单状态机（ApprovalStatus 四态 + 裁决守卫）
 │   │   │   │   └── adapter/                  # 审批单/工具日志的实体与 Mapper
 │   │   │   ├── aftersale/                    # 售后域：工单状态机（TicketStatus）、退款执行器（CAS）与超时巡检
-│   │   │   │   ├── application/              # 工单流转、退款执行、超时巡检与工单 VO
+│   │   │   │   ├── api/                      # 工单与工单日志响应（TicketResponse/TicketLogResponse）
+│   │   │   │   ├── application/              # 工单流转、退款执行、超时巡检与 AftersaleAssembler
 │   │   │   │   ├── domain/                   # 工单状态机与状态转移表
-│   │   │   │   └── adapter/                  # 工单/日志实体与 Mapper（api 层暂为占位，工单接口在工作台）
+│   │   │   │   └── adapter/                  # 工单/日志实体与 Mapper（工单接口在工作台）
 │   │   │   ├── trade/                        # 交易域：商品/订单/支付/钱包/购物车/地址 + 订单状态机与资金 CAS
-│   │   │   │   ├── api/                      # 商城/订单/钱包/地址/商品管理接口（请求 DTO 统一在 application）
-│   │   │   │   ├── application/              # 商品/购物车/订单/支付/钱包/地址服务与订单查询
+│   │   │   │   ├── api/                      # 商城/订单/钱包/地址/商品管理接口与 Request/Response DTO（含订单详情子响应）
+│   │   │   │   ├── application/              # 商品/购物车/订单/支付/钱包/地址服务、订单查询与 TradeAssembler
 │   │   │   │   ├── domain/                   # 订单状态机（OrderState）、物流轨迹状态
 │   │   │   │   └── adapter/                  # 商品/订单/支付/钱包/退款单实体与 Mapper
 │   │   │   ├── knowledge/                    # 知识域：摄取管道与低置信池闭环
-│   │   │   │   ├── api/                      # 知识库管理、低置信池审核接口
-│   │   │   │   ├── application/              # ingest 摄取消费/DLQ/自愈、rag 切块检索、可补偿删除、低置信池
+│   │   │   │   ├── api/                      # 知识库管理、低置信池审核接口与知识响应 DTO
+│   │   │   │   ├── application/              # ingest 摄取消费/DLQ/自愈、rag 切块检索、可补偿删除、低置信池与 KnowledgeAssembler
 │   │   │   │   ├── domain/                   # DocumentIndex 三存储索引 Port
 │   │   │   │   └── adapter/                  # Milvus/ES/嵌入/重排/改写/OSS/MQ/RAG 配置、实体与 Mapper
 │   │   │   └── identity/                     # 身份域：认证登录、注册、用户管理
-│   │   │       ├── api/                      # 登录/注册/用户管理接口（请求 DTO 在 application，Service 签名直接引用）
-│   │   │       ├── application/              # 认证与用户管理服务、请求 DTO 与 VO
-│   │   │       ├── domain/                   # 预留占位（package-info）
+│   │   │       ├── api/                      # 登录/注册/用户管理接口与 Request/Response DTO
+│   │   │       ├── application/              # 认证与用户管理服务、IdentityAssembler
 │   │   │       └── adapter/                  # 用户实体与 Mapper
 │   │   ├── platform/                         # 公共设施（不依赖任何业务域）
 │   │   │   ├── api、exception、idempotency    # 统一响应、异常、幂等
@@ -260,7 +260,7 @@ afterdesk/
 │   │   │   └── prompt、storage、trace、util   # 提示词注册、OSS、TraceId、工具
 │   │   └── AfterDeskApplication.java          # 应用启动类
 │   ├── src/test/java/com/afterdesk/
-│   │   ├── architecture/                     # 架构规则测试（ArchUnit，R0 六域无环按一级域归片）
+│   │   ├── architecture/                     # 架构规则测试（ArchUnit 六条规则，R0 六域无环按一级域归片）
 │   │   ├── integration/                      # 真容器集成测试（无 Docker 自动跳过）
 │   │   └── modules/                          # 各域单测与共享夹具（support）：状态机守卫、序列化、编解码、审计
 │   └── src/main/resources/
@@ -541,7 +541,7 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 `ToolRuntime` 随每轮构建，经 `RunnableConfig.addMetadata` → `ToolContext` 透传，替代 ThreadLocal；工具审计行调用时定型，`message_id` 在答复落库后回填，成功 / 降级两条路径都回填。
 
 **12. ArchUnit 是会亮的红灯**
-五条规则跑在 `mvn verify` 里。R0「六域无环」按一级域归片（api/application/domain/adapter 子包与所属域同片）——早期规则模式匹配不到子包曾空转恒绿，修复后负向演练验证：往 domain 里塞 `@Service`、api 注入 adapter、或 conversation 反向 import agent，都会真实 BUILD FAILURE，删掉后恢复绿。
+六条规则跑在 `mvn verify` 里：R1 domain 不依赖 Spring / MyBatis、R2 api 不依赖 adapter/mapper（不放宽）、R0 六域无环、R4 platform 不依赖 modules、R5 application 不依赖 Spring Web / servlet、分层方向（api 只允许被 api/application 访问，adapter/domain 不能反向引用）。R0「六域无环」按一级域归片（api/application/domain/adapter 子包与所属域同片）——早期规则模式匹配不到子包曾空转恒绿，修复后负向演练验证：往 domain 里塞 `@Service`、adapter/domain 引用 api、api 引用持久化实体、application 引用 `MultipartFile`，都会真实 BUILD FAILURE，删掉后恢复绿。Mapper 接口固定留在各域 `adapter/mapper`，`@MapperScan("com.afterdesk.**.mapper")` 依赖 `.mapper` 结尾包名，不随包结构调整。
 
 **13. 资金写入点全部 CAS 化**
 订单状态与工单流转都用「条件更新 + 影响行数判定」：`OrderState`（7 态 + 守卫 + restoreTarget 时间反推）、`TicketStatus.TRANSITIONS`。双支付只扣一次款（钱包与订单同事务回滚）、双取消只回补一次库存、双 approve 只建一张工单、双击退款只有一条退款单——并发用例在真容器里验证过。
@@ -554,6 +554,9 @@ HTTP 请求、WebSocket 帧、MQ 消费都会往 MDC 里塞 traceId，日志格�
 
 **16. 真容器测试是可执行的证据**
 `mvn verify` 的 10 条 IT 用 Testcontainers 起 MySQL / RabbitMQ / Redis，覆盖 schema 装载、并发接管、双支付/双取消、审批过期与退款、DLQ 重试链。无 Docker 时整类 skip（不是 fail）；本地跑过一次后，这些并发退化不再靠"看代码觉得对"。
+
+**17. DTO 与 Assembler 的分层边界**
+请求/响应 DTO 直接定义在各域 `api` 包，统一命名 `*Request` / `*Response`（全仓 `*VO` / `*Form` 命名已清零），只含纯数据、不引用持久化实体或 adapter 类型；实体→响应映射收在各域 `application` 的无状态 `XxxAssembler`（如 `TradeAssembler`、`AftersaleAssembler`、`KnowledgeAssembler`、`ConversationAssembler` 等），只做单实体→单响应映射与必要解析，不承担多表编排——例如订单详情由 `OrderCommandService.detail` 组装顶层 `OrderDetailResponse`，不把持久化实体带到 api。
 
 ---
 

@@ -31,7 +31,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 商品实体转响应，字段与原 ProductVO.of 逐一对齐（含逻辑删标记 deleted）。
+     * 商品实体转响应，字段与迁移前映射逐一对齐（含逻辑删标记 deleted）。
      *
      * @param p 商品持久化实体
      * @return 商品响应
@@ -55,7 +55,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 分类实体转响应，字段与原 CategoryVO.of 逐一对齐（含逻辑删标记 deleted）。
+     * 分类实体转响应，字段与迁移前映射逐一对齐（含逻辑删标记 deleted）。
      *
      * @param c 分类持久化实体
      * @return 分类响应
@@ -71,7 +71,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 订单主单实体转响应，字段与原 OrderVO.of 逐一对齐（含逻辑删标记 deleted）。
+     * 订单主单实体转响应，字段与迁移前映射逐一对齐（含逻辑删标记 deleted）。
      *
      * @param o 订单主单持久化实体
      * @return 订单响应
@@ -98,7 +98,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 支付单实体转响应，字段与原 PayRecordVO.of 逐一对齐。
+     * 支付单实体转响应，字段与迁移前映射逐一对齐。
      *
      * @param p 支付单持久化实体
      * @return 支付单响应
@@ -119,7 +119,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 退款单实体转响应，字段与原 RefundRecordVO.of 逐一对齐。
+     * 退款单实体转响应，字段与迁移前映射逐一对齐。
      *
      * @param r 退款单持久化实体
      * @return 退款单响应
@@ -142,7 +142,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 收货地址实体转响应，字段与原 AddressVO.of 逐一对齐（含逻辑删标记 deleted）。
+     * 收货地址实体转响应，字段与迁移前映射逐一对齐（含逻辑删标记 deleted）。
      *
      * @param a 地址持久化实体
      * @return 地址响应
@@ -165,7 +165,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 钱包实体转响应，字段与原 WalletVO.of 逐一对齐。
+     * 钱包实体转响应，字段与迁移前映射逐一对齐。
      *
      * @param w 钱包持久化实体
      * @return 钱包响应
@@ -181,7 +181,7 @@ public final class TradeAssembler {
     }
 
     /**
-     * 钱包流水实体转响应，字段与原 WalletLedgerVO.of 逐一对齐。
+     * 钱包流水实体转响应，字段与迁移前映射逐一对齐。
      *
      * @param l 钱包流水持久化实体
      * @return 钱包流水响应

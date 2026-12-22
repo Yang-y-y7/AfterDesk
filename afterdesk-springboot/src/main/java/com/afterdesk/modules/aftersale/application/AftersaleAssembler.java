@@ -16,7 +16,7 @@ public final class AftersaleAssembler {
     }
 
     /**
-     * 工单实体拼退款记录转响应；退款记录可空，字段对齐原 TicketVO.of 的语义。
+     * 工单实体拼退款记录转响应；退款记录可空，字段对齐迁移前映射语义。
      *
      * @param t 工单持久化实体
      * @param r 退款记录，可为 null
@@ -43,7 +43,7 @@ public final class AftersaleAssembler {
     }
 
     /**
-     * 工单日志实体转响应，字段与原 TicketLogVO.of 逐一对齐。
+     * 工单日志实体转响应，字段与迁移前映射逐一对齐。
      *
      * @param l 工单日志持久化实体
      * @return 工单日志响应

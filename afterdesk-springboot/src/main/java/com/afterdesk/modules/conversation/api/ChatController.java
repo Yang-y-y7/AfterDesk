@@ -55,7 +55,7 @@ public class ChatController {
     public Result<List<MessageResponse>> messages(@PathVariable Long id,
                                             @RequestParam(defaultValue = "50") int limit) {
         sessionService.getOwned(SecurityUtils.userId(), id);
-        return Result.ok(messageService.historyVO(id, limit));
+        return Result.ok(messageService.historyResponses(id, limit));
     }
 
     /** 会话上下文：当前订单、工单、排队位置，右侧栏用 */

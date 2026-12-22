@@ -8,7 +8,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 
 /**
- * 后台商品新建/修改请求（票 07a）：字段与校验注解保持原 ProductForm 不变。
+ * 后台商品新建/修改请求（票 07a）：字段与校验注解与迁移前保持一致。
  */
 @Data
 public class ProductRequest {

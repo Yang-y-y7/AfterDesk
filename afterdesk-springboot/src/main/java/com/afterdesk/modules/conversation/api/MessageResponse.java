@@ -6,7 +6,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 会话消息响应（票 09）：字段名与 JSON 键保持原 MessageVO 不变，
+ * 会话消息响应（票 09）：字段名与 JSON 键与迁移前保持一致，
  * toolCalls/citations 由装配器把存储的 JSON 文本解析为对象后写入。
  */
 @Data

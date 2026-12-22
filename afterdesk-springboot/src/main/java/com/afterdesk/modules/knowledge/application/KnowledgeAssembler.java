@@ -9,7 +9,7 @@ import com.afterdesk.modules.knowledge.api.LowConfidenceQuestionResponse;
 
 /**
  * 知识库实体→响应装配（票 06）：api 响应不持有持久化实体（R2），
- * 映射集中在本无状态工具类，字段与原各 VO 的 of(...) 逐一对齐。
+ * 映射集中在本无状态工具类，字段与迁移前各响应映射逐一对齐。
  */
 public final class KnowledgeAssembler {
 

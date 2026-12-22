@@ -6,7 +6,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 会话列表响应（票 09）：字段名与 JSON 键保持原 SessionVO 不变，纯数据不含持久化实体。
+ * 会话列表响应（票 09）：字段名与 JSON 键与迁移前保持一致，纯数据不含持久化实体。
  */
 @Data
 @Builder

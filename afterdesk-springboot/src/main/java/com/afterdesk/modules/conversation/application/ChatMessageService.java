@@ -74,13 +74,13 @@ public class ChatMessageService {
         return list;
     }
 
-    /** 最近 N 条历史的视图映射（票 05b：api 层不触碰持久化实体，R2） */
-    public List<MessageResponse> historyVO(Long sessionId, int limit) {
+    /** 最近 N 条历史的响应映射（票 05b：api 层不触碰持久化实体，R2） */
+    public List<MessageResponse> historyResponses(Long sessionId, int limit) {
         return history(sessionId, limit).stream().map(m -> ConversationAssembler.message(m, objectMapper)).toList();
     }
 
     /** 追加一条消息并映射为响应（坐席回复用，票 05b）；坐席消息非提示词产物，promptKey 恒为 null */
-    public MessageResponse appendVO(Long sessionId, String role, String content,
+    public MessageResponse appendResponse(Long sessionId, String role, String content,
                               String clientMsgId, String toolCalls, String citations) {
         return ConversationAssembler.message(append(sessionId, role, content, clientMsgId, toolCalls, citations, null), objectMapper);
     }

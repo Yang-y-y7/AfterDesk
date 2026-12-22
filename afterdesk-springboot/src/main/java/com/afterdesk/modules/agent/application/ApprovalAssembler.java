@@ -5,7 +5,7 @@ import com.afterdesk.modules.agent.api.ApprovalResponse;
 
 /**
  * 智能体域实体→响应装配（票 10）：api 响应不持有持久化实体（R2），
- * 审批单映射集中在本无状态工具类，字段与原 ApprovalVO.of 逐一对齐。
+ * 审批单映射集中在本无状态工具类，字段与迁移前映射逐一对齐。
  */
 public final class ApprovalAssembler {
 

@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 工单响应（票 08）：字段名与 JSON 键保持原 TicketVO 不变，纯数据不含持久化实体。
+ * 工单响应（票 08）：字段名与 JSON 键与迁移前保持一致，纯数据不含持久化实体。
  */
 @Data
 @Builder
