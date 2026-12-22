@@ -10,7 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 /**
- * 架构卡点（PRD D22 五条规则，T1.2 起生效；规则按包前缀天然渐进——
+ * 架构卡点（PRD D22 六条规则，T1.2 起生效；规则按包前缀天然渐进——
  * 旧平铺包不含 .domain./.api./modules. 前缀，不会误伤未迁移代码）。
  *
  * 对应 PRD 规则编号：
@@ -18,6 +18,7 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
  *  R2  api 不依赖 adapter 与 mapper
  *  R0  modules 六域之间无环（slices）
  *  R4  platform 不依赖 modules
+ *  R5  application 不依赖 Spring Web / servlet
  */
 @AnalyzeClasses(packages = "com.afterdesk", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -48,6 +49,12 @@ class ArchitectureTest {
     static final ArchRule platform_not_modules = noClasses()
             .that().resideInAPackage("com.afterdesk.platform..")
             .should().dependOnClassesThat().resideInAPackage("com.afterdesk.modules..");
+
+    /** R5：application 层不依赖 Spring Web / servlet 类型，Web 输入与传输细节留在 api/adapter */
+    @ArchTest
+    static final ArchRule application_without_web = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().dependOnClassesThat().resideInAnyPackage("org.springframework.web..", "jakarta.servlet..");
 
     /** 分层约束：api 作为对外契约入口可被 api 与 application 访问（DTO 迁入 api 后 application 直接引用）；application 可被 api 与跨域 application 调用（R3 约定）；domain 只依赖自身（纯净由 R1 兜底）；adapter 实现可被 api/application 装配使用。层定义限定 modules——platform 的 common.api 若被 `..api..` 误命中，application→Pages 的合法依赖会被误拦（ticket #09 实测教训） */
     @ArchTest
