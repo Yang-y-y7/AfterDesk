@@ -1,10 +1,10 @@
 package com.afterdesk.modules.trade.api;
 
+import com.afterdesk.modules.trade.api.CategoryResponse;
+import com.afterdesk.modules.trade.api.ProductResponse;
 import com.afterdesk.modules.trade.application.CartAddRequest;
 import com.afterdesk.modules.trade.application.CartService;
 import com.afterdesk.modules.trade.application.MallService;
-import com.afterdesk.modules.trade.application.CategoryVO;
-import com.afterdesk.modules.trade.application.ProductVO;
 import com.afterdesk.platform.api.Result;
 import com.afterdesk.platform.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,7 +31,7 @@ public class MallController {
     /** 商品列表，支持关键词模糊搜索和类目筛选；走商品缓存 */
     @Operation(summary = "商品列表 / 搜索")
     @GetMapping("/products")
-    public Result<List<ProductVO>> products(@RequestParam(required = false) String keyword,
+    public Result<List<ProductResponse>> products(@RequestParam(required = false) String keyword,
                                           @RequestParam(required = false) Long categoryId) {
         return Result.ok(mallService.search(keyword, categoryId));
     }
@@ -39,14 +39,14 @@ public class MallController {
     /** 商品详情，读缓存失败再回源并回填 */
     @Operation(summary = "商品详情")
     @GetMapping("/products/{id}")
-    public Result<ProductVO> product(@PathVariable Long id) {
+    public Result<ProductResponse> product(@PathVariable Long id) {
         return Result.ok(mallService.detail(id));
     }
 
     /** 类目列表，商城顶部的分类筛选按钮 */
     @Operation(summary = "类目")
     @GetMapping("/categories")
-    public Result<List<CategoryVO>> categories() {
+    public Result<List<CategoryResponse>> categories() {
         return Result.ok(mallService.categories());
     }
 

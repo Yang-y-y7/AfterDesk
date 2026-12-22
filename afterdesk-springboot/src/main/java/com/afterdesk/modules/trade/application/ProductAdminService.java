@@ -3,6 +3,8 @@ package com.afterdesk.modules.trade.application;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.afterdesk.modules.trade.adapter.persistence.Product;
 import com.afterdesk.modules.trade.adapter.mapper.ProductMapper;
+import com.afterdesk.modules.trade.api.ProductRequest;
+import com.afterdesk.modules.trade.api.ProductResponse;
 import com.afterdesk.platform.exception.BizException;
 import com.afterdesk.platform.storage.OssStorage;
 import com.afterdesk.modules.trade.adapter.persistence.CartItem;
@@ -42,47 +44,48 @@ public class ProductAdminService {
     private final ObjectMapper objectMapper;
 
     /** 分页列表，可按标题搜索和状态过滤 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<Product> list(String keyword, Integer page, Integer size) {
+    public com.baomidou.mybatisplus.core.metadata.IPage<ProductResponse> list(String keyword, Integer page, Integer size) {
         return productMapper.selectPage(
                 com.afterdesk.platform.api.Pages.of(page, size),
                 Wrappers.<Product>lambdaQuery()
                         .and(StringUtils.hasText(keyword), w -> w
                                 .like(Product::getName, keyword)
                                 .or().like(Product::getSubtitle, keyword))
-                        .orderByAsc(Product::getId));
+                        .orderByAsc(Product::getId))
+                .convert(TradeAssembler::product);
     }
 
     /** 新建商品 */
     @Transactional
-    public ProductVO create(ProductForm form) {
+    public ProductResponse create(ProductRequest form) {
         Product p = new Product();
         apply(p, form);
         p.setStatus(form.getStatus() == null ? 1 : form.getStatus());
         productMapper.insert(p);
-        return ProductVO.of(p);
+        return TradeAssembler.product(p);
     }
 
     /** 修改商品并清缓存 */
     @Transactional
-    public ProductVO update(Long id, ProductForm form) {
+    public ProductResponse update(Long id, ProductRequest form) {
         Product p = require(id);
         apply(p, form);
         if (form.getStatus() != null) p.setStatus(form.getStatus());
         productMapper.updateById(p);
         productCache.evict(id);
-        return ProductVO.of(productMapper.selectById(id));
+        return TradeAssembler.product(productMapper.selectById(id));
     }
 
     /** 上下架 */
     @Transactional
-    public ProductVO toggleStatus(Long id) {
+    public ProductResponse toggleStatus(Long id) {
         Product p = require(id);
         Product patch = new Product();
         patch.setId(id);
         patch.setStatus(p.getStatus() != null && p.getStatus() == 1 ? 0 : 1);
         productMapper.updateById(patch);
         productCache.evict(id);
-        return ProductVO.of(productMapper.selectById(id));
+        return TradeAssembler.product(productMapper.selectById(id));
     }
 
     /** 删除；有订单的拒绝删除，提示改下架 */
@@ -174,7 +177,7 @@ public class ProductAdminService {
         return gallery;
     }
 
-    private void apply(Product p, ProductForm f) {
+    private void apply(Product p, ProductRequest f) {
         if (f.getCoverUrl() != null) {
             p.setCoverUrl(f.getCoverUrl());
         }
