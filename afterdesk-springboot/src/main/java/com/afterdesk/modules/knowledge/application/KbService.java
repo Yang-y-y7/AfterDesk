@@ -17,7 +17,6 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -113,12 +112,10 @@ public class KbService {
             ".md", ".markdown", ".txt", ".pdf", ".doc", ".docx",
             ".ppt", ".pptx", ".xls", ".xlsx", ".html", ".htm", ".csv", ".rtf");
 
-    /** 上传：算哈希去重、落盘、可选传 OSS，重复上传走覆盖 */
+    /** 上传：算哈希去重、落盘、可选传 OSS，重复上传走覆盖（原始文件名由 api 层兜底后传入） */
     @Transactional
-    public UploadResult upload(MultipartFile file, String title, String category, Long userId) throws Exception {
-        byte[] bytes = file.getBytes();
-        String original = file.getOriginalFilename() == null ? "doc.txt" : file.getOriginalFilename();
-        return ingestBytes(bytes, original, title, category, userId);
+    public UploadResult upload(String originalFilename, byte[] bytes, String title, String category, Long userId) throws Exception {
+        return ingestBytes(bytes, originalFilename, title, category, userId);
     }
 
     /**

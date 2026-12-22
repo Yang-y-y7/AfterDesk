@@ -4,6 +4,7 @@ import com.afterdesk.modules.trade.application.ProductForm;
 import com.afterdesk.modules.trade.application.ProductVO;
 import com.afterdesk.modules.trade.application.ProductAdminService;
 import com.afterdesk.platform.api.Result;
+import com.afterdesk.platform.exception.BizException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -68,21 +70,21 @@ public class AdminProductController {
     @Operation(summary = "上传商品图（不绑定商品，新建时使用）")
     @PostMapping("/image")
     public Result<Map<String, String>> image(@RequestPart("file") MultipartFile file) {
-        return Result.ok(Map.of("url", productAdminService.uploadImage(file)));
+        return Result.ok(Map.of("url", productAdminService.uploadImage(readImageBytes(file))));
     }
 
     /** 换主图，同时删掉 OSS 上的旧图 */
     @Operation(summary = "上传主图（OSS）")
     @PostMapping("/{id}/cover")
     public Result<Map<String, String>> cover(@PathVariable Long id, @RequestPart("file") MultipartFile file) {
-        return Result.ok(Map.of("url", productAdminService.uploadCover(id, file)));
+        return Result.ok(Map.of("url", productAdminService.uploadCover(id, readImageBytes(file))));
     }
 
     /** 追加图集 */
     @Operation(summary = "上传详情图（OSS）")
     @PostMapping("/{id}/gallery")
     public Result<List<String>> gallery(@PathVariable Long id, @RequestPart("file") MultipartFile file) {
-        return Result.ok(productAdminService.addGallery(id, file));
+        return Result.ok(productAdminService.addGallery(id, readImageBytes(file)));
     }
 
     /** 从图集里删一张 */
@@ -90,5 +92,16 @@ public class AdminProductController {
     @DeleteMapping("/{id}/gallery")
     public Result<List<String>> removeGallery(@PathVariable Long id, @RequestParam String url) {
         return Result.ok(productAdminService.removeGallery(id, url));
+    }
+
+    /** 读取前先做空文件与 5MB 预检（避免超限文件整读进内存），读失败保持原 409 文案 */
+    private static byte[] readImageBytes(MultipartFile file) {
+        if (file == null || file.isEmpty()) throw BizException.conflict("请选择图片");
+        if (file.getSize() > ProductAdminService.MAX_IMAGE) throw BizException.conflict("图片不能超过 5MB");
+        try {
+            return file.getBytes();
+        } catch (IOException e) {
+            throw BizException.conflict("读取图片失败");
+        }
     }
 }

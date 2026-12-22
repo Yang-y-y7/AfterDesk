@@ -16,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +30,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProductAdminService {
 
-    private static final long MAX_IMAGE = 5 * 1024 * 1024L;
+    /** 图片大小上限（api 层用于读取字节前的快速拒绝，application 二次校验同源） */
+    public static final long MAX_IMAGE = 5 * 1024 * 1024L;
     private static final int MAX_GALLERY = 6;
 
     private final ProductMapper productMapper;
@@ -110,8 +110,8 @@ public class ProductAdminService {
     }
 
     /** 上传图片到 OSS，返回 URL */
-    public String uploadImage(MultipartFile file) {
-        byte[] bytes = readImage(file);
+    public String uploadImage(byte[] bytes) {
+        readImage(bytes);
         String type = sniff(bytes);
         String key = "products/cover-" + UUID.randomUUID().toString().substring(0, 8) + extOf(type);
         String url = oss.uploadBytes(bytes, key, type);
@@ -120,9 +120,9 @@ public class ProductAdminService {
     }
 
     /** 换主图并删除 OSS 旧图 */
-    public String uploadCover(Long id, MultipartFile file) {
+    public String uploadCover(Long id, byte[] bytes) {
         Product p = require(id);
-        byte[] bytes = readImage(file);
+        readImage(bytes);
         String type = sniff(bytes);
         String key = "products/" + id + "/cover-" + UUID.randomUUID().toString().substring(0, 8) + extOf(type);
         String url = oss.uploadBytes(bytes, key, type);
@@ -141,12 +141,12 @@ public class ProductAdminService {
     }
 
     /** 追加图集 */
-    public List<String> addGallery(Long id, MultipartFile file) {
+    public List<String> addGallery(Long id, byte[] bytes) {
         Product p = require(id);
         List<String> gallery = parseGallery(p.getGallery());
         if (gallery.size() >= MAX_GALLERY) throw BizException.conflict("最多 " + MAX_GALLERY + " 张详情图");
 
-        byte[] bytes = readImage(file);
+        readImage(bytes);
         String type = sniff(bytes);
         String key = "products/" + id + "/gallery-" + UUID.randomUUID().toString().substring(0, 8) + extOf(type);
         String url = oss.uploadBytes(bytes, key, type);
@@ -194,18 +194,11 @@ public class ProductAdminService {
         return p;
     }
 
-    private byte[] readImage(MultipartFile file) {
-        if (file == null || file.isEmpty()) throw BizException.conflict("请选择图片");
-        if (file.getSize() > MAX_IMAGE) throw BizException.conflict("图片不能超过 5MB");
-        try {
-            byte[] bytes = file.getBytes();
-            if (sniff(bytes) == null) throw BizException.conflict("只支持 jpg / png / webp 图片");
-            return bytes;
-        } catch (BizException e) {
-            throw e;
-        } catch (Exception e) {
-            throw BizException.conflict("读取图片失败");
-        }
+    private byte[] readImage(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) throw BizException.conflict("请选择图片");
+        if (bytes.length > MAX_IMAGE) throw BizException.conflict("图片不能超过 5MB");
+        if (sniff(bytes) == null) throw BizException.conflict("只支持 jpg / png / webp 图片");
+        return bytes;
     }
 
     private String sniff(byte[] b) {

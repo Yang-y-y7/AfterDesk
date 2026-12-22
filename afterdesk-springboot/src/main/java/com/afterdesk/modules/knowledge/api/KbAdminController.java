@@ -47,7 +47,8 @@ public class KbAdminController {
     public Result<KbService.UploadResult> upload(@RequestPart("file") MultipartFile file,
                                                  @RequestParam(required = false) String title,
                                                  @RequestParam(required = false) String category) throws Exception {
-        return Result.ok(kbService.upload(file, title, category, SecurityUtils.userId()));
+        String originalFilename = file.getOriginalFilename() == null ? "doc.txt" : file.getOriginalFilename();
+        return Result.ok(kbService.upload(originalFilename, file.getBytes(), title, category, SecurityUtils.userId()));
     }
 
     @Operation(summary = "重新解析")
