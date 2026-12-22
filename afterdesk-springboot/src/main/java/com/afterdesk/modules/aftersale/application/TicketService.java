@@ -5,6 +5,8 @@ import com.afterdesk.modules.aftersale.adapter.persistence.AfterSaleTicket;
 import com.afterdesk.modules.aftersale.adapter.persistence.AfterSaleTicketLog;
 import com.afterdesk.modules.aftersale.adapter.mapper.AfterSaleTicketLogMapper;
 import com.afterdesk.modules.aftersale.adapter.mapper.AfterSaleTicketMapper;
+import com.afterdesk.modules.aftersale.api.TicketLogResponse;
+import com.afterdesk.modules.aftersale.api.TicketResponse;
 import com.afterdesk.modules.aftersale.domain.TicketStatus;
 import com.afterdesk.platform.api.ResultCode;
 import com.afterdesk.platform.exception.BizException;
@@ -86,16 +88,16 @@ public class TicketService {
     }
 
     /** 工单分页列表，拼上退款单展示退款进度 */
-    public com.baomidou.mybatisplus.core.metadata.IPage<TicketVO> listWithRefund(
+    public com.baomidou.mybatisplus.core.metadata.IPage<TicketResponse> listWithRefund(
             String status, Integer page, Integer size) {
         com.baomidou.mybatisplus.core.metadata.IPage<AfterSaleTicket> p = listByStatus(status, page, size);
         List<String> nos = p.getRecords().stream().map(AfterSaleTicket::getTicketNo).toList();
         java.util.Map<String, com.afterdesk.modules.trade.adapter.persistence.RefundRecord> refunds = refundService.byTicketNos(nos);
 
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<TicketVO> out =
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<TicketResponse> out =
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(p.getCurrent(), p.getSize(), p.getTotal());
         out.setRecords(p.getRecords().stream()
-                .map(t -> TicketVO.of(t, refunds.get(t.getTicketNo())))
+                .map(t -> AftersaleAssembler.ticket(t, refunds.get(t.getTicketNo())))
                 .toList());
         return out;
     }
@@ -111,7 +113,7 @@ public class TicketService {
 
     /** 状态流转：校验合法性、写日志，退款动作会真正执行退款 */
     @Transactional
-    public TicketVO transit(Long ticketId, String action, Long operatorId, String role, String remark) {
+    public TicketResponse transit(Long ticketId, String action, Long operatorId, String role, String remark) {
         AfterSaleTicket t = ticketMapper.selectById(ticketId);
         if (t == null) throw BizException.notFound("工单不存在");
         String to;
@@ -142,9 +144,9 @@ public class TicketService {
         if (TicketStatus.REJECTED.equals(to) || TicketStatus.CLOSED.equals(to)) {
             orderCommandService.restoreAfterSale(t.getOrderNo());
         }
-        // 票 07：流转响应改走 VO（D12）——前端 await 后仅刷新列表，不消费响应体（已实证）
+        // 票 08：流转响应改走 TicketResponse——前端 await 后仅刷新列表，不消费响应体（已实证）
         AfterSaleTicket updated = ticketMapper.selectById(ticketId);
-        return TicketVO.of(updated, refundService.byTicket(updated.getTicketNo()));
+        return AftersaleAssembler.ticket(updated, refundService.byTicket(updated.getTicketNo()));
     }
 
     /** 超时未处理的待审工单自动关闭，并还原订单状态 */
@@ -192,11 +194,11 @@ public class TicketService {
         logMapper.insert(l);
     }
 
-    /** 工单流转日志，按 id 升序（工作台侧展示用；T2.5 自 WorkbenchController 直连查询收编；票 07 返回 VO） */
-    public List<TicketLogVO> logs(Long ticketId) {
+    /** 工单流转日志，按 id 升序（工作台侧展示用；T2.5 自 WorkbenchController 直连查询收编；票 08 返回 TicketLogResponse） */
+    public List<TicketLogResponse> logs(Long ticketId) {
         return logMapper.selectList(Wrappers.<AfterSaleTicketLog>lambdaQuery()
                 .eq(AfterSaleTicketLog::getTicketId, ticketId)
                 .orderByAsc(AfterSaleTicketLog::getId))
-                .stream().map(TicketLogVO::of).toList();
+                .stream().map(AftersaleAssembler::ticketLog).toList();
     }
 }
