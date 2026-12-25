@@ -49,7 +49,7 @@
 
 ### AI 客服：查订单、检索政策、生成待确认的退款申请
 
-![AI 客服对话](docs/screenshots/03-chat-agent.png)
+![AI 客服对话](docs/screenshots/v2/03-chat-agent.png)
 
 > 一次真实的对话：模型先调 `queryOrder` 拿订单，再调 `queryAfterSalePolicy` 检索知识库，
 > 最后调 `submitAfterSaleRequest` 生成一张**审批单**——它不会直接退款，必须用户点「确认提交」才真正建单。
@@ -57,16 +57,16 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/02-shop.png" alt="商城" /><br/><sub><b>商城</b>：商品、分类、搜索、购物车</sub></td>
-    <td width="50%"><img src="docs/screenshots/09-workbench-service.png" alt="客服工作台" /><br/><sub><b>客服工作台</b>：接管会话、自动交接摘要、以坐席身份回复</sub></td>
+    <td width="50%"><img src="docs/screenshots/v2/02-shop.png" alt="商城" /><br/><sub><b>商城</b>：商品、分类、搜索、购物车</sub></td>
+    <td width="50%"><img src="docs/screenshots/v2/09-workbench-service.png" alt="客服工作台" /><br/><sub><b>客服工作台</b>：接管会话、自动交接摘要、以坐席身份回复</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/11-admin-ticket.png" alt="售后工单" /><br/><sub><b>售后工单</b>：状态机驱动的通过 / 拒绝 / 退款 / 关闭</sub></td>
-    <td width="50%"><img src="docs/screenshots/10-admin-kb.png" alt="知识库" /><br/><sub><b>知识库</b>：上传即异步解析，分块 → 向量化 → 建索引</sub></td>
+    <td width="50%"><img src="docs/screenshots/v2/11-admin-ticket.png" alt="售后工单" /><br/><sub><b>售后工单</b>：状态机驱动的通过 / 拒绝 / 退款 / 关闭</sub></td>
+    <td width="50%"><img src="docs/screenshots/v2/10-admin-kb.png" alt="知识库" /><br/><sub><b>知识库</b>：上传即异步解析，分块 → 向量化 → 建索引</sub></td>
   </tr>
 </table>
 
-更多截图（订单、钱包、商城管理、用户管理、排队等待）都在 [`docs/screenshots`](docs/screenshots) 里。
+更多截图（订单、钱包、商城管理、用户管理、排队等待）都在 [`docs/screenshots/v2`](docs/screenshots/v2) 里（`v1` 目录为旧版界面截图归档，保留备查）。
 
 ---
 
@@ -274,7 +274,7 @@ afterdesk/
 ├── sql/
 │   ├── init.sql                              # 建库建表与初始管理员
 │   └── demo-data.sql                         # 可选演示数据
-├── docs/screenshots/                         # 项目真实运行截图
+├── docs/screenshots/                         # 项目真实运行截图（v2 当前 / v1 旧版归档）
 ├── README.md
 └── LICENSE
 ```
